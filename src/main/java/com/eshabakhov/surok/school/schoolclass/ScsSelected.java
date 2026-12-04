@@ -77,7 +77,7 @@ public final class ScsSelected implements SchoolClasses {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("school-class", this.items))
+        return media.with(new PrItems("schoolClass", this.items))
             .with(this.page);
     }
 

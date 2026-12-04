@@ -139,7 +139,7 @@ public final class ScsPostgres implements SchoolClasses {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("school-class", this.iterate()));
+        return media.with(new PrItems("schoolClass", this.iterate()));
     }
 
     @Override

@@ -57,7 +57,7 @@ final class MdJsonTest {
             "Printing a collection changed the source, its selected fields or its array shape",
             List.of(
                 source.items(
-                    "class", List.of(new ScFake(17L), new ScFake(29L)).subList(0, count)
+                    "schoolClass", List.of(new ScFake(17L), new ScFake(29L)).subList(0, count)
                 ).print().toString(),
                 source.print().toString()
             ),

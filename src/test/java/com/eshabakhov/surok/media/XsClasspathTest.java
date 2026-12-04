@@ -334,7 +334,7 @@ final class XsClasspathTest {
     @CsvSource({
         "school, schools, name", "cabinet, cabinets, name", "teacher, teachers, name",
         "schedule, schedules, name", "subject, subjects, name",
-        "school-class, school-classes, litera", "curriculum, federal-curriculums, title"
+        "schoolClass, school-classes, litera", "curriculum, federal-curriculums, title"
     })
     void fillsCreationFieldsFromTheSingleObject(
         final String entity, final String stylesheet, final String field

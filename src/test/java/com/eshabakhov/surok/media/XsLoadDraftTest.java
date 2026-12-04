@@ -72,10 +72,12 @@ final class XsLoadDraftTest {
             new XsClasspath("xslt/load-draft.xsl", "draft-fragment").transform(
                 Files.readString(Path.of("src/test/resources/pages.xml"))
                     .replaceAll("(?s)<loads>.*?</loads>", "<loads/>").replace(
-                        "</school-class>",
+                        "<size>25</size></schoolClass></classes>",
                         String.join(
-                            "", "</school-class><school-class id=\"2\"><grade>11</grade>",
-                            "<name>11Б</name></school-class>"
+                            "", "<size>25</size></schoolClass>",
+                            "<schoolClass id=\"2\"><grade>11</grade>",
+                            "<name>11Б</name></schoolClass>",
+                            "</classes>"
                         )
                     )
             ),

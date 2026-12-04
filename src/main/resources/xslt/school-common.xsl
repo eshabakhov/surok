@@ -4,7 +4,7 @@
     <xsl:variable name="school" select="/surok/school"/>
     <xsl:variable name="building" select="/surok/building"/>
     <xsl:variable name="cabinet" select="/surok/cabinet"/>
-    <xsl:variable name="clazz" select="/surok/school-class"/>
+    <xsl:variable name="clazz" select="/surok/schoolClass"/>
     <xsl:variable name="teacher" select="/surok/teacher"/>
     <xsl:variable name="subject" select="/surok/subject"/>
     <xsl:variable name="school-path" select="concat('/schools/', $school/@id)"/>

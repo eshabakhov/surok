@@ -12,7 +12,7 @@
         <xsl:when test="$draft/curriculum/@id"><xsl:value-of select="$draft/curriculum/@id"/></xsl:when>
         <xsl:otherwise><xsl:value-of select="/surok/offers/curriculum[1]/@id"/></xsl:otherwise>
     </xsl:choose></xsl:variable>
-    <xsl:variable name="classes" select="/surok/classes/school-class[@id = $draft/additions/addition/classes/class/@id]"/>
+    <xsl:variable name="classes" select="/surok/classes/schoolClass[@id = $draft/additions/addition/classes/schoolClass/@id]"/>
     <xsl:variable name="columns" select="/surok/subjects/subject | $draft/loads/load/subject[not(@id = /surok/subjects/subject/@id) and generate-id() = generate-id(key('load-subject', @id)[1])]"/>
 
     <xsl:template match="/">
@@ -136,7 +136,7 @@
                             </xsl:for-each>
                         </div>
                         <p>Ноль исключает предмет из назначения на параллель. Индивидуальную нагрузку можно изменить на <a href="{$school-path}/schedules/{$schedule/@id}/loads" title="Открыть учебную нагрузку">странице нагрузки</a>.</p>
-                        <ul><xsl:for-each select="classes/class">
+                        <ul><xsl:for-each select="classes/schoolClass">
                             <li><strong><xsl:value-of select="name"/></strong>: сейчас <xsl:value-of select="hours/current"/> ч., после применения <xsl:value-of select="hours/planned"/> ч.
                                 <xsl:if test="hours/planned &gt; $addition/requirements/requirement/hours or (hours/planned &gt; 0 and not($addition/requirements/requirement/hours))">
                                     <span class="draft-difference"> — превышен лимит или максимум не задан</span>

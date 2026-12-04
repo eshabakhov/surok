@@ -5,7 +5,7 @@
                 doctype-system="about:legacy-compat"/>
     <xsl:param name="view"/>
     <xsl:variable name="entries" select="/surok/classes"/>
-    <xsl:variable name="selected" select="/surok/school-class"/>
+    <xsl:variable name="selected" select="/surok/schoolClass"/>
     <xsl:variable name="base" select="concat($school-path, '/classes')"/>
 
     <xsl:template match="/">
@@ -75,10 +75,10 @@
                 </xsl:call-template>
             </div>
             <div class="card-grid" id="school-classes-container">
-                <xsl:if test="not($entries/school-class)">
+                <xsl:if test="not($entries/schoolClass)">
                     <div class="school-classes-empty">Классы не найдены.</div>
                 </xsl:if>
-                <xsl:for-each select="$entries/school-class">
+                <xsl:for-each select="$entries/schoolClass">
                     <div class="card-item school-class-row school-class-card" data-id="{@id}" data-name="{name}">
                         <div class="card-item-header"><div class="card-item-title-row"><div class="card-item-icon">
                             <svg fill="none"

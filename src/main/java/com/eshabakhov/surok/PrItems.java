@@ -5,7 +5,7 @@ package com.eshabakhov.surok;
 
 /**
  * Printable collection items, including an explicitly empty collection.
- * For example, {@code media.with("classes", new PrItems("class", classes))}
+ * For example, {@code media.with("classes", new PrItems("schoolClass", classes))}
  * prints a JSON array or an XML container with repeated class elements.
  *
  * @since 0.0.1

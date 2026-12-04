@@ -151,17 +151,17 @@ final class XsSchoolClassesTest {
                 <error>true</error><csrf><parameter>_csrf</parameter><token>token</token>
                     <header>X-XSRF-TOKEN</header></csrf>
                 <classes offset="1" limit="15" total="60"
-                    totalPages="4" hasNext="true" hasPrev="false"><school-class id="7"
+                    totalPages="4" hasNext="true" hasPrev="false"><schoolClass id="7"
                     ><grade>5</grade><name>5А</name><litera>А</litera>
-                </school-class><sorts><sort><name>name</name><direction>NONE</direction>
+                </schoolClass><sorts><sort><name>name</name><direction>NONE</direction>
                 </sort></sorts></classes>
             </surok>
             """, switch (view) {
-                case "create" -> "<school-class><grade></grade><name/><litera/></school-class>";
+                case "create" -> "<schoolClass><grade></grade><name/><litera/></schoolClass>";
                 case "edit", "details" ->
                     """
-                    <school-class id="7"><grade>5</grade><name>5А</name>
-                    <litera>А</litera></school-class>
+                    <schoolClass id="7"><grade>5</grade><name>5А</name>
+                    <litera>А</litera></schoolClass>
                     """;
                 case null, default -> "";
             }

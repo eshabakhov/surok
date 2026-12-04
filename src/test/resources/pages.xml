@@ -19,8 +19,8 @@
     <buildings limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><building id="1"><name>Корпус</name></building></buildings>
     <cabinets limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><cabinet id="1"><name>Кабинет</name><capacity>30</capacity></cabinet></cabinets>
     <cabinet id="1"><name>Кабинет</name><capacity>30</capacity></cabinet>
-    <classes limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><school-class id="1"><grade>5</grade><name>5А</name><size>25</size></school-class></classes>
-    <school-class id="1"><grade>5</grade><name>5А</name><size>25</size></school-class>
+    <classes limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><schoolClass id="1"><grade>5</grade><name>5А</name><size>25</size></schoolClass></classes>
+    <schoolClass id="1"><grade>5</grade><name>5А</name><size>25</size></schoolClass>
     <subjects limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><subject id="1"><origin>FEDERAL</origin><name>Математика</name></subject><subject id="2"><origin>SCHOOL</origin><name>Робототехника</name></subject></subjects>
     <subject id="1"><origin>FEDERAL</origin><name>Математика</name></subject>
     <teachers limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><teacher id="1"><name>Учитель</name></teacher></teachers>
@@ -50,7 +50,7 @@
         <loads><load><decision>plan</decision><schoolClass id="1"><grade>5</grade><name>5А</name><litera>А</litera></schoolClass><subject id="1"><origin>FEDERAL</origin><name>Математика</name></subject><hours><current>5</current><proposed>3</proposed><planned>3</planned></hours></load>
             <load><decision>none</decision><schoolClass id="1"><grade>5</grade><name>5А</name><litera>А</litera></schoolClass><subject id="2"><origin>SCHOOL</origin><name>Робототехника</name></subject><hours><current>2</current><planned>2</planned></hours></load></loads>
         <additions><addition><grade>5</grade><requirements><requirement><grade>5</grade><hours>3</hours></requirement></requirements><subjects/>
-            <classes><class id="1"><name>5А</name><hours><current>2</current><planned>2</planned></hours></class></classes>
+            <classes><schoolClass id="1"><name>5А</name><hours><current>2</current><planned>2</planned></hours></schoolClass></classes>
         </addition></additions>
     </draft>
     <requirement><grade></grade><partType></partType><hours></hours></requirement>

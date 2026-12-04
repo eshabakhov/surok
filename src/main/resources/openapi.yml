@@ -786,7 +786,7 @@ paths:
                             </subject>
                           </subjects>
                           <classes>
-                            <class id="41">
+                            <schoolClass id="41">
                               <name>5А</name>
                               <grade>5</grade>
                               <litera>А</litera>
@@ -794,7 +794,7 @@ paths:
                                 <current>0</current>
                                 <planned>2</planned>
                               </hours>
-                            </class>
+                            </schoolClass>
                           </classes>
                         </addition>
                       </additions>
@@ -1008,7 +1008,7 @@ paths:
                             </subject>
                           </subjects>
                           <classes>
-                            <class id="41">
+                            <schoolClass id="41">
                               <name>5А</name>
                               <grade>5</grade>
                               <litera>А</litera>
@@ -1016,7 +1016,7 @@ paths:
                                 <current>0</current>
                                 <planned>2</planned>
                               </hours>
-                            </class>
+                            </schoolClass>
                           </classes>
                         </addition>
                       </additions>
@@ -1193,7 +1193,7 @@ paths:
                             </subject>
                           </subjects>
                           <classes>
-                            <class id="41">
+                            <schoolClass id="41">
                               <name>5А</name>
                               <grade>5</grade>
                               <litera>А</litera>
@@ -1201,7 +1201,7 @@ paths:
                                 <current>0</current>
                                 <planned>2</planned>
                               </hours>
-                            </class>
+                            </schoolClass>
                           </classes>
                         </addition>
                       </additions>
@@ -1398,7 +1398,7 @@ paths:
                           </requirements>
                           <subjects></subjects>
                           <classes>
-                            <class id="41">
+                            <schoolClass id="41">
                               <name>5А</name>
                               <grade>5</grade>
                               <litera>А</litera>
@@ -1406,7 +1406,7 @@ paths:
                                 <current>0</current>
                                 <planned>0</planned>
                               </hours>
-                            </class>
+                            </schoolClass>
                           </classes>
                         </addition>
                       </additions>
@@ -3082,7 +3082,7 @@ paths:
                             </subject>
                           </subjects>
                           <classes>
-                            <class id="41">
+                            <schoolClass id="41">
                               <name>5А</name>
                               <grade>5</grade>
                               <litera>А</litera>
@@ -3090,7 +3090,7 @@ paths:
                                 <current>2</current>
                                 <planned>2</planned>
                               </hours>
-                            </class>
+                            </schoolClass>
                           </classes>
                         </addition>
                       </additions>
@@ -5667,7 +5667,7 @@ paths:
                             </subject>
                           </subjects>
                           <classes>
-                            <class id="41">
+                            <schoolClass id="41">
                               <name>5А</name>
                               <grade>5</grade>
                               <litera>А</litera>
@@ -5675,7 +5675,7 @@ paths:
                                 <current>0</current>
                                 <planned>2</planned>
                               </hours>
-                            </class>
+                            </schoolClass>
                           </classes>
                         </addition>
                       </additions>
@@ -6371,7 +6371,7 @@ components:
       type: object
       description: School class and its display label.
       xml:
-        name: school-class
+        name: schoolClass
       required:
         - id
         - name
@@ -7340,14 +7340,14 @@ components:
         - hasNext
         - hasPrev
       properties:
-        school-class:
+        schoolClass:
           type: array
-          description: Repeated school-class elements.
+          description: Repeated schoolClass elements.
           items:
             allOf:
               - $ref: "#/components/schemas/SchoolClass"
             xml:
-              name: school-class
+              name: schoolClass
           xml:
             wrapped: false
         limit:
@@ -8376,7 +8376,7 @@ components:
       type: object
       description: Class and its total additional hours.
       xml:
-        name: class
+        name: schoolClass
       required:
         - id
         - name
@@ -8453,7 +8453,7 @@ components:
             allOf:
               - $ref: "#/components/schemas/DraftAdditionalClass"
             xml:
-              name: class
+              name: schoolClass
           xml:
             wrapped: true
     LoadDraft:
@@ -8812,11 +8812,11 @@ components:
     SchoolClassXml:
       summary: School class and its display label.
       value: |-
-        <school-class id="41">
+        <schoolClass id="41">
           <name>5А</name>
           <grade>5</grade>
           <litera>А</litera>
-        </school-class>
+        </schoolClass>
     HtmlPageSchoolClassDetailsHtml:
       summary: Rendered HTML document or fragment. The example shows the relevant part of the response.
       value: <main><h1>5А</h1></main>
@@ -9130,11 +9130,11 @@ components:
       summary: Collection of school class records.
       value: |-
         <classes limit="15" offset="1" total="1" totalPages="1" hasNext="false" hasPrev="false">
-          <school-class id="41">
+          <schoolClass id="41">
             <name>5А</name>
             <grade>5</grade>
             <litera>А</litera>
-          </school-class>
+          </schoolClass>
         </classes>
     HtmlPageSchoolClassCreateHtml:
       summary: Rendered HTML document or fragment. The example shows the relevant part of the response.

@@ -114,7 +114,7 @@ final class XsLoadsTest {
                 </schedule></schedules></school>
                 <schedule id="9"><name>Учебный год</name></schedule>
                 <csrf><parameter>_csrf</parameter><token>token</token></csrf><error></error>
-                <classes><school-class id="10"><name>5А</name></school-class></classes>
+                <classes><schoolClass id="10"><name>5А</name></schoolClass></classes>
                 <subjects><subject id="30"><name>Математика</name></subject></subjects>
                 <loads offset="1" limit="15" total="30"
                     totalPages="2" hasNext="true" hasPrev="false"><load id="7"

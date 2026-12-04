@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.jooq.DSLContext;
@@ -343,7 +344,9 @@ final class LdHttpTest {
                     Matchers.containsString("proposed"), Matchers.containsString("3"),
                     Matchers.containsString("unavailable"),
                     Matchers.not(Matchers.containsString("missing")),
-                    Matchers.containsString("schoolClass"),
+                    Matchers.containsString(
+                        Map.of("json", "\"schoolClass\":", "xml", "<schoolClass id=").get(format)
+                    ),
                     Matchers.not(Matchers.containsString("schoolClassId")),
                     Matchers.not(Matchers.containsString("subjectId")),
                     Matchers.not(Matchers.containsString("scheduleId"))

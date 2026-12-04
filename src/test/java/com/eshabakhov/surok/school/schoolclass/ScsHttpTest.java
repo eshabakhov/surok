@@ -165,14 +165,14 @@ final class ScsHttpTest {
                 .session(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-class-v1+xml")
         ).andExpect(MockMvcResultMatchers.status().isOk())
-            .andExpect(MockMvcResultMatchers.xpath("/school-class/grade").string("2"))
-            .andExpect(MockMvcResultMatchers.xpath("/school-class/litera").string("А"));
+            .andExpect(MockMvcResultMatchers.xpath("/schoolClass/grade").string("2"))
+            .andExpect(MockMvcResultMatchers.xpath("/schoolClass/litera").string("А"));
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes")
                 .session(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-classes.v1+xml")
         ).andExpect(MockMvcResultMatchers.status().isOk())
-            .andExpect(MockMvcResultMatchers.xpath("count(/classes/school-class)").number(2.0));
+            .andExpect(MockMvcResultMatchers.xpath("count(/classes/schoolClass)").number(2.0));
     }
 
     @ParameterizedTest
