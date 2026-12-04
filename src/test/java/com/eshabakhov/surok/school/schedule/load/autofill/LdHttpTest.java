@@ -163,14 +163,14 @@ final class LdHttpTest {
                 ),
                 content.path("application/vnd.surok.load-draft.v1+xml")
                     .path("schema").path("$ref").asText(),
-                spec.path("components").path("schemas").path("LoadDraftXml")
+                spec.path("components").path("schemas").path("LoadDraft")
                     .path("xml").path("name").asText(),
                 content.path("application/vnd.surok.load-draft.v1+xml")
                     .path("examples").path(parts[3]).path("value").asText()
             ),
             Matchers.contains(
                 Matchers.is("5А"), Matchers.is("Математика"), Matchers.is("true"),
-                Matchers.is("#/components/schemas/LoadDraftXml"), Matchers.is("draft"),
+                Matchers.is("#/components/schemas/LoadDraft"), Matchers.is("draft"),
                 Matchers.allOf(
                     Matchers.containsString("<draft>"),
                     Matchers.containsString("<schoolClass id=\"41\">"),
