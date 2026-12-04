@@ -84,7 +84,7 @@ public final class AdPostgres implements Addition {
             )
         ).with(
             "classes", new PrItems(
-                "class", this.usage().stream().map(
+                "schoolClass", this.usage().stream().map(
                     row -> new Printable() {
                         @Override
                         public <V> Media<V> print(final Media<V> target) throws Exception {

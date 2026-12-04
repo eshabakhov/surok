@@ -197,7 +197,7 @@ public class ScsHttp {
                     .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
                     .schools().school(school),
                 "create", actor
-            ).with("school-class", new ScDraft(new ScInput())).print()
+            ).with("schoolClass", new ScDraft(new ScInput())).print()
         );
     }
 
@@ -246,13 +246,13 @@ public class ScsHttp {
                         view = "details";
                     }
                     yield this.web(request, sch, view, actor).with(
-                        "school-class", selected
+                        "schoolClass", selected
                     ).print();
                 }
                 case "application/vnd.surok.school-class-v1+json" ->
                     new ScV1(selected).print(new MdJson()).print();
                 case "application/vnd.surok.school-class-v1+xml" ->
-                    new ScV1(selected).print(new MdXml("school-class")).print();
+                    new ScV1(selected).print(new MdXml("schoolClass")).print();
                 case null, default -> throw new ResponseStatusException(
                     HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
                 );
@@ -419,7 +419,7 @@ public class ScsHttp {
                 ResponseEntity.status(status)
                     .location(URI.create(String.format("%s/%d", base, selected.uid())))
                     .contentType(new MediaType(type, StandardCharsets.UTF_8))
-                    .body(new ScV1(selected).print(new MdXml("school-class")).print());
+                    .body(new ScV1(selected).print(new MdXml("schoolClass")).print());
             case null, default -> throw new ResponseStatusException(
                 HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
             );

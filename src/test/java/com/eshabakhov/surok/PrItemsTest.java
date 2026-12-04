@@ -25,15 +25,16 @@ final class PrItemsTest {
         delimiter = '|',
         textBlock = """
             0|[]|''
-            1|[{"id":17}]|<class id="17"></class>
-            2|[{"id":17},{"id":29}]|<class id="17"></class><class id="29"></class>
+            1|[{"id":17}]|<schoolClass id="17"></schoolClass>
+            2|[{"id":17},{"id":29}]|<schoolClass id="17"></schoolClass>\
+            <schoolClass id="29"></schoolClass>
             """
     )
     void printsNamedCollectionsInBothFormats(
         final int count, final String json, final String xml
     ) throws Exception {
         final PrItems items = new PrItems(
-            "class", List.of(new ScFake(17L), new ScFake(29L)).subList(0, count)
+            "schoolClass", List.of(new ScFake(17L), new ScFake(29L)).subList(0, count)
         );
         MatcherAssert.assertThat(
             "The named collection lost its items or changed its empty representation",
