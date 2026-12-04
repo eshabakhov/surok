@@ -18,7 +18,6 @@ import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.SlsBrief;
 import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
-import com.eshabakhov.surok.school.schedule.SdBrief;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
@@ -121,7 +120,7 @@ public class ClsHttp {
                         view = "list";
                     }
                     yield this.web(request, sch, view, actor)
-                        .with("schedule", new SdBrief(sched)).with("loads", selected).print();
+                        .with("schedule", sched).with("loads", selected).print();
                 }
                 case "application/vnd.surok.class-loads.v1+json" ->
                     selected.print(new MdJson()).print();
@@ -170,7 +169,7 @@ public class ClsHttp {
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             switch (type.toString()) {
                 case MediaType.TEXT_HTML_VALUE -> this.web(request, sch, "details", actor)
-                    .with("schedule", new SdBrief(sched))
+                    .with("schedule", sched)
                     .with("loads", new ClsSingle(origin, selected)).print();
                 case "application/vnd.surok.class-load-v1+json" ->
                     new ClV1(selected).print(new MdJson()).print();
