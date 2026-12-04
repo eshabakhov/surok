@@ -250,10 +250,10 @@ final class PsHttpTest {
                 document.path("paths").path("/permissions").path("get").path("responses")
                     .path("200").path("content").path("application/vnd.surok.permissions.v1+xml")
                     .path("schema").path("$ref").asText(),
-                document.path("components").path("schemas").path("PermissionsXml")
+                document.path("components").path("schemas").path("Permissions")
                     .path("xml").path("name").asText()
             ),
-            Matchers.contains("#/components/schemas/PermissionsXml", "permissions")
+            Matchers.contains("#/components/schemas/Permissions", "permissions")
         );
     }
 

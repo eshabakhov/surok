@@ -719,7 +719,7 @@ paths:
                     unavailable: []
             application/vnd.surok.load-draft.v1+xml:
               schema:
-                $ref: "#/components/schemas/LoadDraftXml"
+                $ref: "#/components/schemas/LoadDraft"
               examples:
                 saved:
                   summary: XML representation of a saved teaching load draft.
@@ -941,7 +941,7 @@ paths:
                     unavailable: []
             application/vnd.surok.load-draft.v1+xml:
               schema:
-                $ref: "#/components/schemas/LoadDraftXml"
+                $ref: "#/components/schemas/LoadDraft"
               examples:
                 saved:
                   summary: XML representation of a saved teaching load draft.
@@ -1126,7 +1126,7 @@ paths:
                     unavailable: []
             application/vnd.surok.load-draft.v1+xml:
               schema:
-                $ref: "#/components/schemas/LoadDraftXml"
+                $ref: "#/components/schemas/LoadDraft"
               examples:
                 saved:
                   summary: XML representation of a saved teaching load draft.
@@ -1353,7 +1353,7 @@ paths:
                     unavailable: []
             application/vnd.surok.load-draft.v1+xml:
               schema:
-                $ref: "#/components/schemas/LoadDraftXml"
+                $ref: "#/components/schemas/LoadDraft"
               examples:
                 switched:
                   summary: XML representation of a saved teaching load draft.
@@ -2489,7 +2489,7 @@ paths:
                   $ref: "#/components/examples/SchoolMemberListJson"
             application/vnd.surok.school-users.v1+xml:
               schema:
-                $ref: "#/components/schemas/SchoolMemberListXml"
+                $ref: "#/components/schemas/SchoolMemberList"
               examples:
                 example:
                   $ref: "#/components/examples/SchoolMemberListXml"
@@ -2817,7 +2817,7 @@ paths:
                   $ref: "#/components/examples/TeacherListJson"
             application/vnd.surok.teachers.v1+xml:
               schema:
-                $ref: "#/components/schemas/TeacherListXml"
+                $ref: "#/components/schemas/TeacherList"
               examples:
                 example:
                   $ref: "#/components/examples/TeacherListXml"
@@ -3015,7 +3015,7 @@ paths:
                     unavailable: []
             application/vnd.surok.load-draft.v1+xml:
               schema:
-                $ref: "#/components/schemas/LoadDraftXml"
+                $ref: "#/components/schemas/LoadDraft"
               examples:
                 applied:
                   summary: XML representation of a saved teaching load draft.
@@ -3274,7 +3274,7 @@ paths:
                   $ref: "#/components/examples/ScheduleListJson"
             application/vnd.surok.schedules.v1+xml:
               schema:
-                $ref: "#/components/schemas/ScheduleListXml"
+                $ref: "#/components/schemas/ScheduleList"
               examples:
                 example:
                   $ref: "#/components/examples/ScheduleListXml"
@@ -3557,7 +3557,7 @@ paths:
                   $ref: "#/components/examples/SchoolClassListJson"
             application/vnd.surok.school-classes.v1+xml:
               schema:
-                $ref: "#/components/schemas/SchoolClassListXml"
+                $ref: "#/components/schemas/SchoolClassList"
               examples:
                 example:
                   $ref: "#/components/examples/SchoolClassListXml"
@@ -3880,7 +3880,7 @@ paths:
                   $ref: "#/components/examples/CabinetListJson"
             application/vnd.surok.cabinets.v1+xml:
               schema:
-                $ref: "#/components/schemas/CabinetListXml"
+                $ref: "#/components/schemas/CabinetList"
               examples:
                 example:
                   $ref: "#/components/examples/CabinetListXml"
@@ -4081,7 +4081,7 @@ paths:
                   $ref: "#/components/examples/BuildingListJson"
             application/vnd.surok.buildings.v1+xml:
               schema:
-                $ref: "#/components/schemas/BuildingListXml"
+                $ref: "#/components/schemas/BuildingList"
               examples:
                 example:
                   $ref: "#/components/examples/BuildingListXml"
@@ -4251,7 +4251,7 @@ paths:
                   $ref: "#/components/examples/SchoolListJson"
             application/vnd.surok.schools.v1+xml:
               schema:
-                $ref: "#/components/schemas/SchoolListXml"
+                $ref: "#/components/schemas/SchoolList"
               examples:
                 example:
                   $ref: "#/components/examples/SchoolListXml"
@@ -4514,7 +4514,7 @@ paths:
                   $ref: "#/components/examples/SubjectListJson"
             application/vnd.surok.subjects.v1+xml:
               schema:
-                $ref: "#/components/schemas/SubjectListXml"
+                $ref: "#/components/schemas/SubjectList"
               examples:
                 example:
                   $ref: "#/components/examples/SubjectListXml"
@@ -4664,7 +4664,7 @@ paths:
                   $ref: "#/components/examples/SubjectListSchoolJson"
             application/vnd.surok.subjects.v1+xml:
               schema:
-                $ref: "#/components/schemas/SubjectListXml"
+                $ref: "#/components/schemas/SubjectList"
               examples:
                 example:
                   $ref: "#/components/examples/SubjectListXmlSchool"
@@ -4821,7 +4821,7 @@ paths:
                   $ref: "#/components/examples/RequirementListJson"
             application/vnd.surok.federal-curriculum-requirements.v1+xml:
               schema:
-                $ref: "#/components/schemas/RequirementListXml"
+                $ref: "#/components/schemas/RequirementList"
               examples:
                 example:
                   $ref: "#/components/examples/RequirementListXml"
@@ -5331,7 +5331,7 @@ paths:
                   $ref: "#/components/examples/ClassLoadListJson"
             application/vnd.surok.class-loads.v1+xml:
               schema:
-                $ref: "#/components/schemas/ClassLoadListXml"
+                $ref: "#/components/schemas/ClassLoadList"
               examples:
                 example:
                   $ref: "#/components/examples/ClassLoadListXml"
@@ -5402,7 +5402,7 @@ paths:
                   $ref: "#/components/examples/ClassLoadListJson"
             application/vnd.surok.class-loads.v1+xml:
               schema:
-                $ref: "#/components/schemas/ClassLoadListXml"
+                $ref: "#/components/schemas/ClassLoadList"
               examples:
                 example:
                   $ref: "#/components/examples/ClassLoadListXml"
@@ -5474,7 +5474,7 @@ paths:
                   $ref: "#/components/examples/ClassLoadListJson"
             application/vnd.surok.class-loads.v1+xml:
               schema:
-                $ref: "#/components/schemas/ClassLoadListXml"
+                $ref: "#/components/schemas/ClassLoadList"
               examples:
                 example:
                   $ref: "#/components/examples/ClassLoadListXml"
@@ -5600,7 +5600,7 @@ paths:
                     unavailable: []
             application/vnd.surok.load-draft.v1+xml:
               schema:
-                $ref: "#/components/schemas/LoadDraftXml"
+                $ref: "#/components/schemas/LoadDraft"
               examples:
                 saved:
                   summary: XML representation of a saved teaching load draft.
@@ -5744,7 +5744,7 @@ paths:
                             scope: school
             application/vnd.surok.permissions.v1+xml:
               schema:
-                $ref: "#/components/schemas/PermissionsXml"
+                $ref: "#/components/schemas/Permissions"
               examples:
                 matrix:
                   summary: XML representation of the permissions matrix.
@@ -6005,7 +6005,7 @@ paths:
                   $ref: "#/components/examples/CurriculumListJson"
             application/vnd.surok.federal-curriculums.v1+xml:
               schema:
-                $ref: "#/components/schemas/CurriculumListXml"
+                $ref: "#/components/schemas/CurriculumList"
               examples:
                 example:
                   $ref: "#/components/examples/CurriculumListXml"
@@ -6767,6 +6767,8 @@ components:
     SchoolList:
       type: object
       description: School records with pagination properties at the collection level.
+      xml:
+        name: schools
       required:
         - items
         - limit
@@ -6779,50 +6781,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/School"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    SchoolListXml:
-      type: object
-      description: School records with pagination attributes on the schools element.
-      xml:
-        name: schools
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        school:
-          type: array
-          description: Repeated school elements.
           items:
             allOf:
               - $ref: "#/components/schemas/School"
@@ -6871,6 +6829,8 @@ components:
     BuildingList:
       type: object
       description: Collection of building records.
+      xml:
+        name: buildings
       required:
         - items
         - limit
@@ -6883,50 +6843,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/Building"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    BuildingListXml:
-      type: object
-      description: Collection of building records.
-      xml:
-        name: buildings
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        building:
-          type: array
-          description: Repeated building elements.
           items:
             allOf:
               - $ref: "#/components/schemas/Building"
@@ -6975,6 +6891,8 @@ components:
     CabinetList:
       type: object
       description: Collection of cabinet records.
+      xml:
+        name: cabinets
       required:
         - items
         - limit
@@ -6987,50 +6905,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/Cabinet"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    CabinetListXml:
-      type: object
-      description: Collection of cabinet records.
-      xml:
-        name: cabinets
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        cabinet:
-          type: array
-          description: Repeated cabinet elements.
           items:
             allOf:
               - $ref: "#/components/schemas/Cabinet"
@@ -7079,6 +6953,8 @@ components:
     TeacherList:
       type: object
       description: Collection of teacher records.
+      xml:
+        name: teachers
       required:
         - items
         - limit
@@ -7091,50 +6967,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/Teacher"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    TeacherListXml:
-      type: object
-      description: Collection of teacher records.
-      xml:
-        name: teachers
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        teacher:
-          type: array
-          description: Repeated teacher elements.
           items:
             allOf:
               - $ref: "#/components/schemas/Teacher"
@@ -7183,6 +7015,8 @@ components:
     ScheduleList:
       type: object
       description: Collection of schedule records.
+      xml:
+        name: schedules
       required:
         - items
         - limit
@@ -7195,50 +7029,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/Schedule"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    ScheduleListXml:
-      type: object
-      description: Collection of schedule records.
-      xml:
-        name: schedules
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        schedule:
-          type: array
-          description: Repeated schedule elements.
           items:
             allOf:
               - $ref: "#/components/schemas/Schedule"
@@ -7287,6 +7077,8 @@ components:
     SchoolClassList:
       type: object
       description: Collection of school class records.
+      xml:
+        name: classes
       required:
         - items
         - limit
@@ -7299,50 +7091,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/SchoolClass"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    SchoolClassListXml:
-      type: object
-      description: Collection of school class records.
-      xml:
-        name: classes
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        schoolClass:
-          type: array
-          description: Repeated schoolClass elements.
           items:
             allOf:
               - $ref: "#/components/schemas/SchoolClass"
@@ -7391,6 +7139,8 @@ components:
     SubjectList:
       type: object
       description: Collection of subject records.
+      xml:
+        name: subjects
       required:
         - items
         - limit
@@ -7403,50 +7153,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/Subject"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    SubjectListXml:
-      type: object
-      description: Collection of subject records.
-      xml:
-        name: subjects
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        subject:
-          type: array
-          description: Repeated subject elements.
           items:
             allOf:
               - $ref: "#/components/schemas/Subject"
@@ -7495,6 +7201,8 @@ components:
     CurriculumList:
       type: object
       description: Collection of curriculum records.
+      xml:
+        name: curriculums
       required:
         - items
         - limit
@@ -7507,50 +7215,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/CurriculumV2"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    CurriculumListXml:
-      type: object
-      description: Collection of curriculum records.
-      xml:
-        name: curriculums
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        curriculum:
-          type: array
-          description: Repeated curriculum elements.
           items:
             allOf:
               - $ref: "#/components/schemas/CurriculumV2"
@@ -7599,6 +7263,8 @@ components:
     RequirementList:
       type: object
       description: Collection of requirement records.
+      xml:
+        name: requirements
       required:
         - items
         - limit
@@ -7611,50 +7277,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/Requirement"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    RequirementListXml:
-      type: object
-      description: Collection of requirement records.
-      xml:
-        name: requirements
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        requirement:
-          type: array
-          description: Repeated requirement elements.
           items:
             allOf:
               - $ref: "#/components/schemas/Requirement"
@@ -7703,6 +7325,8 @@ components:
     ClassLoadList:
       type: object
       description: Collection of load records.
+      xml:
+        name: loads
       required:
         - items
         - limit
@@ -7715,50 +7339,6 @@ components:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/ClassLoad"
-        limit:
-          type: integer
-          format: int32
-          description: Maximum number of returned entries.
-          minimum: 1
-        offset:
-          type: integer
-          format: int32
-          description: One-based page number of the returned slice.
-          minimum: 1
-        total:
-          type: integer
-          format: int32
-          description: Number of matches before pagination.
-          minimum: 0
-        totalPages:
-          type: integer
-          format: int32
-          description: Number of pages for the current limit.
-          minimum: 0
-        hasNext:
-          type: boolean
-          description: Whether entries exist after this page.
-        hasPrev:
-          type: boolean
-          description: Whether entries exist before this page.
-    ClassLoadListXml:
-      type: object
-      description: Collection of load records.
-      xml:
-        name: loads
-      required:
-        - limit
-        - offset
-        - total
-        - totalPages
-        - hasNext
-        - hasPrev
-      properties:
-        load:
-          type: array
-          description: Repeated load elements.
           items:
             allOf:
               - $ref: "#/components/schemas/ClassLoad"
@@ -7830,23 +7410,14 @@ components:
     SchoolMemberList:
       type: object
       description: Collection of user records.
+      xml:
+        name: users
       required:
         - items
       properties:
         items:
           type: array
           description: Records on the current page.
-          items:
-            $ref: "#/components/schemas/SchoolMember"
-    SchoolMemberListXml:
-      type: object
-      description: Collection of user records.
-      xml:
-        name: users
-      properties:
-        user:
-          type: array
-          description: Repeated user elements.
           items:
             allOf:
               - $ref: "#/components/schemas/SchoolMember"
@@ -8190,12 +7761,6 @@ components:
               name: operation
           xml:
             wrapped: true
-    PermissionsXml:
-      description: XML representation of the permissions matrix.
-      allOf:
-        - $ref: "#/components/schemas/Permissions"
-      xml:
-        name: permissions
     CurriculumReference:
       type: object
       description: Identifier of a saved federal curriculum.
@@ -8514,12 +8079,6 @@ components:
               name: requirement
           xml:
             wrapped: true
-    LoadDraftXml:
-      description: XML representation of a saved teaching load draft.
-      allOf:
-        - $ref: "#/components/schemas/LoadDraft"
-      xml:
-        name: draft
     HtmlPage:
       type: string
       description: Rendered HTML document or fragment. The example shows the relevant part of the response.

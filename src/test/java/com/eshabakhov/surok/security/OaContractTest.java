@@ -5,12 +5,15 @@ package com.eshabakhov.surok.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.core.util.Json;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Verifies coverage of the published OpenAPI contract.
@@ -34,11 +37,94 @@ final class OaContractTest {
                 .filter(schema -> schema.getValue().has("xml")).flatMap(
                     schema -> schema.getValue().path("properties").properties().stream()
                 ).filter(
-                    field -> Set.of("id", "uid", "code")
-                        .contains(field.getKey())
+                    field -> Set.of(
+                        "id", "uid", "code", "limit", "offset", "total", "totalPages",
+                        "hasNext", "hasPrev"
+                    ).contains(field.getKey())
                 ).filter(field -> !field.getValue().path("xml").path("attribute").asBoolean())
                 .map(Map.Entry::getKey).toList(),
             Matchers.empty()
+        );
+    }
+
+    /**
+     * Shares one schema between equivalent JSON and XML media types.
+     *
+     * @throws Exception If the specification cannot be read
+     */
+    @Test
+    void sharesSchemasBetweenJsonAndXmlRepresentations() throws Exception {
+        MatcherAssert.assertThat(
+            "Equivalent JSON and XML representations reference different schemas",
+            Json.mapper().readTree(new OaYaml().json()).findValues("content").stream().flatMap(
+                content -> content.properties().stream().filter(
+                    media -> media.getKey().endsWith("json")
+                        && content.has(media.getKey().replaceFirst("json$", "xml"))
+                ).filter(
+                    media -> !media.getValue().path("schema").equals(
+                        content.path(media.getKey().replaceFirst("json$", "xml"))
+                            .path("schema")
+                    )
+                ).map(Map.Entry::getKey)
+            ).toList(),
+            Matchers.empty()
+        );
+    }
+
+    /**
+     * Avoids format-specific copies of existing resource schemas.
+     *
+     * @throws Exception If the specification cannot be read
+     */
+    @Test
+    void omitsFormatSpecificSchemaDuplicates() throws Exception {
+        final JsonNode schemas = Json.mapper().readTree(new OaYaml().json())
+            .path("components").path("schemas");
+        MatcherAssert.assertThat(
+            "The contract duplicates resource schemas for individual response formats",
+            schemas.properties().stream().map(Map.Entry::getKey)
+                .filter(name -> name.endsWith("Xml") || name.endsWith("Json"))
+                .filter(name -> schemas.has(name.replaceFirst("(Xml|Json)$", ""))).toList(),
+            Matchers.empty()
+        );
+    }
+
+    /**
+     * Describes domain XML children without changing the JSON collection property.
+     *
+     * @param name Shared schema name
+     * @param root XML collection name
+     * @param element XML entry name
+     * @throws Exception If the specification cannot be read
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "SchoolList, schools, school",
+        "BuildingList, buildings, building",
+        "CabinetList, cabinets, cabinet",
+        "TeacherList, teachers, teacher",
+        "ScheduleList, schedules, schedule",
+        "SchoolClassList, classes, schoolClass",
+        "SubjectList, subjects, subject",
+        "CurriculumList, curriculums, curriculum",
+        "RequirementList, requirements, requirement",
+        "ClassLoadList, loads, load",
+        "SchoolMemberList, users, user"
+    })
+    void describesCollectionsWithDomainXmlElements(
+        final String name, final String root, final String element
+    ) throws Exception {
+        final JsonNode schema = Json.mapper().readTree(new OaYaml().json())
+            .path("components").path("schemas").path(name);
+        MatcherAssert.assertThat(
+            "The shared collection schema changed the JSON property or XML element structure",
+            List.of(
+                schema.at("/xml/name").asText(),
+                schema.at("/properties/items/type").asText(),
+                schema.at("/properties/items/items/xml/name").asText(),
+                schema.at("/properties/items/xml/wrapped").asBoolean(true)
+            ),
+            Matchers.contains(root, "array", element, false)
         );
     }
 
