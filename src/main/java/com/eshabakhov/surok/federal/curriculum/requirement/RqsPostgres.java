@@ -55,7 +55,7 @@ public final class RqsPostgres implements Requirements {
     }
 
     @Override
-    public Iterable<Requirement> optional(final int grade) throws Exception {
+    public Iterable<Requirement> optional(final int grade) {
         return this.ctx.resultQuery(
             new ClasspathSql("curriculum/requirement/find-optional.sql").text(), this.fid, grade
         ).fetch(this::requirement);

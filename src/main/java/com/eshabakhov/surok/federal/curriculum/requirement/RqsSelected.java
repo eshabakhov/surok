@@ -51,7 +51,7 @@ public final class RqsSelected implements Requirements {
     }
 
     @Override
-    public Iterable<Requirement> optional(final int grade) throws Exception {
+    public Iterable<Requirement> optional(final int grade) {
         return this.origin.optional(grade);
     }
 
