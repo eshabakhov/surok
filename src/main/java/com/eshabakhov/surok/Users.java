@@ -10,7 +10,12 @@ import com.eshabakhov.surok.user.Roles;
  *
  * @since 0.0.1
  */
-public interface Users {
+public interface Users extends Printable {
+
+    @Override
+    default <T> Media<T> print(final Media<T> media) throws Exception {
+        return media.items("user", this.iterate());
+    }
 
     /**
      * Whether a user belongs to this collection.

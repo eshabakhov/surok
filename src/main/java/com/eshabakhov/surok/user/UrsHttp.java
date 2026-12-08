@@ -472,17 +472,15 @@ public final class UrsHttp {
                 MediaType.parseMediaType("application/vnd.surok.school-users.v1+xml")
             )
         ).type();
-        final PrItems items = new PrItems(
-            "user", this.operations.operation("SchoolUsers.list")
-                .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-                .schools().school(school).users().iterate()
-        );
+        final Users users = this.operations.operation("SchoolUsers.list")
+            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .schools().school(school).users();
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             switch (type.toString()) {
                 case "application/vnd.surok.school-users.v1+json" ->
-                    items.print(new MdJson()).print();
+                    users.print(new MdJson()).print();
                 case "application/vnd.surok.school-users.v1+xml" ->
-                    items.print(new MdXml("users")).print();
+                    users.print(new MdXml("users")).print();
                 case null, default -> throw new ResponseStatusException(
                     HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
                 );
