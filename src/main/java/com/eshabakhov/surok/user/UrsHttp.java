@@ -18,7 +18,6 @@ import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.user.subscription.PgSubscriptions;
-import com.eshabakhov.surok.user.subscription.SpWeb;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -369,7 +368,7 @@ public final class UrsHttp {
                         )
                     ).with(
                         "subscription",
-                        new SpWeb(new PgSubscriptions(this.ctx, user).subscription())
+                        new PgSubscriptions(this.ctx, user).subscription()
                     ).with("activated", request.getParameterMap().containsKey("activated"))
                         .with("cancelled", request.getParameterMap().containsKey("cancelled"))
                         .with("error", request.getParameterMap().containsKey("error")).print()

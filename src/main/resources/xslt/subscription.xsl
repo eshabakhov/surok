@@ -48,7 +48,7 @@
         <div class="sub-banner">
             <div class="sub-banner-left">
                 <div>
-                    <xsl:attribute name="class">sub-icon <xsl:value-of select="/surok/subscription/@style" />
+                    <xsl:attribute name="class">sub-icon <xsl:value-of select="translate($plan, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')" />
                     </xsl:attribute>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
@@ -73,7 +73,8 @@
                         <polyline points="12 6 12 12 16 14" />
                     </svg>
                 Активна до <span>
-                        <xsl:value-of select="/surok/subscription/expiry" />
+                        <xsl:variable name="date" select="substring-before(/surok/subscription/expiry, 'T')"/>
+                        <xsl:value-of select="concat(substring($date, string-length($date) - 1), '.', substring($date, string-length($date) - 4, 2), '.', substring($date, 1, string-length($date) - 6))"/>
                     </span>
                 </span>
             </xsl:if>
