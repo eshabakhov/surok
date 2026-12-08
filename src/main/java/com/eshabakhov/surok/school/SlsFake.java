@@ -6,7 +6,6 @@ package com.eshabakhov.surok.school;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.Schools;
 import com.eshabakhov.surok.Sorts;
@@ -78,6 +77,6 @@ public final class SlsFake implements Schools {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("school", this.items));
+        return media.items("school", this.items);
     }
 }
