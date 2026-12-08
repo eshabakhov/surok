@@ -41,7 +41,7 @@ final class XsAccountTest {
             new XsClasspath("xslt/profile.xsl", "profile").transform(
                 """
                 <surok><user><username>Admin</username><admin>true</admin></user>
-                    <schools href="/schools"></schools><account id="1"
+                    <account id="1"
                     ><username>Admin</username><initial>A</initial><roles></roles></account></surok>
                 """
             ),

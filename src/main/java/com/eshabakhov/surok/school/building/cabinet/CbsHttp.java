@@ -4,7 +4,6 @@
 package com.eshabakhov.surok.school.building.cabinet;
 
 import com.eshabakhov.surok.Filters;
-import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.Sorts;
@@ -19,8 +18,6 @@ import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.building.Building;
 import com.eshabakhov.surok.school.building.cabinet.input.CabinetInputException;
 import com.eshabakhov.surok.school.building.cabinet.input.CbInput;
@@ -163,7 +160,17 @@ public class CbsHttp {
                         } else {
                             view = "list-fragment";
                         }
-                        yield this.web(request, sch, view, user).with("building", build).with(
+                        yield new SrWeb(
+                            new UrAcBrief(user),
+                            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                        ).print(
+                            new MdXslt(
+                                new MdXml("surok").attribute("path", request.getRequestURI()),
+                                new XsClasspath("xslt/cabinets.xsl", view)
+                            )
+                        ).with("school", new SlBrief(sch)).with(
+                            "error", request.getParameter("error") != null
+                        ).with("building", build).with(
                             "cabinets", new CbsWeb(selected, applied, sorts)
                         ).print();
                     }
@@ -196,9 +203,19 @@ public class CbsHttp {
             .permission(user, new SlPostgres(this.ctx, school)).permit(user)
             .schools().school(school);
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
-            this.web(request, sch, "create", user)
-                .with("building", sch.buildings().building(building))
-                .with("cabinet", new CbDraft(new CbInput())).print()
+            new SrWeb(
+                new UrAcBrief(user),
+                new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+            ).print(
+                new MdXslt(
+                    new MdXml("surok").attribute("path", request.getRequestURI()),
+                    new XsClasspath("xslt/cabinets.xsl", "create")
+                )
+            ).with("school", new SlBrief(sch)).with(
+                "error", request.getParameter("error") != null
+            ).with("building", sch.buildings().building(building)).with(
+                "cabinet", new CbDraft(new CbInput())
+            ).print()
         );
     }
 
@@ -249,7 +266,17 @@ public class CbsHttp {
                     } else {
                         view = "details";
                     }
-                    yield this.web(request, sch, view, user).with("building", build).with(
+                    yield new SrWeb(
+                        new UrAcBrief(user),
+                        new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                    ).print(
+                        new MdXslt(
+                            new MdXml("surok").attribute("path", request.getRequestURI()),
+                            new XsClasspath("xslt/cabinets.xsl", view)
+                        )
+                    ).with("school", new SlBrief(sch)).with(
+                        "error", request.getParameter("error") != null
+                    ).with("building", build).with(
                         "cabinet", selected
                     ).print();
                 }
@@ -436,24 +463,5 @@ public class CbsHttp {
                 HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
             );
         };
-    }
-
-    private Media<String> web(
-        final HttpServletRequest request,
-        final School school,
-        final String view,
-        final UrAccount user
-    ) throws Exception {
-        return new SrWeb(
-            new UrAcBrief(user),
-            new SlsBrief(new SlsPostgres(this.ctx)),
-            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
-        ).print(
-            new MdXslt(
-                new MdXml("surok").attribute("path", request.getRequestURI()),
-                new XsClasspath("xslt/cabinets.xsl", view)
-            )
-        ).with("school", new SlBrief(school))
-            .with("error", request.getParameter("error") != null);
     }
 }

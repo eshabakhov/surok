@@ -19,8 +19,6 @@ import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.building.input.BdInput;
 import com.eshabakhov.surok.school.building.input.BdInputHttp;
 import com.eshabakhov.surok.school.building.input.BuildingInputException;
@@ -138,7 +136,6 @@ public class BdsHttp {
                         }
                         yield new SrWeb(
                             new UrAcBrief(user),
-                            new SlsBrief(new SlsPostgres(this.ctx)),
                             new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                         ).print(
                             new MdXslt(
@@ -177,7 +174,6 @@ public class BdsHttp {
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             new SrWeb(
                 new UrAcBrief(actor),
-                new SlsBrief(new SlsPostgres(this.ctx)),
                 new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
             ).print(
                 new MdXslt(
@@ -231,7 +227,6 @@ public class BdsHttp {
             switch (type.toString()) {
                 case MediaType.TEXT_HTML_VALUE -> new SrWeb(
                     new UrAcBrief(user),
-                    new SlsBrief(new SlsPostgres(this.ctx)),
                     new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                 ).print(
                     new MdXslt(

@@ -82,7 +82,7 @@ public final class SlsWeb implements Schools {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return this.origin.print(media).attribute("href", "/schools").with(
+        return this.origin.print(media).with(
             "filters",
             new PrItems(
                 "filter",

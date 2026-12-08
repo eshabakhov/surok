@@ -4,7 +4,6 @@
 package com.eshabakhov.surok.federal.curriculum.requirement;
 
 import com.eshabakhov.surok.Filters;
-import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.UrAccount;
@@ -21,8 +20,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
@@ -151,7 +148,15 @@ public class RqsHttp {
                         } else {
                             view = "list-fragment";
                         }
-                        yield this.web(request, view, actor).with(
+                        yield new SrWeb(
+                            new UrAcBrief(actor),
+                            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                        ).print(
+                            new MdXslt(
+                                new MdXml("surok").attribute("path", request.getRequestURI()),
+                                new XsClasspath("xslt/federal-curriculum-requirements.xsl", view)
+                            )
+                        ).with(
                             "subjects", new SbsFederal(this.ctx)
                         ).with("firstGrade", curriculum.grades().getFirst()).with(
                             "lastGrade", curriculum.grades().getLast()
@@ -373,20 +378,5 @@ public class RqsHttp {
                 HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
             );
         };
-    }
-
-    private Media<String> web(
-        final HttpServletRequest request, final String view, final UrAccount actor
-    ) throws Exception {
-        return new SrWeb(
-            new UrAcBrief(actor),
-            new SlsBrief(new SlsPostgres(this.ctx)),
-            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
-        ).print(
-            new MdXslt(
-                new MdXml("surok").attribute("path", request.getRequestURI()),
-                new XsClasspath("xslt/federal-curriculum-requirements.xsl", view)
-            )
-        );
     }
 }

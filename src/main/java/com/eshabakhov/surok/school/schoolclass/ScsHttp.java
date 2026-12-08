@@ -5,7 +5,6 @@ package com.eshabakhov.surok.school.schoolclass;
 
 import com.eshabakhov.surok.Filter;
 import com.eshabakhov.surok.Filters;
-import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.Sorts;
@@ -20,8 +19,6 @@ import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.schoolclass.input.ScInput;
 import com.eshabakhov.surok.school.schoolclass.input.ScInputHttp;
 import com.eshabakhov.surok.school.schoolclass.input.SchoolClassInputException;
@@ -160,7 +157,17 @@ public class ScsHttp {
                         } else {
                             view = "list-fragment";
                         }
-                        yield this.web(request, sch, view, actor).with(
+                        yield new SrWeb(
+                            new UrAcBrief(actor),
+                            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                        ).print(
+                            new MdXslt(
+                                new MdXml("surok").attribute("path", request.getRequestURI()),
+                                new XsClasspath("xslt/school-classes.xsl", view)
+                            )
+                        ).with("school", new SlBrief(sch)).with(
+                            "error", request.getParameter("error") != null
+                        ).with(
                             "classes", new ScsWeb(selected, applied, sorts)
                         ).print();
                     }
@@ -192,12 +199,23 @@ public class ScsHttp {
                 new AcHttp(request, List.of(MediaType.TEXT_HTML)).type(), StandardCharsets.UTF_8
             )
         ).body(
-            this.web(
-                request, this.operations.operation("SchoolClasses.form")
-                    .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-                    .schools().school(school),
-                "create", actor
-            ).with("schoolClass", new ScDraft(new ScInput())).print()
+            new SrWeb(
+                new UrAcBrief(actor),
+                new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+            ).print(
+                new MdXslt(
+                    new MdXml("surok").attribute("path", request.getRequestURI()),
+                    new XsClasspath("xslt/school-classes.xsl", "create")
+                )
+            ).with(
+                "school", new SlBrief(
+                    this.operations.operation("SchoolClasses.form")
+                        .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+                        .schools().school(school)
+                )
+            ).with("error", request.getParameter("error") != null).with(
+                "schoolClass", new ScDraft(new ScInput())
+            ).print()
         );
     }
 
@@ -245,7 +263,17 @@ public class ScsHttp {
                     } else {
                         view = "details";
                     }
-                    yield this.web(request, sch, view, actor).with(
+                    yield new SrWeb(
+                        new UrAcBrief(actor),
+                        new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                    ).print(
+                        new MdXslt(
+                            new MdXml("surok").attribute("path", request.getRequestURI()),
+                            new XsClasspath("xslt/school-classes.xsl", view)
+                        )
+                    ).with("school", new SlBrief(sch)).with(
+                        "error", request.getParameter("error") != null
+                    ).with(
                         "schoolClass", selected
                     ).print();
                 }
@@ -424,24 +452,5 @@ public class ScsHttp {
                 HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
             );
         };
-    }
-
-    private Media<String> web(
-        final HttpServletRequest request,
-        final School school,
-        final String view,
-        final UrAccount actor
-    ) throws Exception {
-        return new SrWeb(
-            new UrAcBrief(actor),
-            new SlsBrief(new SlsPostgres(this.ctx)),
-            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
-        ).print(
-            new MdXslt(
-                new MdXml("surok").attribute("path", request.getRequestURI()),
-                new XsClasspath("xslt/school-classes.xsl", view)
-            )
-        ).with("school", new SlBrief(school))
-            .with("error", request.getParameter("error") != null);
     }
 }

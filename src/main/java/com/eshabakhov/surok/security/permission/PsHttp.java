@@ -9,8 +9,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
@@ -19,7 +17,6 @@ import com.eshabakhov.surok.user.UrAcBrief;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -43,29 +40,23 @@ public class PsHttp {
     /** Application operation permissions. */
     private final Operations catalog;
 
-    /** Database context for shared page navigation. */
-    private final DSLContext ctx;
-
     /**
      * New resource with explicitly constructed YAML operations.
      *
-     * @param ctx Database context
      * @throws IOException If the API description cannot be read
      */
     @Autowired
-    public PsHttp(final DSLContext ctx) throws IOException {
-        this(new OaYaml().operations(), ctx);
+    public PsHttp() throws IOException {
+        this(new OaYaml().operations());
     }
 
     /**
      * New permission resource.
      *
      * @param catalog Application operation permissions
-     * @param ctx Database context
      */
-    public PsHttp(final Operations catalog, final DSLContext ctx) {
+    public PsHttp(final Operations catalog) {
         this.catalog = catalog;
-        this.ctx = ctx;
     }
 
     /**
@@ -94,7 +85,7 @@ public class PsHttp {
             .contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
                 switch (type.toString()) {
                     case MediaType.TEXT_HTML_VALUE -> new SrWeb(
-                        new UrAcBrief(user), new SlsBrief(new SlsPostgres(this.ctx)),
+                        new UrAcBrief(user),
                         new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                     ).print(
                         new MdXslt(
