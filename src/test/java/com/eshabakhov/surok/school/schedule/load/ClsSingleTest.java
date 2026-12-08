@@ -31,7 +31,7 @@ final class ClsSingleTest {
     @Test
     void printsACollectionWithNestedResources() throws Exception {
         final ClassLoads loads = new ClsSingle(
-            new ClassLoadsPostgres(DSL.using(SQLDialect.POSTGRES), 13L),
+            new ClsPostgres(DSL.using(SQLDialect.POSTGRES), 13L),
             new ClFake(19L, new ScFake(23L), new SbFake(37L), new WhFake(3))
         );
         MatcherAssert.assertThat(

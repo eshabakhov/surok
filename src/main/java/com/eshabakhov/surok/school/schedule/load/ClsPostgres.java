@@ -16,7 +16,7 @@ import org.jooq.DSLContext;
  * @since 0.0.1
  */
 @EqualsAndHashCode
-public final class ClassLoadsPostgres implements ClassLoads {
+public final class ClsPostgres implements ClassLoads {
 
     /** Database context. */
     private final DSLContext ctx;
@@ -30,7 +30,7 @@ public final class ClassLoadsPostgres implements ClassLoads {
      * @param ctx Database context
      * @param sid Schedule identifier
      */
-    public ClassLoadsPostgres(final DSLContext ctx, final Long sid) {
+    public ClsPostgres(final DSLContext ctx, final Long sid) {
         this.ctx = ctx;
         this.sid = sid;
     }
