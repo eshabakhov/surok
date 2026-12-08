@@ -5,6 +5,7 @@ package com.eshabakhov.surok.school.filter;
 
 import com.eshabakhov.surok.Filter;
 import com.eshabakhov.surok.Filters;
+import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.filter.FlCdTrue;
 import com.eshabakhov.surok.filter.FlConditional;
 import com.eshabakhov.surok.filter.FlsConditional;
@@ -34,6 +35,11 @@ public final class FlsCdSchool implements FlsConditional {
     @Override
     public Set<Filter> filters() {
         return this.origin.filters();
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) throws Exception {
+        return this.origin.print(media);
     }
 
     @Override
