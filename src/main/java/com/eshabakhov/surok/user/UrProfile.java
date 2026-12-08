@@ -4,7 +4,6 @@
 package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.UrAccount;
 import java.util.Locale;
@@ -36,11 +35,6 @@ public final class UrProfile implements Printable {
             initial = name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT);
         }
         return media.attribute("id", this.origin.uid()).with("username", name)
-            .with("initial", initial).with(
-                "roles",
-                new PrItems(
-                    "role", this.origin.roles().list().stream().map(RlBrief::new).toList()
-                )
-            );
+            .with("initial", initial).with("roles", this.origin.roles());
     }
 }
