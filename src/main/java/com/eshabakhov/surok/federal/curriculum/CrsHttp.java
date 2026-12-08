@@ -5,7 +5,6 @@ package com.eshabakhov.surok.federal.curriculum;
 
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.federal.curriculum.input.CrInput;
@@ -196,11 +195,7 @@ public class CrsHttp {
                             new MdXml("surok").attribute("path", request.getRequestURI()).with(
                                 "levels", new LvsLocalized(request.getLocale())
                             ).with(
-                                "weeks", new PrItems(
-                                    "week", List.of(Curriculum.Week.values()).stream().map(
-                                        week -> new WkLocalized(week, request.getLocale())
-                                    ).toList()
-                                )
+                                "weeks", new WksLocalized(request.getLocale())
                             ),
                             new XsClasspath("xslt/federal-curriculum.xsl", "details")
                         )
@@ -253,10 +248,7 @@ public class CrsHttp {
                     new MdXml("surok").attribute("path", request.getRequestURI()).with(
                         "levels", new LvsLocalized(request.getLocale())
                     ).with(
-                        "weeks", new PrItems(
-                            "week", List.of(Curriculum.Week.values()).stream()
-                                .map(week -> new WkLocalized(week, request.getLocale())).toList()
-                        )
+                        "weeks", new WksLocalized(request.getLocale())
                     ),
                     new XsClasspath("xslt/federal-curriculum.xsl", "edit")
                 )
@@ -363,11 +355,7 @@ public class CrsHttp {
                                 new MdXml("surok").attribute("path", request.getRequestURI()).with(
                                     "levels", new LvsLocalized(request.getLocale())
                                 ).with(
-                                    "weeks", new PrItems(
-                                        "week", List.of(Curriculum.Week.values()).stream().map(
-                                            week -> new WkLocalized(week, request.getLocale())
-                                        ).toList()
-                                    )
+                                    "weeks", new WksLocalized(request.getLocale())
                                 ),
                                 new XsClasspath("xslt/federal-curriculums.xsl", view)
                             )
@@ -413,11 +401,7 @@ public class CrsHttp {
                         new MdXml("surok").attribute("path", request.getRequestURI()).with(
                             "levels", new LvsLocalized(request.getLocale())
                         ).with(
-                            "weeks", new PrItems(
-                                "week", List.of(Curriculum.Week.values()).stream().map(
-                                    week -> new WkLocalized(week, request.getLocale())
-                                ).toList()
-                            )
+                            "weeks", new WksLocalized(request.getLocale())
                         ),
                         new XsClasspath("xslt/federal-curriculums.xsl", "create")
                     )
