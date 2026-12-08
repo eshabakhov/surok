@@ -22,7 +22,6 @@ import com.eshabakhov.surok.school.building.input.BdInput;
 import com.eshabakhov.surok.school.building.input.BdInputHttp;
 import com.eshabakhov.surok.school.building.input.BuildingInputException;
 import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.user.UrAcBrief;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -134,7 +133,7 @@ public class BdsHttp {
                             view = "list-fragment";
                         }
                         yield new SrWeb(
-                            new UrAcBrief(user),
+                            user,
                             new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                         ).print(
                             new MdXslt(
@@ -173,7 +172,7 @@ public class BdsHttp {
         final School selected = actor.schools().school(school);
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             new SrWeb(
-                new UrAcBrief(actor),
+                actor,
                 new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
             ).print(
                 new MdXslt(
@@ -226,7 +225,7 @@ public class BdsHttp {
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             switch (type.toString()) {
                 case MediaType.TEXT_HTML_VALUE -> new SrWeb(
-                    new UrAcBrief(user),
+                    user,
                     new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                 ).print(
                     new MdXslt(

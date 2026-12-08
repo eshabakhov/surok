@@ -23,7 +23,6 @@ import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.UrAcBrief;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.net.URI;
@@ -149,7 +148,7 @@ public class RqsHttp {
                             view = "list-fragment";
                         }
                         yield new SrWeb(
-                            new UrAcBrief(actor),
+                            actor,
                             new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                         ).print(
                             new MdXslt(

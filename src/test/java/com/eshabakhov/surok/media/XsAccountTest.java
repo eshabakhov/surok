@@ -121,7 +121,7 @@ final class XsAccountTest {
         return new XsClasspath("xslt/subscription.xsl", "subscription").transform(
             String.format(
                 """
-                <surok><user><username>Visitor</username><subscription>true</subscription></user>
+                <surok subscriptionAvailable="true"><user><username>Visitor</username></user>
                     <csrf><parameter>_csrf</parameter><token>token</token></csrf>
                     <subscription style="pro"><plan>%s</plan><label>Тариф</label>
                         <valid>%s</valid><expiry>12.04.2030</expiry></subscription></surok>
@@ -132,7 +132,7 @@ final class XsAccountTest {
 
     private static String profile() {
         return """
-            <surok><user><username>Соколова</username><subscription>true</subscription></user>
+            <surok subscriptionAvailable="true"><user><username>Соколова</username></user>
                 <school id="3"><name>Школа</name></school><navigation><schedule id="9"
                     ><name>Учебный год</name></schedule></navigation>
                 <account id="7"><username>Соколова</username><initial>С</initial>

@@ -25,7 +25,6 @@ import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.UrAcBrief;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -531,7 +530,7 @@ public class SbsHttp {
                 .permission(actor, new SlPostgres(this.ctx, school)).allows();
         }
         Media<String> media = new SrWeb(
-            new UrAcBrief(actor),
+            actor,
             new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
         ).print(
             new MdXslt(

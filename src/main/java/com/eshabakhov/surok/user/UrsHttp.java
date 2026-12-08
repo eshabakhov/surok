@@ -311,11 +311,7 @@ public final class UrsHttp {
             new MediaType(new AcHttp(request).type(), StandardCharsets.UTF_8)
         ).body(
             new SrWeb(
-                new UrAcBrief(
-                    this.operations.operation("Profile.read")
-                        .permission(user)
-                        .permit(user)
-                ),
+                this.operations.operation("Profile.read").permission(user).permit(user),
                 new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
             ).print(
                 new MdXslt(
@@ -357,7 +353,7 @@ public final class UrsHttp {
             response = ResponseEntity.ok()
                 .contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
                     new SrWeb(
-                        new UrAcBrief(user),
+                        user,
                         new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                     ).print(
                         new MdXslt(

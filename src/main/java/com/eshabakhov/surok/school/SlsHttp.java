@@ -22,7 +22,6 @@ import com.eshabakhov.surok.school.input.SlInputHttp;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.UrAcBrief;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -391,7 +390,7 @@ public class SlsHttp {
         final UrAccount user
     ) throws Exception {
         return new SrWeb(
-            new UrAcBrief(user),
+            user,
             new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
         ).print(media.attribute("path", request.getRequestURI()))
             .with("error", request.getParameter("error") != null);

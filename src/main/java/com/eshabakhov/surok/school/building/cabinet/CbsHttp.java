@@ -24,7 +24,6 @@ import com.eshabakhov.surok.school.building.cabinet.input.CbInputHttp;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.UrAcBrief;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -160,7 +159,7 @@ public class CbsHttp {
                             view = "list-fragment";
                         }
                         yield new SrWeb(
-                            new UrAcBrief(user),
+                            user,
                             new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                         ).print(
                             new MdXslt(
@@ -203,7 +202,7 @@ public class CbsHttp {
             .schools().school(school);
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             new SrWeb(
-                new UrAcBrief(user),
+                user,
                 new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
             ).print(
                 new MdXslt(
@@ -266,7 +265,7 @@ public class CbsHttp {
                         view = "details";
                     }
                     yield new SrWeb(
-                        new UrAcBrief(user),
+                        user,
                         new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                     ).print(
                         new MdXslt(

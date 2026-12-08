@@ -81,7 +81,7 @@
                 <h1 class="app-header-title">
                     <xsl:call-template name="page-title"/>
                 </h1>
-                <xsl:if test="/surok/user/subscription = 'true'">
+                <xsl:if test="/surok/@subscriptionAvailable = 'true'">
                     <a class="logout-btn"
                        href="/users/subscription"
                        title="Подписка">
