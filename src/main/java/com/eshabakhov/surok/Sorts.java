@@ -10,8 +10,7 @@ import java.util.List;
  *
  * @since 0.0.1
  */
-@FunctionalInterface
-public interface Sorts {
+public interface Sorts extends Printable {
 
     /**
      * Sorting parameters.
