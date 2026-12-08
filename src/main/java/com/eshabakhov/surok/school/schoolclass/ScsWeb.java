@@ -8,7 +8,6 @@ import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
-import com.eshabakhov.surok.filter.FlWeb;
 import com.eshabakhov.surok.sort.StWeb;
 
 /**
@@ -75,13 +74,7 @@ public final class ScsWeb implements SchoolClasses {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return this.origin.print(media).with(
-            "filters",
-            new PrItems(
-                "filter",
-                this.filters.filters().stream().map(FlWeb::new).toList()
-            )
-        ).with(
+        return this.origin.print(media).with("filters", this.filters).with(
             "sorts",
             new PrItems(
                 "sort",
