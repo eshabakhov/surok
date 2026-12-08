@@ -3,7 +3,6 @@
  */
 package com.eshabakhov.surok.user;
 
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.User;
 import com.eshabakhov.surok.Users;
@@ -26,7 +25,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.stream.StreamSupport;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -325,12 +323,7 @@ public final class UrsHttp {
                     new XsClasspath("xslt/profile.xsl", "profile")
                 )
             ).with("initial", initial).with("roles", actor.roles()).with(
-                "memberships", new PrItems(
-                    "membership", StreamSupport.stream(
-                        actor.schools().iterate().spliterator(), false
-                    ).filter(school -> school.users().contains(actor))
-                        .map(school -> new UrMembership(school, actor)).toList()
-                )
+                "memberships", new MbsUser(actor)
             ).print()
         );
     }
