@@ -5,7 +5,6 @@ package com.eshabakhov.surok.school.schedule.load;
 
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.page.ResponsePage;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import lombok.EqualsAndHashCode;
@@ -71,6 +70,6 @@ public final class ClassLoadsPostgres implements ClassLoads {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("load", this.iterate()));
+        return media.items("load", this.iterate());
     }
 }
