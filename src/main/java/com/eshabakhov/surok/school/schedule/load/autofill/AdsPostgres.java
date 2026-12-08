@@ -4,7 +4,6 @@
 package com.eshabakhov.surok.school.schedule.load.autofill;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.federal.curriculum.Curriculum;
 import com.eshabakhov.surok.federal.subject.Subject;
 import com.eshabakhov.surok.school.schedule.Schedule;
@@ -84,6 +83,6 @@ public final class AdsPostgres implements Additions {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return new PrItems("addition", this.iterate()).print(media);
+        return media.items("addition", this.iterate());
     }
 }
