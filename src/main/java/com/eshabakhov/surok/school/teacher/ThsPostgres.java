@@ -6,7 +6,6 @@ package com.eshabakhov.surok.school.teacher;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.page.ResponsePage;
 import com.eshabakhov.surok.school.teacher.filter.FlsCdTeacher;
@@ -145,7 +144,7 @@ public final class ThsPostgres implements Teachers {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("teacher", this.iterate()));
+        return media.items("teacher", this.iterate());
     }
 
     @Override
