@@ -6,9 +6,7 @@ package com.eshabakhov.surok.federal.subject;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
-import com.eshabakhov.surok.sort.StWeb;
 
 /**
  * Browser representation of subjects.
@@ -74,12 +72,6 @@ public final class SbsWeb implements Subjects {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return this.origin.print(media).with("filters", this.filters).with(
-            "sorts",
-            new PrItems(
-                "sort",
-                this.sorts.sorts().stream().map(StWeb::new).toList()
-            )
-        );
+        return this.origin.print(media).with("filters", this.filters).with("sorts", this.sorts);
     }
 }
