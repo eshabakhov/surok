@@ -9,6 +9,7 @@ import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.federal.curriculum.Curriculum;
 import com.eshabakhov.surok.federal.curriculum.requirement.RqsOptional;
 import com.eshabakhov.surok.federal.curriculum.requirement.RqsPostgres;
+import com.eshabakhov.surok.federal.subject.SbsPostgres;
 import com.eshabakhov.surok.federal.subject.Subject;
 import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.school.schedule.load.hours.WeeklyHours;
@@ -68,7 +69,14 @@ public final class AdPostgres implements Addition {
         return media.with("grade", this.grade).with(
             "requirements", new RqsOptional(this.curriculum.requirements(), this.grade)
         ).with(
-            "subjects", new SbsAdditional(this.ctx, this.schedule, this.grade)
+            "subjects", new SbsAdditional(
+                this.ctx, this.schedule, this.grade, new SbsPostgres(
+                    this.ctx, this.ctx.resultQuery(
+                        new ClasspathSql("schedule/find-details.sql").text(),
+                        this.schedule.uid(), false
+                    ).fetchSingle("school_id", Long.class)
+                )
+            )
         ).with(
             "classes", new PrItems(
                 "schoolClass", this.usage().stream().map(
