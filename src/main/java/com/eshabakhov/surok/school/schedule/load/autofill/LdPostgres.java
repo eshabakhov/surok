@@ -4,10 +4,8 @@
 package com.eshabakhov.surok.school.schedule.load.autofill;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.federal.curriculum.CrPostgres;
 import com.eshabakhov.surok.federal.curriculum.Curriculum;
-import com.eshabakhov.surok.federal.curriculum.requirement.RqMandatory;
 import com.eshabakhov.surok.federal.curriculum.requirement.RqsPostgres;
 import com.eshabakhov.surok.federal.subject.SbPostgres;
 import com.eshabakhov.surok.federal.subject.Subject;
@@ -98,13 +96,9 @@ public final class LdPostgres implements LoadDraft {
                         .with("loads", draft.prepared())
                         .with("additions", new AdsPostgres(draft.ctx, this.schedule, curriculum))
                         .with("requirements", new RqsPostgres(draft.ctx, curriculum.uid())).with(
-                            "unavailable", new PrItems(
-                                "requirement", draft.ctx.resultQuery(
-                                    new ClasspathSql("load-draft/unavailable.sql").text(),
-                                    this.schedule.uid(), curriculum.grades().toArray(Integer[]::new)
-                                ).fetch(
-                                    row -> new RqMandatory(draft.ctx, row.get("id", Long.class))
-                                )
+                            "unavailable", new RqsUnavailable(
+                                draft.ctx, this.schedule, curriculum.requirements(),
+                                curriculum.grades()
                             )
                         );
                 }
