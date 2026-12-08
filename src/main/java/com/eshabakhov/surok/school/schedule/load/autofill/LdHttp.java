@@ -10,7 +10,7 @@ import com.eshabakhov.surok.federal.curriculum.CrWithRequirements;
 import com.eshabakhov.surok.federal.curriculum.CrsPostgres;
 import com.eshabakhov.surok.federal.curriculum.Curriculum;
 import com.eshabakhov.surok.federal.curriculum.LvsLocalized;
-import com.eshabakhov.surok.federal.curriculum.WkLocalized;
+import com.eshabakhov.surok.federal.curriculum.WksLocalized;
 import com.eshabakhov.surok.media.AcHttp;
 import com.eshabakhov.surok.media.MdJson;
 import com.eshabakhov.surok.media.MdXml;
@@ -156,11 +156,7 @@ public class LdHttp {
                             ).with(
                                 "levels", new LvsLocalized(request.getLocale())
                             ).with(
-                                "weeks", new PrItems(
-                                    "week", List.of(Curriculum.Week.values()).stream()
-                                        .map(week -> new WkLocalized(week, request.getLocale()))
-                                        .toList()
-                                )
+                                "weeks", new WksLocalized(request.getLocale())
                             ).with("school", source).with("navigation", source.schedules())
                                 .with("schedule", selected)
                                 .with("classes", source.schoolClasses())
