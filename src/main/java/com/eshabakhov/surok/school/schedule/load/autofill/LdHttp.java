@@ -6,7 +6,7 @@ package com.eshabakhov.surok.school.schedule.load.autofill;
 import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.federal.curriculum.CrOffered;
+import com.eshabakhov.surok.federal.curriculum.CrWithRequirements;
 import com.eshabakhov.surok.federal.curriculum.CrsPostgres;
 import com.eshabakhov.surok.federal.curriculum.Curriculum;
 import com.eshabakhov.surok.federal.curriculum.LvLocalized;
@@ -136,9 +136,11 @@ public class LdHttp {
                         } else {
                             view = "page";
                         }
-                        final List<CrOffered> offers = new ArrayList<>(0);
+                        final List<Curriculum> offers = new ArrayList<>(0);
                         for (final Curriculum curriculum : new CrsPostgres(this.ctx).iterate()) {
-                            offers.add(new CrOffered(curriculum));
+                            offers.add(
+                                new CrWithRequirements(curriculum, curriculum.requirements())
+                            );
                         }
                         yield new LdWeb(draft).print(
                             new SrWeb(
