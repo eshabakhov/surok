@@ -20,9 +20,8 @@ public interface Requirements extends Printable {
      *
      * @param grade School grade
      * @return Optional requirements
-     * @throws Exception If selection fails
      */
-    Iterable<Requirement> optional(int grade) throws Exception;
+    Iterable<Requirement> optional(int grade);
 
     /**
      * Checks total additional hours for each class against the grade's optional requirement.

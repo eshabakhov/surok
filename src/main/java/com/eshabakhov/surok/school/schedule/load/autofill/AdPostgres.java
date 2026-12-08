@@ -7,6 +7,7 @@ import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.federal.curriculum.Curriculum;
+import com.eshabakhov.surok.federal.curriculum.requirement.RqsOptional;
 import com.eshabakhov.surok.federal.curriculum.requirement.RqsPostgres;
 import com.eshabakhov.surok.federal.subject.SbPostgres;
 import com.eshabakhov.surok.federal.subject.Subject;
@@ -66,9 +67,7 @@ public final class AdPostgres implements Addition {
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
         return media.with("grade", this.grade).with(
-            "requirements", new PrItems(
-                "requirement", new RqsPostgres(this.ctx, this.curriculum.uid()).optional(this.grade)
-            )
+            "requirements", new RqsOptional(this.curriculum.requirements(), this.grade)
         ).with(
             "subjects", new PrItems(
                 "subject", this.selected().stream().map(
