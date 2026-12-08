@@ -4,7 +4,6 @@
 package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.util.List;
@@ -21,7 +20,7 @@ public interface Roles extends Printable {
 
     @Override
     default <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("role", this.list()));
+        return media.items("role", this.list());
     }
 
     /**
