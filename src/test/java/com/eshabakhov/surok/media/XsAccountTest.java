@@ -40,9 +40,8 @@ final class XsAccountTest {
         MatcherAssert.assertThat(
             new XsClasspath("xslt/profile.xsl", "profile").transform(
                 """
-                <surok><user><username>Admin</username><admin>true</admin></user>
-                    <account id="1"
-                    ><username>Admin</username><initial>A</initial><roles></roles></account></surok>
+                <surok><user id="1"><username>Admin</username><admin>true</admin></user>
+                    <initial>A</initial><roles></roles></surok>
                 """
             ),
             Matchers.allOf(
@@ -132,11 +131,10 @@ final class XsAccountTest {
 
     private static String profile() {
         return """
-            <surok subscriptionAvailable="true"><user><username>Соколова</username></user>
+            <surok subscriptionAvailable="true"><user id="7"><username>Соколова</username></user>
                 <school id="3"><name>Школа</name></school><navigation><schedule id="9"
                     ><name>Учебный год</name></schedule></navigation>
-                <account id="7"><username>Соколова</username><initial>С</initial>
-                    <roles><role><name>TEACHER</name></role></roles></account>
+                <initial>С</initial><roles><role><name>TEACHER</name></role></roles>
                 <csrf><parameter>_csrf</parameter><token>token</token></csrf></surok>
             """;
     }

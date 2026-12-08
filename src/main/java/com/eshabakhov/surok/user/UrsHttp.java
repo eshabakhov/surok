@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.StreamSupport;
 import org.jooq.DSLContext;
@@ -307,23 +308,29 @@ public final class UrsHttp {
         @AuthenticationPrincipal final UrAcAuth user,
         final HttpServletRequest request
     ) throws Exception {
-        return ResponseEntity.ok().contentType(
-            new MediaType(new AcHttp(request).type(), StandardCharsets.UTF_8)
-        ).body(
+        final MediaType type = new AcHttp(request).type();
+        final UrAccount actor = this.operations.operation("Profile.read")
+            .permission(user).permit(user);
+        final String name = actor.account().username();
+        String initial = "U";
+        if (!name.isEmpty()) {
+            initial = name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT);
+        }
+        return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             new SrWeb(
-                this.operations.operation("Profile.read").permission(user).permit(user),
+                actor,
                 new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
             ).print(
                 new MdXslt(
                     new MdXml("surok").attribute("path", request.getRequestURI()),
                     new XsClasspath("xslt/profile.xsl", "profile")
                 )
-            ).with("account", new UrProfile(user)).with(
+            ).with("initial", initial).with("roles", actor.roles()).with(
                 "memberships", new PrItems(
                     "membership", StreamSupport.stream(
-                        user.schools().iterate().spliterator(), false
-                    ).filter(school -> school.users().contains(user))
-                        .map(school -> new UrMembership(school, user)).toList()
+                        actor.schools().iterate().spliterator(), false
+                    ).filter(school -> school.users().contains(actor))
+                        .map(school -> new UrMembership(school, actor)).toList()
                 )
             ).print()
         );

@@ -19,16 +19,16 @@
             <div class="card-body profile-identity">
                 <div class="profile-avatar">
                     <span>
-                        <xsl:value-of select="/surok/account/initial" />
+                        <xsl:value-of select="/surok/initial" />
                     </span>
                 </div>
                 <div class="profile-caption">
                     <div class="profile-username">
-                        <xsl:value-of select="/surok/account/username" />
+                        <xsl:value-of select="/surok/user/username" />
                     </div>
                     <div class="profile-hint">
                         ID: <span class="profile-id">
-                            <xsl:value-of select="/surok/account/@id" />
+                            <xsl:value-of select="/surok/user/@id" />
                         </span>
                     </div>
                 </div>
@@ -42,13 +42,13 @@
                 <div class="info-row profile-row">
                     <span class="info-label">Логин</span>
                     <span class="info-value">
-                        <xsl:value-of select="/surok/account/username" />
+                        <xsl:value-of select="/surok/user/username" />
                     </span>
                 </div>
                 <div class="info-row profile-row">
                     <span class="info-label">ID</span>
                     <span class="info-value td-mono">
-                        <xsl:value-of select="/surok/account/@id" />
+                        <xsl:value-of select="/surok/user/@id" />
                     </span>
                 </div>
                 <xsl:if test="/surok/memberships/membership">
@@ -78,12 +78,12 @@
                 <div class="info-row">
                     <span class="info-label">Роли</span>
                     <div class="profile-roles">
-                        <xsl:for-each select="/surok/account/roles/role">
+                        <xsl:for-each select="/surok/roles/role">
                             <span class="badge badge-secondary">
                                 <xsl:value-of select="name" />
                             </span>
                         </xsl:for-each>
-                        <xsl:if test="not(/surok/account/roles/role)">
+                        <xsl:if test="not(/surok/roles/role)">
                             <span class="badge badge-outline">Нет ролей</span>
                         </xsl:if>
                     </div>

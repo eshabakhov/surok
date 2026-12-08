@@ -124,6 +124,33 @@ final class AccountHttpTest {
         );
     }
 
+    /**
+     * Preserves Unicode initials and the empty-name fallback in the profile avatar.
+     *
+     * @param name Account name
+     * @param initial Expected avatar text
+     * @throws Exception If the profile cannot be rendered
+     */
+    @ParameterizedTest
+    @CsvSource({"соколова, С", "élise, &Eacute;", "ßeta, SS", "😀лицей, &#128512;", "'', U"})
+    void printsTheCompleteProfileInitial(final String name, final String initial) throws Exception {
+        final UrAcAuth user = this.user(false, 1L);
+        this.ctx.execute("UPDATE public.\"user\" SET username = ? WHERE id = ?", name, user.uid());
+        this.mvc.perform(
+            MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML).with(
+                SecurityMockMvcRequestPostProcessors.user(user)
+            )
+        ).andExpect(
+            MockMvcResultMatchers.content().string(
+                Matchers.matchesPattern(
+                    String.format(
+                        "(?s).*class=\"profile-avatar\">\\s*<span>\\s*%s\\s*</span>.*", initial
+                    )
+                )
+            )
+        );
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void printsProfileWithoutSchool(final boolean admin) throws Exception {
