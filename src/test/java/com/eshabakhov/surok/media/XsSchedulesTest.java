@@ -150,9 +150,9 @@ final class XsSchedulesTest {
         return String.format(
             """
             <surok>%s
-                <school id="3"><name>Школа</name><schedules><schedule id="9"
+                <school id="3"><name>Школа</name></school><navigation><schedule id="9"
                     ><name>Учебный год</name>
-                </schedule></schedules></school>
+                </schedule></navigation>
                 <summary><classCount>2</classCount><subjectCount>3</subjectCount></summary>
                 <error>empty</error><csrf><parameter>_csrf</parameter><token>token</token>
                     <header>X-XSRF-TOKEN</header></csrf>

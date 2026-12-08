@@ -17,7 +17,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.schedule.input.ScheduleInputException;
 import com.eshabakhov.surok.school.schedule.input.SdInput;
@@ -165,7 +164,7 @@ public class SdsHttp {
                                 new MdXml("surok").attribute("path", request.getRequestURI()),
                                 new XsClasspath("xslt/schedules.xsl", view)
                             )
-                        ).with("school", new SlBrief(sch)).with(
+                        ).with("school", sch).with("navigation", sch.schedules()).with(
                             "error", request.getParameter("error")
                         ).with(
                             "schedules", new SdsWeb(selected, applied, sorts)
@@ -194,6 +193,9 @@ public class SdsHttp {
         @PathVariable final long school, final HttpServletRequest request,
         @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
+        final School selected = this.operations.operation("Schedules.form")
+            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .schools().school(school);
         return ResponseEntity.ok().contentType(
             new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
         ).body(
@@ -205,13 +207,9 @@ public class SdsHttp {
                     new MdXml("surok").attribute("path", request.getRequestURI()),
                     new XsClasspath("xslt/schedules.xsl", "create")
                 )
+            ).with("school", selected).with("navigation", selected.schedules()).with(
+                "error", request.getParameter("error")
             ).with(
-                "school", new SlBrief(
-                    this.operations.operation("Schedules.form")
-                        .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-                        .schools().school(school)
-                )
-            ).with("error", request.getParameter("error")).with(
                 "schedule", new SdDraft(new SdInput())
             ).print()
         );
@@ -269,7 +267,7 @@ public class SdsHttp {
                             new MdXml("surok").attribute("path", request.getRequestURI()),
                             new XsClasspath("xslt/schedules.xsl", view)
                         )
-                    ).with("school", new SlBrief(sch)).with(
+                    ).with("school", sch).with("navigation", sch.schedules()).with(
                         "error", request.getParameter("error")
                     ).with("schedule", selected).with(
                         "summary", new SdSummary(this.ctx, sch.uid(), selected.uid())

@@ -17,7 +17,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.teacher.input.TeacherInputException;
 import com.eshabakhov.surok.school.teacher.input.ThInput;
@@ -165,7 +164,7 @@ public class ThsHttp {
                                 new MdXml("surok").attribute("path", request.getRequestURI()),
                                 new XsClasspath("xslt/teachers.xsl", view)
                             )
-                        ).with("school", new SlBrief(sch)).with(
+                        ).with("school", sch).with("navigation", sch.schedules()).with(
                             "error", request.getParameter("error")
                         ).with(
                             "teachers", new ThsWeb(selected, applied, sorts)
@@ -194,6 +193,9 @@ public class ThsHttp {
         @PathVariable final long school, final HttpServletRequest request,
         @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
+        final School selected = this.operations.operation("Teachers.form")
+            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .schools().school(school);
         return ResponseEntity.ok().contentType(
             new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
         ).body(
@@ -205,13 +207,9 @@ public class ThsHttp {
                     new MdXml("surok").attribute("path", request.getRequestURI()),
                     new XsClasspath("xslt/teachers.xsl", "create")
                 )
+            ).with("school", selected).with("navigation", selected.schedules()).with(
+                "error", request.getParameter("error")
             ).with(
-                "school", new SlBrief(
-                    this.operations.operation("Teachers.form")
-                        .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-                        .schools().school(school)
-                )
-            ).with("error", request.getParameter("error")).with(
                 "teacher", new ThDraft(new ThInput())
             ).print()
         );
@@ -269,7 +267,7 @@ public class ThsHttp {
                             new MdXml("surok").attribute("path", request.getRequestURI()),
                             new XsClasspath("xslt/teachers.xsl", view)
                         )
-                    ).with("school", new SlBrief(sch)).with(
+                    ).with("school", sch).with("navigation", sch.schedules()).with(
                         "error", request.getParameter("error")
                     ).with(
                         "teacher", selected

@@ -34,6 +34,42 @@ import org.junit.jupiter.params.provider.ValueSource;
 final class XsClasspathTest {
 
     /**
+     * Keeps schedule navigation independent of the displayed collection.
+     *
+     * @param stylesheet Page stylesheet
+     */
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "school", "buildings", "cabinets", "school-classes", "teachers",
+            "subjects", "schedules", "class-loads", "load-draft"
+        }
+    )
+    void printsScheduleNavigationOutsideTheSchool(final String stylesheet) {
+        final String page = new XsClasspath(
+            String.format("xslt/%s.xsl", stylesheet), "list"
+        ).transform(
+            """
+            <surok><school id="13"><name>Лицей</name></school>
+                <navigation><schedule id="29"><name>Полугодие</name></schedule></navigation>
+                <schedule id="29"><name>Полугодие</name></schedule>
+                <schedules><schedule id="41"><name>Архив</name></schedule></schedules>
+            </surok>
+            """
+        );
+        MatcherAssert.assertThat(
+            "The sidebar lost its active schedule or used the displayed collection",
+            page.substring(page.indexOf("<aside"), page.indexOf("</aside>")),
+            Matchers.allOf(
+                Matchers.containsString("href=\"/schools/13/schedules/29\""),
+                Matchers.containsString("sidebar-schedule-link active"),
+                Matchers.containsString("Полугодие"),
+                Matchers.not(Matchers.containsString("/schedules/41"))
+            )
+        );
+    }
+
+    /**
      * Keeps the schools link independent of collection data on the page.
      *
      * @param stylesheet Page stylesheet
@@ -585,8 +621,8 @@ final class XsClasspathTest {
         return String.format(
             """
             <surok>
-                <school id="3"><name>Школа</name><schedules><schedule id="5"
-                ><name>Первое полугодие</name></schedule></schedules></school>
+                <school id="3"><name>Школа</name></school><navigation><schedule id="5"
+                ><name>Первое полугодие</name></schedule></navigation>
                 %2$s%4$s<error>%3$s</error>
                 <csrf><parameter>_csrf</parameter><token>token</token>
                     <header>X-XSRF-TOKEN</header></csrf>

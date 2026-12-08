@@ -133,8 +133,8 @@ final class XsAccountTest {
     private static String profile() {
         return """
             <surok><user><username>Соколова</username><subscription>true</subscription></user>
-                <school id="3"><name>Школа</name><schedules><schedule id="9"
-                    ><name>Учебный год</name></schedule></schedules></school>
+                <school id="3"><name>Школа</name></school><navigation><schedule id="9"
+                    ><name>Учебный год</name></schedule></navigation>
                 <account id="7"><username>Соколова</username><initial>С</initial>
                     <roles><role><name>TEACHER</name></role></roles></account>
                 <csrf><parameter>_csrf</parameter><token>token</token></csrf></surok>

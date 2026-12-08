@@ -7,6 +7,7 @@ import com.eshabakhov.surok.Filter;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
+import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.federal.subject.input.SbInput;
@@ -20,7 +21,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
@@ -541,11 +541,8 @@ public class SbsHttp {
         ).with("federal", school == null).with("error", request.getParameter("error"))
             .attribute("editable", editable);
         if (school != null) {
-            media = media.with(
-                "school", new SlBrief(
-                    actor.schools().school(school)
-                )
-            );
+            final School selected = actor.schools().school(school);
+            media = media.with("school", selected).with("navigation", selected.schedules());
         }
         return media;
     }

@@ -224,9 +224,9 @@ final class XsSubjectsTest {
             """
             <surok editable="true">%s
                 <user><admin>true</admin></user>
-                <school id="3"><name>Школа</name><schedules><schedule id="9"
+                <school id="3"><name>Школа</name></school><navigation><schedule id="9"
                     ><name>Учебный год</name>
-                </schedule></schedules></school>
+                </schedule></navigation>
                 <error>empty</error><csrf><parameter>_csrf</parameter><token>token</token></csrf>
                 <subjects offset="1" limit="15" total="60"
                     totalPages="4" hasNext="true" hasPrev="false"><subject id="7"
