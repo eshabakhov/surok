@@ -4,7 +4,6 @@
 package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
@@ -35,11 +34,7 @@ public final class UrMembership implements Printable {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with("school", this.school).with("schedules", this.school.schedules()).with(
-            "roles", new PrItems(
-                "role", this.school.users().roles(this.user).list().stream()
-                    .map(RlBrief::new).toList()
-            )
-        );
+        return media.with("school", this.school).with("schedules", this.school.schedules())
+            .with("roles", this.school.users().roles(this.user));
     }
 }
