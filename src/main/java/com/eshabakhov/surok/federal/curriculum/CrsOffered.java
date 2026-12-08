@@ -11,12 +11,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Federal curriculums with their requirements for load planning.
+ * Federal curriculums offered for load planning with their requirements.
  * For example, printing this collection lets a school inspect every offered plan.
  *
  * @since 0.0.1
  */
-public final class CrsWithRequirements implements Curriculums {
+public final class CrsOffered implements Curriculums {
 
     /**
      * Complete collection.
@@ -24,11 +24,11 @@ public final class CrsWithRequirements implements Curriculums {
     private final Curriculums origin;
 
     /**
-     * New curriculums with their requirements.
+     * New offered curriculums.
      *
      * @param origin Available curriculums
      */
-    public CrsWithRequirements(final Curriculums origin) {
+    public CrsOffered(final Curriculums origin) {
         this.origin = origin;
     }
 

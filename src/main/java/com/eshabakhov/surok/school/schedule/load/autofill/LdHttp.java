@@ -5,8 +5,8 @@ package com.eshabakhov.surok.school.schedule.load.autofill;
 
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.federal.curriculum.CrsOffered;
 import com.eshabakhov.surok.federal.curriculum.CrsPostgres;
-import com.eshabakhov.surok.federal.curriculum.CrsWithRequirements;
 import com.eshabakhov.surok.federal.curriculum.LvsLocalized;
 import com.eshabakhov.surok.federal.curriculum.WksLocalized;
 import com.eshabakhov.surok.media.AcHttp;
@@ -152,7 +152,7 @@ public class LdHttp {
                                 .with("schedule", selected)
                                 .with("classes", source.schoolClasses())
                                 .with("subjects", source.subjects()).with(
-                                    "offers", new CrsWithRequirements(new CrsPostgres(this.ctx))
+                                    "offers", new CrsOffered(new CrsPostgres(this.ctx))
                                 ).attribute(
                                     "editable",
                                     this.operations.operation("LoadDraft.save")

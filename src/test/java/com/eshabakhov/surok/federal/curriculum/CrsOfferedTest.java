@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  *
  * @since 0.0.1
  */
-final class CrsWithRequirementsTest {
+final class CrsOfferedTest {
 
     /**
      * Preserves the representation of empty and populated offers.
@@ -56,7 +56,7 @@ final class CrsWithRequirementsTest {
                 }
             )
         ) {
-            final Curriculums offers = new CrsWithRequirements(
+            final Curriculums offers = new CrsOffered(
                 new CrsPostgres(DSL.using(connection, SQLDialect.POSTGRES))
             );
             final JsonNode document = offers.print(new MdJson()).print();
