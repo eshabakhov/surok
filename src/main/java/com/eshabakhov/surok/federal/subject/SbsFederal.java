@@ -6,7 +6,6 @@ package com.eshabakhov.surok.federal.subject;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.federal.subject.filter.FlsCdSubject;
 import com.eshabakhov.surok.federal.subject.input.MdSbInput;
@@ -106,7 +105,7 @@ public final class SbsFederal implements Subjects {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("subject", this.iterate()));
+        return media.items("subject", this.iterate());
     }
 
     @Override

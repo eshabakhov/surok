@@ -6,7 +6,6 @@ package com.eshabakhov.surok.federal.subject;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.ResultPage;
 import com.eshabakhov.surok.Sorts;
 import lombok.EqualsAndHashCode;
@@ -77,8 +76,7 @@ public final class SbsSelected implements Subjects {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("subject", this.items))
-            .with(this.page);
+        return media.items("subject", this.items).with(this.page);
     }
 
     @Override
