@@ -6,7 +6,6 @@ package com.eshabakhov.surok.federal.curriculum;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.federal.curriculum.filter.FlsCdCurriculum;
 import com.eshabakhov.surok.federal.curriculum.input.MdCrInput;
@@ -152,7 +151,7 @@ public final class CrsPostgres implements Curriculums {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("curriculum", this.iterate()));
+        return media.items("curriculum", this.iterate());
     }
 
     @Override
