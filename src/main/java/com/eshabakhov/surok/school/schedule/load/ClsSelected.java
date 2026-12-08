@@ -5,7 +5,6 @@ package com.eshabakhov.surok.school.schedule.load;
 
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.ResultPage;
 import lombok.EqualsAndHashCode;
 
@@ -66,7 +65,6 @@ public final class ClsSelected implements ClassLoads {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("load", this.items))
-            .with(this.page);
+        return media.items("load", this.items).with(this.page);
     }
 }
