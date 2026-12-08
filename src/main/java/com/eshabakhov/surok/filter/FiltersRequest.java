@@ -5,6 +5,7 @@ package com.eshabakhov.surok.filter;
 
 import com.eshabakhov.surok.Filter;
 import com.eshabakhov.surok.Filters;
+import com.eshabakhov.surok.Media;
 import java.util.Set;
 import lombok.EqualsAndHashCode;
 
@@ -34,5 +35,10 @@ public final class FiltersRequest implements Filters {
     @Override
     public Set<Filter> filters() {
         return this.origin;
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) throws Exception {
+        return media.items("filter", this.origin.stream().map(FlWeb::new).toList());
     }
 }
