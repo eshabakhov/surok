@@ -6,7 +6,6 @@ package com.eshabakhov.surok.school.building;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.ResultPage;
 import com.eshabakhov.surok.Sorts;
 import lombok.EqualsAndHashCode;
@@ -77,8 +76,7 @@ public final class BdsSelected implements Buildings {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("building", this.items))
-            .with(this.page);
+        return media.items("building", this.items).with(this.page);
     }
 
     @Override

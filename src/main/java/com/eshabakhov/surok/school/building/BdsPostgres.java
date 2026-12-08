@@ -6,7 +6,6 @@ package com.eshabakhov.surok.school.building;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.page.ResponsePage;
 import com.eshabakhov.surok.school.building.filter.FlsCdBuilding;
@@ -133,7 +132,7 @@ public final class BdsPostgres implements Buildings {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("building", this.iterate()));
+        return media.items("building", this.iterate());
     }
 
     @Override
