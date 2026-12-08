@@ -34,6 +34,25 @@ import org.junit.jupiter.params.provider.ValueSource;
 final class XsClasspathTest {
 
     /**
+     * Keeps the schools link independent of collection data on the page.
+     *
+     * @param stylesheet Page stylesheet
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"schedules", "federal-curriculums"})
+    void linksToSchoolsWithoutCollectionData(final String stylesheet) {
+        MatcherAssert.assertThat(
+            "The administrator navigation lost the schools link without collection data",
+            new XsClasspath(String.format("xslt/%s.xsl", stylesheet), "list").transform(
+                """
+                <surok><user><username>Администратор</username><admin>true</admin></user></surok>
+                """
+            ),
+            Matchers.containsString("href=\"/schools\"")
+        );
+    }
+
+    /**
      * Verifies federal navigation precedes school management on every page family.
      *
      * @param stylesheet Page stylesheet

@@ -34,10 +34,7 @@
                 </a>
                 <xsl:if test="/surok/user/admin = 'true'">
                     <div class="sidebar-section">Общее</div>
-                    <a class="sidebar-link" title="Школы">
-                        <xsl:attribute name="href">
-                            <xsl:value-of select="/surok/schools/@href"/>
-                        </xsl:attribute>
+                    <a class="sidebar-link" href="/schools" title="Школы">
                         <svg xmlns="http://www.w3.org/2000/svg"
                              fill="none"
                              stroke="currentColor"

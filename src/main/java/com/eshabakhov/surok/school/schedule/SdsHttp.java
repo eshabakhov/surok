@@ -5,7 +5,6 @@ package com.eshabakhov.surok.school.schedule;
 
 import com.eshabakhov.surok.Filter;
 import com.eshabakhov.surok.Filters;
-import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.Sorts;
@@ -20,8 +19,6 @@ import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.schedule.input.ScheduleInputException;
 import com.eshabakhov.surok.school.schedule.input.SdInput;
 import com.eshabakhov.surok.school.schedule.input.SdInputHttp;
@@ -160,7 +157,17 @@ public class SdsHttp {
                         } else {
                             view = "list-fragment";
                         }
-                        yield this.web(request, sch, view, actor).with(
+                        yield new SrWeb(
+                            new UrAcBrief(actor),
+                            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                        ).print(
+                            new MdXslt(
+                                new MdXml("surok").attribute("path", request.getRequestURI()),
+                                new XsClasspath("xslt/schedules.xsl", view)
+                            )
+                        ).with("school", new SlBrief(sch)).with(
+                            "error", request.getParameter("error")
+                        ).with(
                             "schedules", new SdsWeb(selected, applied, sorts)
                         ).print();
                     }
@@ -190,12 +197,23 @@ public class SdsHttp {
         return ResponseEntity.ok().contentType(
             new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
         ).body(
-            this.web(
-                request, this.operations.operation("Schedules.form")
-                    .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-                    .schools().school(school),
-                "create", actor
-            ).with("schedule", new SdDraft(new SdInput())).print()
+            new SrWeb(
+                new UrAcBrief(actor),
+                new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+            ).print(
+                new MdXslt(
+                    new MdXml("surok").attribute("path", request.getRequestURI()),
+                    new XsClasspath("xslt/schedules.xsl", "create")
+                )
+            ).with(
+                "school", new SlBrief(
+                    this.operations.operation("Schedules.form")
+                        .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+                        .schools().school(school)
+                )
+            ).with("error", request.getParameter("error")).with(
+                "schedule", new SdDraft(new SdInput())
+            ).print()
         );
     }
 
@@ -243,7 +261,17 @@ public class SdsHttp {
                     } else {
                         view = "details";
                     }
-                    yield this.web(request, sch, view, actor).with("schedule", selected).with(
+                    yield new SrWeb(
+                        new UrAcBrief(actor),
+                        new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                    ).print(
+                        new MdXslt(
+                            new MdXml("surok").attribute("path", request.getRequestURI()),
+                            new XsClasspath("xslt/schedules.xsl", view)
+                        )
+                    ).with("school", new SlBrief(sch)).with(
+                        "error", request.getParameter("error")
+                    ).with("schedule", selected).with(
                         "summary", new SdSummary(this.ctx, sch.uid(), selected.uid())
                     ).print();
                 }
@@ -434,24 +462,5 @@ public class SdsHttp {
         return ResponseEntity.status(HttpStatus.FOUND).location(
             URI.create(String.format("%s/create?error=%s", request.getRequestURI(), error))
         ).build();
-    }
-
-    private Media<String> web(
-        final HttpServletRequest request,
-        final School school,
-        final String view,
-        final UrAccount actor
-    ) throws Exception {
-        return new SrWeb(
-            new UrAcBrief(actor),
-            new SlsBrief(new SlsPostgres(this.ctx)),
-            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
-        ).print(
-            new MdXslt(
-                new MdXml("surok").attribute("path", request.getRequestURI()),
-                new XsClasspath("xslt/schedules.xsl", view)
-            )
-        ).with("school", new SlBrief(school))
-            .with("error", request.getParameter("error"));
     }
 }

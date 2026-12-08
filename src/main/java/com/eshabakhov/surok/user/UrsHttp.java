@@ -14,8 +14,6 @@ import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlPostgres;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
@@ -317,7 +315,7 @@ public final class UrsHttp {
                     this.operations.operation("Profile.read")
                         .permission(user)
                         .permit(user)
-                ), new SlsBrief(new SlsPostgres(this.ctx)),
+                ),
                 new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
             ).print(
                 new MdXslt(
@@ -359,7 +357,7 @@ public final class UrsHttp {
             response = ResponseEntity.ok()
                 .contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
                     new SrWeb(
-                        new UrAcBrief(user), new SlsBrief(new SlsPostgres(this.ctx)),
+                        new UrAcBrief(user),
                         new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                     ).print(
                         new MdXslt(

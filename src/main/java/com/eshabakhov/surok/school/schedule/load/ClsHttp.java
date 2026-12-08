@@ -3,7 +3,6 @@
  */
 package com.eshabakhov.surok.school.schedule.load;
 
-import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
@@ -15,8 +14,6 @@ import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
@@ -119,7 +116,15 @@ public class ClsHttp {
                     } else {
                         view = "list";
                     }
-                    yield this.web(request, sch, view, actor)
+                    yield new SrWeb(
+                        new UrAcBrief(actor),
+                        new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                    ).print(
+                        new MdXslt(
+                            new MdXml("surok").attribute("path", request.getRequestURI()),
+                            new XsClasspath("xslt/class-loads.xsl", view)
+                        )
+                    ).with("school", new SlBrief(sch))
                         .with("schedule", sched).with("loads", selected).print();
                 }
                 case "application/vnd.surok.class-loads.v1+json" ->
@@ -168,7 +173,15 @@ public class ClsHttp {
         final ClassLoad selected = origin.load(load);
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             switch (type.toString()) {
-                case MediaType.TEXT_HTML_VALUE -> this.web(request, sch, "details", actor)
+                case MediaType.TEXT_HTML_VALUE -> new SrWeb(
+                    new UrAcBrief(actor),
+                    new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                ).print(
+                    new MdXslt(
+                        new MdXml("surok").attribute("path", request.getRequestURI()),
+                        new XsClasspath("xslt/class-loads.xsl", "details")
+                    )
+                ).with("school", new SlBrief(sch))
                     .with("schedule", sched)
                     .with("loads", new ClsSingle(origin, selected)).print();
                 case "application/vnd.surok.class-load-v1+json" ->
@@ -180,23 +193,5 @@ public class ClsHttp {
                 );
             }
         );
-    }
-
-    private Media<String> web(
-        final HttpServletRequest request,
-        final School school,
-        final String view,
-        final UrAccount actor
-    ) throws Exception {
-        return new SrWeb(
-            new UrAcBrief(actor),
-            new SlsBrief(new SlsPostgres(this.ctx)),
-            new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
-        ).print(
-            new MdXslt(
-                new MdXml("surok").attribute("path", request.getRequestURI()),
-                new XsClasspath("xslt/class-loads.xsl", view)
-            )
-        ).with("school", new SlBrief(school));
     }
 }

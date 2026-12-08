@@ -19,8 +19,6 @@ import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
-import com.eshabakhov.surok.school.SlsBrief;
-import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
@@ -147,7 +145,6 @@ public class LdHttp {
                         yield new LdWeb(draft).print(
                             new SrWeb(
                                 new UrAcBrief(actor),
-                                new SlsBrief(new SlsPostgres(this.ctx)),
                                 new CsToken(
                                     (CsrfToken) request.getAttribute(CsrfToken.class.getName())
                                 )

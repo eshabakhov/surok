@@ -140,9 +140,8 @@ public class SlsHttp {
                         yield this.web(
                             request, new MdXslt(
                                 new MdXml("surok"), new XsClasspath("xslt/schools.xsl", view)
-                            ),
-                            new SlsWeb(selected, filters, sorts), user
-                        ).print();
+                            ), user
+                        ).with("schools", new SlsWeb(selected, filters, sorts)).print();
                     }
                     case SlsHttp.JSON -> selected.print(new MdJson()).print();
                     case SlsHttp.XML -> selected.print(new MdXml("schools")).print();
@@ -171,10 +170,7 @@ public class SlsHttp {
             this.web(
                 request, new MdXslt(
                     new MdXml("surok"), new XsClasspath("xslt/schools.xsl", "create")
-                ), new SlsBrief(
-                    this.operations.operation("Schools.form").permission(user)
-                        .permit(user).schools()
-                ), user
+                ), this.operations.operation("Schools.form").permission(user).permit(user)
             ).with("school", new SlDraft(new SlInput())).print()
         );
     }
@@ -219,7 +215,7 @@ public class SlsHttp {
                     yield this.web(
                         request, new MdXslt(
                             new MdXml("surok"), new XsClasspath("xslt/school.xsl", view)
-                        ), new SlsBrief(origin), user
+                        ), user
                     ).with("school", new SlBrief(selected)).print();
                 }
                 case "application/vnd.surok.school-v1+json" ->
@@ -386,17 +382,16 @@ public class SlsHttp {
      *
      * @param request HTTP request
      * @param media Browser medium
-     * @param schools Printed school collection
      * @param user Acting user
      * @return Browser medium
      * @throws Exception If printing fails
      */
     private Media<String> web(
         final HttpServletRequest request, final Media<String> media,
-        final Schools schools, final UrAccount user
+        final UrAccount user
     ) throws Exception {
         return new SrWeb(
-            new UrAcBrief(user), schools,
+            new UrAcBrief(user),
             new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
         ).print(media.attribute("path", request.getRequestURI()))
             .with("error", request.getParameter("error") != null);
