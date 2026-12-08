@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Printable;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -21,7 +22,7 @@ import java.util.List;
  *
  * @since 0.0.1
  */
-public interface Subscription {
+public interface Subscription extends Printable {
 
     /**
      * The subscription plan currently in effect.

@@ -68,13 +68,14 @@ final class XsAccountTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"BASIC", "ADVANCED", "PRO", "VIEWER"})
-    void printsSubscriptionPlanAndProtectedForms(final String plan) {
+    @CsvSource({"BASIC, basic", "ADVANCED, advanced", "PRO, pro", "VIEWER, viewer"})
+    void printsSubscriptionPlanAndProtectedForms(final String plan, final String style) {
         MatcherAssert.assertThat(
             XsAccountTest.subscription(plan, true),
             Matchers.allOf(
                 Matchers.containsString("Функционал в разработке"),
                 Matchers.containsString("Доступные планы"),
+                Matchers.containsString(String.format("class=\"sub-icon %s", style)),
                 Matchers.containsString("pill-curr"),
                 Matchers.containsString("action=\"/users/subscription/checkout\""),
                 Matchers.containsString("name=\"_csrf\" type=\"hidden\" value=\"token\""),
@@ -116,14 +117,30 @@ final class XsAccountTest {
         );
     }
 
+    /**
+     * Formats the expiry date without shifting it to another time zone.
+     *
+     * @param plan Paid plan
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"ADVANCED", "PRO", "VIEWER"})
+    void formatsPaidExpiryForThePage(final String plan) {
+        MatcherAssert.assertThat(
+            "The subscription page lost the localized expiry date",
+            XsAccountTest.subscription(plan, true),
+            Matchers.containsString("12.04.2030")
+        );
+    }
+
     private static String subscription(final String plan, final boolean valid) {
         return new XsClasspath("xslt/subscription.xsl", "subscription").transform(
             String.format(
                 """
                 <surok subscriptionAvailable="true"><user><username>Visitor</username></user>
                     <csrf><parameter>_csrf</parameter><token>token</token></csrf>
-                    <subscription style="pro"><plan>%s</plan><label>Тариф</label>
-                        <valid>%s</valid><expiry>12.04.2030</expiry></subscription></surok>
+                    <subscription><plan>%s</plan><label>Тариф</label>
+                        <valid>%s</valid><expiry>2030-04-12T23:45:00+05:00</expiry>
+                    </subscription></surok>
                 """, plan, valid
             )
         );

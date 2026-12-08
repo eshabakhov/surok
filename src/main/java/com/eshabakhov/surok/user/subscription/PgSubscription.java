@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.user.subscription;
 
+import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import com.eshabakhov.surok.user.Subscription;
 import java.time.Instant;
@@ -11,15 +12,8 @@ import org.jooq.DSLContext;
 import org.jooq.Record;
 
 /**
- * Immutable subscription snapshot loaded from PostgreSQL.
- * Usage example:
- * <pre>
- * final Subscription sub = new PgSubscription(
- *     SubscriptionPlan.PRO_MAKER,
- *     expiresAt
- * );
- * if (sub.valid()) { ... }
- * </pre>
+ * Subscription loaded from PostgreSQL with its current plan and expiry.
+ * For example, {@code new PgSubscription(ctx, user).print(media)} prints its public state.
  *
  * @since 0.0.1
  */
@@ -75,5 +69,16 @@ public final class PgSubscription implements Subscription {
     @Override
     public boolean valid() {
         return this.expiry().toInstant().isAfter(Instant.now());
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) {
+        final Plan plan = this.plan();
+        Media<T> printed = media.with("plan", plan.name()).with("label", plan.label())
+            .with("valid", this.valid());
+        if (!plan.free()) {
+            printed = printed.with("expiry", this.expiry().toString());
+        }
+        return printed;
     }
 }
