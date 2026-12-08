@@ -4,19 +4,14 @@
 package com.eshabakhov.surok.school.schedule.load.autofill;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.PrItems;
-import com.eshabakhov.surok.Printable;
+import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.federal.curriculum.Curriculum;
 import com.eshabakhov.surok.federal.curriculum.requirement.RqsOptional;
 import com.eshabakhov.surok.federal.curriculum.requirement.RqsPostgres;
-import com.eshabakhov.surok.federal.subject.SbsPostgres;
 import com.eshabakhov.surok.federal.subject.Subject;
+import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.school.schedule.load.hours.WeeklyHours;
-import com.eshabakhov.surok.school.schedule.load.hours.WhFake;
-import com.eshabakhov.surok.school.schedule.load.hours.WhPlanned;
-import com.eshabakhov.surok.school.schedule.load.hours.WhProposed;
-import com.eshabakhov.surok.school.schoolclass.ScPostgres;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,38 +61,17 @@ public final class AdPostgres implements Addition {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
+        final School school = new SlPostgres(
+            this.ctx, this.ctx.resultQuery(
+                new ClasspathSql("schedule/find-details.sql").text(), this.schedule.uid(), false
+            ).fetchSingle("school_id", Long.class)
+        );
         return media.with("grade", this.grade).with(
             "requirements", new RqsOptional(this.curriculum.requirements(), this.grade)
         ).with(
-            "subjects", new SbsAdditional(
-                this.ctx, this.schedule, this.grade, new SbsPostgres(
-                    this.ctx, this.ctx.resultQuery(
-                        new ClasspathSql("schedule/find-details.sql").text(),
-                        this.schedule.uid(), false
-                    ).fetchSingle("school_id", Long.class)
-                )
-            )
+            "subjects", new SbsAdditional(this.ctx, this.schedule, this.grade, school.subjects())
         ).with(
-            "classes", new PrItems(
-                "schoolClass", this.usage().stream().map(
-                    row -> new Printable() {
-                        @Override
-                        public <V> Media<V> print(final Media<V> target) throws Exception {
-                            return new ScPostgres(
-                                AdPostgres.this.ctx, row.get("school_class_id", Long.class)
-                            ).print(target).with(
-                                "hours", new WhPlanned(
-                                    new WhProposed(
-                                        new WhFake(row.get("current", Integer.class)),
-                                        new WhFake(0)
-                                    ),
-                                    new WhFake(row.get("planned", Integer.class))
-                                )
-                            );
-                        }
-                    }
-                ).toList()
-            )
+            "classes", new ScsAdditional(this.ctx, this.schedule, this.grade, school.schoolClasses())
         );
     }
 
