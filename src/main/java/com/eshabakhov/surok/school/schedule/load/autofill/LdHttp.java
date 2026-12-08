@@ -3,12 +3,10 @@
  */
 package com.eshabakhov.surok.school.schedule.load.autofill;
 
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.federal.curriculum.CrWithRequirements;
+import com.eshabakhov.surok.federal.curriculum.CrsOffered;
 import com.eshabakhov.surok.federal.curriculum.CrsPostgres;
-import com.eshabakhov.surok.federal.curriculum.Curriculum;
 import com.eshabakhov.surok.federal.curriculum.LvsLocalized;
 import com.eshabakhov.surok.federal.curriculum.WksLocalized;
 import com.eshabakhov.surok.media.AcHttp;
@@ -26,7 +24,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -136,12 +133,6 @@ public class LdHttp {
                         } else {
                             view = "page";
                         }
-                        final List<Curriculum> offers = new ArrayList<>(0);
-                        for (final Curriculum curriculum : new CrsPostgres(this.ctx).iterate()) {
-                            offers.add(
-                                new CrWithRequirements(curriculum, curriculum.requirements())
-                            );
-                        }
                         yield new LdWeb(draft).print(
                             new SrWeb(
                                 actor,
@@ -160,8 +151,9 @@ public class LdHttp {
                             ).with("school", source).with("navigation", source.schedules())
                                 .with("schedule", selected)
                                 .with("classes", source.schoolClasses())
-                                .with("subjects", source.subjects())
-                                .with("offers", new PrItems("curriculum", offers)).attribute(
+                                .with("subjects", source.subjects()).with(
+                                    "offers", new CrsOffered(new CrsPostgres(this.ctx))
+                                ).attribute(
                                     "editable",
                                     this.operations.operation("LoadDraft.save")
                                         .permission(actor, source).allows()
