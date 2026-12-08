@@ -4,7 +4,6 @@
 package com.eshabakhov.surok.school.schedule.load.autofill;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.PrItems;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -40,7 +39,7 @@ public final class PlsMemory implements PlannedLoads {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("load", this.iterate()));
+        return media.items("load", this.iterate());
     }
 
     private Map<List<Long>, PlannedLoad> indexed() throws LoadInputException {
