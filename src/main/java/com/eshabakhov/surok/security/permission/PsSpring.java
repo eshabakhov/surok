@@ -72,6 +72,6 @@ public final class PsSpring implements Permissions {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with("operations", new MxOperations(this.catalog, this.locale));
+        return media.with("operations", new OpsMatrix(this.catalog, this.locale));
     }
 }

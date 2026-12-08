@@ -6,6 +6,7 @@ package com.eshabakhov.surok.federal.curriculum;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
+import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -840,10 +841,12 @@ final class CrsHttpTest {
             );
             request.addHeader(HttpHeaders.ACCEPT, format);
             new CrsHttp(
-                CrsHttpTest.this.ctx, () -> {
-                    checks.add("permission");
-                    return catalog.iterate();
-                }
+                CrsHttpTest.this.ctx, new OpsFake(
+                    () -> {
+                        checks.add("permission");
+                        return catalog.iterate().iterator();
+                    }
+                )
             ).curriculum(1L, request, actor);
             MatcherAssert.assertThat(
                 "The controller repeated authorization while rendering the curriculum",

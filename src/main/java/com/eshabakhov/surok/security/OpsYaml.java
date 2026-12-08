@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.security;
 
+import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.user.Roles;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -41,6 +42,11 @@ public final class OpsYaml implements Operations {
         this.path = path;
         this.document = document;
         this.security = security;
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) throws Exception {
+        return media.items("operation", this.iterate());
     }
 
     @Override

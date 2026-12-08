@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.security;
 
+import com.eshabakhov.surok.Printable;
 import java.util.stream.StreamSupport;
 import org.springframework.web.bind.annotation.RequestMethod;
 
@@ -12,8 +13,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
  *
  * @since 0.0.1
  */
-@FunctionalInterface
-public interface Operations {
+public interface Operations extends Printable {
 
     /**
      * Enumerate described operations.

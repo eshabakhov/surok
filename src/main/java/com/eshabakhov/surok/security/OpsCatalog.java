@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.security;
 
+import com.eshabakhov.surok.Media;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,11 @@ public final class OpsCatalog implements Operations {
     public OpsCatalog(final Paths paths, final Operations extensions) {
         this.paths = paths;
         this.extensions = extensions;
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) throws Exception {
+        return media.items("operation", this.iterate());
     }
 
     @Override

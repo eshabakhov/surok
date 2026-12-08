@@ -6,6 +6,7 @@ package com.eshabakhov.surok.school.building.cabinet;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
+import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -58,8 +59,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest
 @AutoConfigureMockMvc
 @SuppressWarnings({
-    "PMD.UnusedPrivateMethod", "UnusedMethod",
-    "PMD.UnitTestShouldIncludeAssert"
+    "PMD.UnusedPrivateMethod", "UnusedMethod", "PMD.UnitTestShouldIncludeAssert"
 })
 final class CbsHttpTest {
 
@@ -67,9 +67,7 @@ final class CbsHttpTest {
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
         new PostgreSQLContainer<>("postgres:16")
-            .withDatabaseName("surok")
-            .withUsername("test")
-            .withPassword("test");
+            .withDatabaseName("surok").withUsername("test").withPassword("test");
 
     /** Database context. */
     private final DSLContext ctx;
@@ -986,10 +984,12 @@ final class CbsHttpTest {
             );
             request.addHeader(HttpHeaders.ACCEPT, format);
             new CbsHttp(
-                CbsHttpTest.this.ctx, () -> {
-                    checks.add("permission");
-                    return catalog.iterate();
-                }
+                CbsHttpTest.this.ctx, new OpsFake(
+                    () -> {
+                        checks.add("permission");
+                        return catalog.iterate().iterator();
+                    }
+                )
             ).cabinet(1L, 10L, 30L, request, actor);
             MatcherAssert.assertThat(
                 "The controller repeated authorization while rendering the cabinet",
