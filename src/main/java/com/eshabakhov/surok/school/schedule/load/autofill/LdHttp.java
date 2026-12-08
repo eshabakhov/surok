@@ -17,7 +17,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.security.CsToken;
@@ -165,7 +164,7 @@ public class LdHttp {
                                         .map(week -> new WkLocalized(week, request.getLocale()))
                                         .toList()
                                 )
-                            ).with("school", new SlBrief(source))
+                            ).with("school", source).with("navigation", source.schedules())
                                 .with("schedule", selected)
                                 .with("classes", source.schoolClasses())
                                 .with("subjects", source.subjects())

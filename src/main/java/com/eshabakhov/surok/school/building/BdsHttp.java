@@ -17,7 +17,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.building.input.BdInput;
 import com.eshabakhov.surok.school.building.input.BdInputHttp;
@@ -142,7 +141,7 @@ public class BdsHttp {
                                 new MdXml("surok").attribute("path", request.getRequestURI()),
                                 new XsClasspath("xslt/buildings.xsl", view)
                             )
-                        ).with("school", new SlBrief(sch))
+                        ).with("school", sch).with("navigation", sch.schedules())
                             .with("error", request.getParameter("error") != null)
                             .with("buildings", new BdsWeb(selected, applied, sorts)).print();
                     }
@@ -171,6 +170,7 @@ public class BdsHttp {
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(MediaType.TEXT_HTML)).type();
         final UrAccount actor = user.permit("Buildings.form", new SlPostgres(this.ctx, school));
+        final School selected = actor.schools().school(school);
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             new SrWeb(
                 new UrAcBrief(actor),
@@ -180,7 +180,7 @@ public class BdsHttp {
                     new MdXml("surok").attribute("path", request.getRequestURI()),
                     new XsClasspath("xslt/buildings.xsl", "create")
                 )
-            ).with("school", new SlBrief(actor.schools().school(school)))
+            ).with("school", selected).with("navigation", selected.schedules())
                 .with("building", new BdDraft(new BdInput()))
                 .with("error", request.getParameter("error") != null).print()
         );
@@ -233,7 +233,7 @@ public class BdsHttp {
                         new MdXml("surok").attribute("path", request.getRequestURI()),
                         new XsClasspath("xslt/buildings.xsl", view)
                     )
-                ).with("school", new SlBrief(sch))
+                ).with("school", sch).with("navigation", sch.schedules())
                     .with("error", request.getParameter("error") != null)
                     .with("building", selected).print();
                 case "application/vnd.surok.building-v1+json" ->

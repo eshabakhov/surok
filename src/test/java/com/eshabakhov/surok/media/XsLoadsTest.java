@@ -109,9 +109,9 @@ final class XsLoadsTest {
     private static String document() {
         return """
             <surok>
-                <school id="3"><name>Школа</name><schedules><schedule id="9"
+                <school id="3"><name>Школа</name></school><navigation><schedule id="9"
                     ><name>Учебный год</name>
-                </schedule></schedules></school>
+                </schedule></navigation>
                 <schedule id="9"><name>Учебный год</name></schedule>
                 <csrf><parameter>_csrf</parameter><token>token</token></csrf><error></error>
                 <classes><schoolClass id="10"><name>5А</name></schoolClass></classes>

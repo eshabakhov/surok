@@ -12,7 +12,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.security.CsToken;
@@ -124,7 +123,7 @@ public class ClsHttp {
                             new MdXml("surok").attribute("path", request.getRequestURI()),
                             new XsClasspath("xslt/class-loads.xsl", view)
                         )
-                    ).with("school", new SlBrief(sch))
+                    ).with("school", sch).with("navigation", sch.schedules())
                         .with("schedule", sched).with("loads", selected).print();
                 }
                 case "application/vnd.surok.class-loads.v1+json" ->
@@ -181,7 +180,7 @@ public class ClsHttp {
                         new MdXml("surok").attribute("path", request.getRequestURI()),
                         new XsClasspath("xslt/class-loads.xsl", "details")
                     )
-                ).with("school", new SlBrief(sch))
+                ).with("school", sch).with("navigation", sch.schedules())
                     .with("schedule", sched)
                     .with("loads", new ClsSingle(origin, selected)).print();
                 case "application/vnd.surok.class-load-v1+json" ->

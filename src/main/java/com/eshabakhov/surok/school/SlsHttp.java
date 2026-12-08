@@ -216,7 +216,7 @@ public class SlsHttp {
                         request, new MdXslt(
                             new MdXml("surok"), new XsClasspath("xslt/school.xsl", view)
                         ), user
-                    ).with("school", new SlBrief(selected)).print();
+                    ).with("school", selected).with("navigation", selected.schedules()).print();
                 }
                 case "application/vnd.surok.school-v1+json" ->
                     new SlV1(selected).print(new MdJson()).print();

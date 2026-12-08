@@ -16,7 +16,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.building.Building;
 import com.eshabakhov.surok.school.building.cabinet.input.CabinetInputException;
@@ -168,7 +167,7 @@ public class CbsHttp {
                                 new MdXml("surok").attribute("path", request.getRequestURI()),
                                 new XsClasspath("xslt/cabinets.xsl", view)
                             )
-                        ).with("school", new SlBrief(sch)).with(
+                        ).with("school", sch).with("navigation", sch.schedules()).with(
                             "error", request.getParameter("error") != null
                         ).with("building", build).with(
                             "cabinets", new CbsWeb(selected, applied, sorts)
@@ -211,7 +210,7 @@ public class CbsHttp {
                     new MdXml("surok").attribute("path", request.getRequestURI()),
                     new XsClasspath("xslt/cabinets.xsl", "create")
                 )
-            ).with("school", new SlBrief(sch)).with(
+            ).with("school", sch).with("navigation", sch.schedules()).with(
                 "error", request.getParameter("error") != null
             ).with("building", sch.buildings().building(building)).with(
                 "cabinet", new CbDraft(new CbInput())
@@ -274,7 +273,7 @@ public class CbsHttp {
                             new MdXml("surok").attribute("path", request.getRequestURI()),
                             new XsClasspath("xslt/cabinets.xsl", view)
                         )
-                    ).with("school", new SlBrief(sch)).with(
+                    ).with("school", sch).with("navigation", sch.schedules()).with(
                         "error", request.getParameter("error") != null
                     ).with("building", build).with(
                         "cabinet", selected

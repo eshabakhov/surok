@@ -31,9 +31,9 @@
                         </svg>
                         <span class="sidebar-link-label">Расписания</span>
                     </a>
-        <xsl:if test="$school/schedules/schedule">
+        <xsl:if test="/surok/navigation/schedule">
             <div class="sidebar-subnav">
-                <xsl:for-each select="$school/schedules/schedule">
+                <xsl:for-each select="/surok/navigation/schedule">
                     <a class="sidebar-schedule-link"
                        href="{$school-path}/schedules/{@id}" title="{name}">
                         <xsl:if test="@id = /surok/schedule/@id">

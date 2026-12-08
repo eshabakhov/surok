@@ -17,7 +17,6 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlBrief;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.schoolclass.input.ScInput;
 import com.eshabakhov.surok.school.schoolclass.input.ScInputHttp;
@@ -165,7 +164,7 @@ public class ScsHttp {
                                 new MdXml("surok").attribute("path", request.getRequestURI()),
                                 new XsClasspath("xslt/school-classes.xsl", view)
                             )
-                        ).with("school", new SlBrief(sch)).with(
+                        ).with("school", sch).with("navigation", sch.schedules()).with(
                             "error", request.getParameter("error") != null
                         ).with(
                             "classes", new ScsWeb(selected, applied, sorts)
@@ -194,11 +193,11 @@ public class ScsHttp {
         @PathVariable final long school, final HttpServletRequest request,
         @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
-        return ResponseEntity.ok().contentType(
-            new MediaType(
-                new AcHttp(request, List.of(MediaType.TEXT_HTML)).type(), StandardCharsets.UTF_8
-            )
-        ).body(
+        final MediaType type = new AcHttp(request, List.of(MediaType.TEXT_HTML)).type();
+        final School selected = this.operations.operation("SchoolClasses.form")
+            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .schools().school(school);
+        return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             new SrWeb(
                 new UrAcBrief(actor),
                 new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
@@ -207,13 +206,9 @@ public class ScsHttp {
                     new MdXml("surok").attribute("path", request.getRequestURI()),
                     new XsClasspath("xslt/school-classes.xsl", "create")
                 )
+            ).with("school", selected).with("navigation", selected.schedules()).with(
+                "error", request.getParameter("error") != null
             ).with(
-                "school", new SlBrief(
-                    this.operations.operation("SchoolClasses.form")
-                        .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-                        .schools().school(school)
-                )
-            ).with("error", request.getParameter("error") != null).with(
                 "schoolClass", new ScDraft(new ScInput())
             ).print()
         );
@@ -271,7 +266,7 @@ public class ScsHttp {
                             new MdXml("surok").attribute("path", request.getRequestURI()),
                             new XsClasspath("xslt/school-classes.xsl", view)
                         )
-                    ).with("school", new SlBrief(sch)).with(
+                    ).with("school", sch).with("navigation", sch.schedules()).with(
                         "error", request.getParameter("error") != null
                     ).with(
                         "schoolClass", selected
