@@ -6,7 +6,6 @@ package com.eshabakhov.surok.school.schoolclass;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.page.ResponsePage;
 import com.eshabakhov.surok.school.schoolclass.filter.FlsCdSchoolClass;
@@ -139,7 +138,7 @@ public final class ScsPostgres implements SchoolClasses {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("schoolClass", this.iterate()));
+        return media.items("schoolClass", this.iterate());
     }
 
     @Override
