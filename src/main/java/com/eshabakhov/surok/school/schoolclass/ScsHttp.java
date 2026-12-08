@@ -24,7 +24,6 @@ import com.eshabakhov.surok.school.schoolclass.input.SchoolClassInputException;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.UrAcBrief;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -157,7 +156,7 @@ public class ScsHttp {
                             view = "list-fragment";
                         }
                         yield new SrWeb(
-                            new UrAcBrief(actor),
+                            actor,
                             new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                         ).print(
                             new MdXslt(
@@ -199,7 +198,7 @@ public class ScsHttp {
             .schools().school(school);
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             new SrWeb(
-                new UrAcBrief(actor),
+                actor,
                 new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
             ).print(
                 new MdXslt(
@@ -259,7 +258,7 @@ public class ScsHttp {
                         view = "details";
                     }
                     yield new SrWeb(
-                        new UrAcBrief(actor),
+                        actor,
                         new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                     ).print(
                         new MdXslt(

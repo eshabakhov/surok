@@ -17,7 +17,6 @@ import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.UrAcBrief;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -116,7 +115,7 @@ public class ClsHttp {
                         view = "list";
                     }
                     yield new SrWeb(
-                        new UrAcBrief(actor),
+                        actor,
                         new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                     ).print(
                         new MdXslt(
@@ -173,7 +172,7 @@ public class ClsHttp {
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             switch (type.toString()) {
                 case MediaType.TEXT_HTML_VALUE -> new SrWeb(
-                    new UrAcBrief(actor),
+                    actor,
                     new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
                 ).print(
                     new MdXslt(

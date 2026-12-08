@@ -22,7 +22,6 @@ import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.UrAcBrief;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -143,7 +142,7 @@ public class LdHttp {
                         }
                         yield new LdWeb(draft).print(
                             new SrWeb(
-                                new UrAcBrief(actor),
+                                actor,
                                 new CsToken(
                                     (CsrfToken) request.getAttribute(CsrfToken.class.getName())
                                 )
