@@ -194,11 +194,7 @@ public class CrsHttp {
                     ).print(
                         new MdXslt(
                             new MdXml("surok").attribute("path", request.getRequestURI()).with(
-                                "levels", new PrItems(
-                                    "level", List.of(Curriculum.Level.values()).stream().map(
-                                        level -> new LvLocalized(level, request.getLocale())
-                                    ).toList()
-                                )
+                                "levels", new LvsLocalized(request.getLocale())
                             ).with(
                                 "weeks", new PrItems(
                                     "week", List.of(Curriculum.Week.values()).stream().map(
@@ -255,10 +251,7 @@ public class CrsHttp {
             ).print(
                 new MdXslt(
                     new MdXml("surok").attribute("path", request.getRequestURI()).with(
-                        "levels", new PrItems(
-                            "level", List.of(Curriculum.Level.values()).stream()
-                                .map(level -> new LvLocalized(level, request.getLocale())).toList()
-                        )
+                        "levels", new LvsLocalized(request.getLocale())
                     ).with(
                         "weeks", new PrItems(
                             "week", List.of(Curriculum.Week.values()).stream()
@@ -368,11 +361,7 @@ public class CrsHttp {
                         ).print(
                             new MdXslt(
                                 new MdXml("surok").attribute("path", request.getRequestURI()).with(
-                                    "levels", new PrItems(
-                                        "level", List.of(Curriculum.Level.values()).stream().map(
-                                            level -> new LvLocalized(level, request.getLocale())
-                                        ).toList()
-                                    )
+                                    "levels", new LvsLocalized(request.getLocale())
                                 ).with(
                                     "weeks", new PrItems(
                                         "week", List.of(Curriculum.Week.values()).stream().map(
@@ -422,11 +411,7 @@ public class CrsHttp {
                 ).print(
                     new MdXslt(
                         new MdXml("surok").attribute("path", request.getRequestURI()).with(
-                            "levels", new PrItems(
-                                "level", List.of(Curriculum.Level.values()).stream().map(
-                                    level -> new LvLocalized(level, request.getLocale())
-                                ).toList()
-                            )
+                            "levels", new LvsLocalized(request.getLocale())
                         ).with(
                             "weeks", new PrItems(
                                 "week", List.of(Curriculum.Week.values()).stream().map(

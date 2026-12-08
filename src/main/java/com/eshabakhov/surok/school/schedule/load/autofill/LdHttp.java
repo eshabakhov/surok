@@ -9,7 +9,7 @@ import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.federal.curriculum.CrWithRequirements;
 import com.eshabakhov.surok.federal.curriculum.CrsPostgres;
 import com.eshabakhov.surok.federal.curriculum.Curriculum;
-import com.eshabakhov.surok.federal.curriculum.LvLocalized;
+import com.eshabakhov.surok.federal.curriculum.LvsLocalized;
 import com.eshabakhov.surok.federal.curriculum.WkLocalized;
 import com.eshabakhov.surok.media.AcHttp;
 import com.eshabakhov.surok.media.MdJson;
@@ -154,11 +154,7 @@ public class LdHttp {
                                     new XsClasspath("xslt/load-draft.xsl", view)
                                 )
                             ).with(
-                                "levels", new PrItems(
-                                    "level", List.of(Curriculum.Level.values()).stream()
-                                        .map(level -> new LvLocalized(level, request.getLocale()))
-                                        .toList()
-                                )
+                                "levels", new LvsLocalized(request.getLocale())
                             ).with(
                                 "weeks", new PrItems(
                                     "week", List.of(Curriculum.Week.values()).stream()
