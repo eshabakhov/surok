@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  *
  * @since 0.0.1
  */
-final class CrOfferedTest {
+final class CrWithRequirementsTest {
 
     @Test
     void offersRequirementsWithoutMatchingSelections() throws Exception {
@@ -61,9 +61,12 @@ final class CrOfferedTest {
                 }
             )
         ) {
+            final Curriculum curriculum = new CrPostgres(
+                DSL.using(connection, SQLDialect.POSTGRES), 61L
+            );
             MatcherAssert.assertThat(
                 "The offer duplicated canonical selections or omitted its original requirements",
-                new CrOffered(new CrPostgres(DSL.using(connection, SQLDialect.POSTGRES), 61L))
+                new CrWithRequirements(curriculum, curriculum.requirements())
                     .print(new MdXml("offer")).print(),
                 Matchers.allOf(
                     Matchers.not(Matchers.containsString("<names>")),
