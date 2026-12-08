@@ -22,7 +22,6 @@ import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.SlsBrief;
 import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
-import com.eshabakhov.surok.school.schedule.SdBrief;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
@@ -170,7 +169,7 @@ public class LdHttp {
                                         .toList()
                                 )
                             ).with("school", new SlBrief(source))
-                                .with("schedule", new SdBrief(selected))
+                                .with("schedule", selected)
                                 .with("classes", source.schoolClasses())
                                 .with("subjects", source.subjects())
                                 .with("offers", new PrItems("curriculum", offers)).attribute(
