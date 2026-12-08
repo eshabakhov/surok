@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.school.schoolclass.sort;
 
+import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Sort;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.sort.SortRequest;
@@ -37,6 +38,11 @@ public final class StsJqSchoolClass implements StsJooq {
     @Override
     public List<Sort> sorts() {
         return this.origin.sorts();
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) throws Exception {
+        return this.origin.print(media);
     }
 
     @Override

@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.sort;
 
+import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Sort;
 import com.eshabakhov.surok.Sorts;
 import java.util.List;
@@ -34,5 +35,10 @@ public final class SortsRequest implements Sorts {
     @Override
     public List<Sort> sorts() {
         return this.origin;
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) throws Exception {
+        return media.items("sort", this.origin.stream().map(StWeb::new).toList());
     }
 }
