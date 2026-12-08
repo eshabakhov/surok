@@ -6,7 +6,6 @@ package com.eshabakhov.surok.federal.curriculum.requirement;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.PrItems;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.federal.curriculum.CrPostgres;
 import com.eshabakhov.surok.federal.curriculum.requirement.filter.FlsCdRequirement;
@@ -194,7 +193,7 @@ public final class RqsPostgres implements Requirements {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with(new PrItems("requirement", this.iterate()));
+        return media.items("requirement", this.iterate());
     }
 
     @Override
