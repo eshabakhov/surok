@@ -3,10 +3,8 @@
  */
 package com.eshabakhov.surok.media;
 
-import com.eshabakhov.surok.PrItems;
-import com.eshabakhov.surok.federal.curriculum.Curriculum;
-import com.eshabakhov.surok.federal.curriculum.LvLocalized;
-import com.eshabakhov.surok.federal.curriculum.WkLocalized;
+import com.eshabakhov.surok.federal.curriculum.LvsLocalized;
+import com.eshabakhov.surok.federal.curriculum.WksLocalized;
 import com.eshabakhov.surok.school.building.BdDraft;
 import com.eshabakhov.surok.school.building.input.BdInput;
 import com.eshabakhov.surok.school.building.input.BdInputName;
@@ -130,11 +128,7 @@ final class XsClasspathTest {
                 String.format("xslt/%s.xsl", stylesheet), view
             ).transform(
                 new MdXml("surok").with(
-                    "levels", new PrItems(
-                        "level", List.of(Curriculum.Level.values()).stream()
-                            .map(level -> new LvLocalized(level, Locale.forLanguageTag("ru")))
-                            .toList()
-                    )
+                    "levels", new LvsLocalized(Locale.forLanguageTag("ru"))
                 ).print().replace(
                     "</surok>",
                     """
@@ -176,11 +170,7 @@ final class XsClasspathTest {
                 String.format("xslt/%s.xsl", stylesheet), view
             ).transform(
                 new MdXml("surok").with(
-                    "weeks", new PrItems(
-                        "week", List.of(Curriculum.Week.values()).stream()
-                            .map(week -> new WkLocalized(week, Locale.forLanguageTag("ru")))
-                            .toList()
-                    )
+                    "weeks", new WksLocalized(Locale.forLanguageTag("ru"))
                 ).print().replace(
                     "</surok>",
                     """

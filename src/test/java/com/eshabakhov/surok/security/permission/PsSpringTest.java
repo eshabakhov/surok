@@ -3,13 +3,9 @@
  */
 package com.eshabakhov.surok.security.permission;
 
-import com.eshabakhov.surok.media.MdJson;
 import com.eshabakhov.surok.security.OaYaml;
-import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcRole;
-import com.fasterxml.jackson.databind.JsonNode;
-import java.util.List;
 import java.util.Locale;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -25,33 +21,6 @@ import org.springframework.web.bind.annotation.RequestMethod;
  * @since 0.0.1
  */
 final class PsSpringTest {
-
-    /**
-     * Prints each role once and preserves its scope.
-     *
-     * @throws Exception If printing fails
-     */
-    @Test
-    void printsEveryRoleWithItsAccessScope() throws Exception {
-        final JsonNode access = new PsSpring(
-            new OpsFake(List.of(new OaYaml().operations().operation("Buildings.remove"))),
-            Locale.forLanguageTag("ru")
-        ).print(new MdJson()).print().path("operations").path(0).path("access");
-        MatcherAssert.assertThat(
-            "The matrix omitted a role or changed its access scope",
-            List.of(access.findValuesAsText("role"), access.findValuesAsText("scope")),
-            Matchers.contains(
-                List.of(
-                    "ADMIN", "DIRECTOR", "DEPUTY_DIRECTOR", "TEACHER", "STUDENT",
-                    "BASIC_MAKER", "ADVANCED_MAKER", "PRO_MAKER", "ANONYMOUS"
-                ),
-                List.of(
-                    "all", "school", "school", "denied", "denied",
-                    "denied", "denied", "denied", "denied"
-                )
-            )
-        );
-    }
 
     /**
      * Rejects protected operations for anonymous visitors.

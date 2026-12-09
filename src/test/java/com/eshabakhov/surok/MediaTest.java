@@ -102,10 +102,8 @@ final class MediaTest {
     void printsCollectionItemsUnderInterfaceName() throws Exception {
         Assertions.assertEquals(
             "<curriculums><curriculum><year>2026/2027</year></curriculum></curriculums>",
-            new MdXml("curriculums").with(
-                new PrItems(
-                    "curriculum", List.of(new CrInputYear(new CrInput(), "2026/2027"))
-                )
+            new MdXml("curriculums").items(
+                "curriculum", List.of(new CrInputYear(new CrInput(), "2026/2027"))
             ).print()
         );
     }

@@ -116,7 +116,7 @@ public interface Media<T> {
     /**
      * Prints collection elements at the current level, including an empty collection.
      * XML uses the supplied element name; JSON exposes the collection as an items array.
-     * For example, a named parent can embed {@code new PrItems("schoolClass", classes)}.
+     * For example, school classes use {@code media.items("schoolClass", classes)}.
      *
      * @param name Singular element name
      * @param values Collection elements
