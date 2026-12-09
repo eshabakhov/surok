@@ -141,8 +141,9 @@ public class BdsHttp {
                                 new XsClasspath("xslt/buildings.xsl", view)
                             )
                         ).with("school", sch).with("navigation", sch.schedules())
-                            .with("error", request.getParameter("error") != null)
-                            .with("buildings", new BdsWeb(selected, applied, sorts)).print();
+                            .with("error", request.getParameter("error") != null).with(
+                                "filters", applied
+                            ).with("sorts", sorts).with("buildings", selected).print();
                     }
                     case BdsHttp.JSON -> selected.print(new MdJson()).print();
                     case BdsHttp.XML -> selected.print(new MdXml("buildings")).print();

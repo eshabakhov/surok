@@ -160,32 +160,24 @@
                                 <xsl:with-param name="label" select="'Класс'"/>
                                 <xsl:with-param name="title"
                                                 select="'Сортировать по классу'"/>
-                                <xsl:with-param name="requirements"
-                                                select="$requirements"/>
                             </xsl:call-template>
                             <xsl:call-template name="sort-heading">
                                 <xsl:with-param name="field" select="'subject'"/>
                                 <xsl:with-param name="label" select="'Предмет'"/>
                                 <xsl:with-param name="title"
                                                 select="'Сортировать по предмету'"/>
-                                <xsl:with-param name="requirements"
-                                                select="$requirements"/>
                             </xsl:call-template>
                             <xsl:call-template name="sort-heading">
                                 <xsl:with-param name="field" select="'hours'"/>
                                 <xsl:with-param name="label" select="'Часов/нед.'"/>
                                 <xsl:with-param name="title"
                                                 select="'Сортировать по часам в неделю'"/>
-                                <xsl:with-param name="requirements"
-                                                select="$requirements"/>
                             </xsl:call-template>
                             <xsl:call-template name="sort-heading">
                                 <xsl:with-param name="field" select="'part'"/>
                                 <xsl:with-param name="label" select="'Часть'"/>
                                 <xsl:with-param name="title"
                                                 select="'Сортировать по части'"/>
-                                <xsl:with-param name="requirements"
-                                                select="$requirements"/>
                             </xsl:call-template>
                             <xsl:if test="$editable">
                                 <th class="requirements-actions-heading">Действия</th>
@@ -368,9 +360,8 @@
         <xsl:param name="field"/>
         <xsl:param name="label"/>
         <xsl:param name="title"/>
-        <xsl:param name="requirements"/>
         <xsl:variable name="direction"
-                      select="$requirements/sorts/sort[name = $field]/direction"/>
+                      select="/surok/sorts/sort[name = $field]/direction"/>
         <th>
             <button type="button">
                 <xsl:attribute name="class">

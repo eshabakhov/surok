@@ -32,6 +32,70 @@ import org.junit.jupiter.params.provider.ValueSource;
 final class XsClasspathTest {
 
     /**
+     * Reads sorting from the page independently of the resource collection.
+     *
+     * @param stylesheet Page stylesheet
+     * @param prefix Sorting control prefix
+     * @param field Selected sorting field
+     * @throws Exception If the page fixture cannot be read
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "schools, schools, name", "buildings, buildings, name", "cabinets, cabinets, name",
+        "school-classes, school-classes, name", "teachers, teachers, name",
+        "schedules, schedules, name", "subjects, subjects, name",
+        "federal-curriculums, federal-curriculums, title",
+        "federal-curriculum-requirements, requirements, grade"
+    })
+    void readsSortingFromThePage(
+        final String stylesheet, final String prefix, final String field
+    ) throws Exception {
+        MatcherAssert.assertThat(
+            "The page ignored the selected sorting outside its resource collection",
+            new XsClasspath(String.format("xslt/%s.xsl", stylesheet), "list").transform(
+                Files.readString(Path.of("src/test/resources/pages.xml")).replace(
+                    "</surok>", String.format(
+                        """
+                        <sorts><sort><name>%s</name><direction>DESC</direction></sort></sorts>
+                        </surok>
+                        """, field
+                    )
+                )
+            ),
+            Matchers.containsString(String.format("class=\"%s-sort active\"", prefix))
+        );
+    }
+
+    /**
+     * Retains filter values supplied by page composition.
+     *
+     * @param stylesheet Page stylesheet
+     * @param field Filter field
+     * @throws Exception If the page fixture cannot be read
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "schools, name", "buildings, name", "cabinets, name", "school-classes, name",
+        "teachers, name", "schedules, name", "subjects, name", "federal-curriculums, title"
+    })
+    void readsFiltersFromThePage(final String stylesheet, final String field) throws Exception {
+        MatcherAssert.assertThat(
+            "The page lost its filter value outside the resource collection",
+            new XsClasspath(String.format("xslt/%s.xsl", stylesheet), "list").transform(
+                Files.readString(Path.of("src/test/resources/pages.xml")).replace(
+                    "</surok>", String.format(
+                        """
+                        <filters><filter><name>%s</name><value>Лицей №37</value></filter></filters>
+                        </surok>
+                        """, field
+                    )
+                )
+            ),
+            Matchers.containsString("value=\"Лицей №37\"")
+        );
+    }
+
+    /**
      * Keeps schedule navigation independent of the displayed collection.
      *
      * @param stylesheet Page stylesheet
@@ -489,12 +553,12 @@ final class XsClasspathTest {
             MatcherAssert.assertThat(
                 new XsClasspath(String.format("xslt/%ss.xsl", entity), view).transform(
                     XsClasspathTest.document(entity, view, false).replace(
-                        String.format("</%ss>", entity),
+                        "</surok>",
                         String.format(
                             """
                             <sorts><sort><name>name</name><direction>%s</direction></sort>
-                            </sorts></%ss>
-                            """, direction, entity
+                            </sorts></surok>
+                            """, direction
                         )
                     )
                 ),

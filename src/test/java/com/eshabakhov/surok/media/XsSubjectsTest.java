@@ -231,8 +231,8 @@ final class XsSubjectsTest {
                 <subjects offset="1" limit="15" total="60"
                     totalPages="4" hasNext="true" hasPrev="false"><subject id="7"
                     ><name>Математика</name>
-                </subject><sorts><sort><name>name</name><direction>NONE</direction>
-                </sort></sorts></subjects>
+                </subject></subjects><sorts><sort><name>name</name><direction>NONE</direction>
+                </sort></sorts>
             </surok>
             """, switch (view) {
                 case "create" -> "<subject><name/></subject>";

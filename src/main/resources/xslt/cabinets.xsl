@@ -57,7 +57,7 @@
                         </svg>
                         <label for="cabinet-search">
                             <input id="cabinet-search" type="text" placeholder="Поиск кабинета..."
-                                   value="{$entries/filters/filter[name='name' or name='name_ct']/value}"/>
+                                   value="{/surok/filters/filter[name='name' or name='name_ct']/value}"/>
                         </label>
                     </div>
                     <xsl:call-template name="results"/>
@@ -71,7 +71,7 @@
             <div class="cabinets-sort-controls">
                 <xsl:call-template name="name-sort">
                     <xsl:with-param name="prefix" select="'cabinets'"/>
-                    <xsl:with-param name="direction" select="$entries/sorts/sort[name = 'name']/direction"/>
+                    <xsl:with-param name="direction" select="/surok/sorts/sort[name = 'name']/direction"/>
                 </xsl:call-template>
             </div>
             <div class="card-grid" id="cabinets-container">

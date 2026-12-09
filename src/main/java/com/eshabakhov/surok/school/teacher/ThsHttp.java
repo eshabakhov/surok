@@ -165,8 +165,8 @@ public class ThsHttp {
                             )
                         ).with("school", sch).with("navigation", sch.schedules()).with(
                             "error", request.getParameter("error")
-                        ).with(
-                            "teachers", new ThsWeb(selected, applied, sorts)
+                        ).with("filters", applied).with("sorts", sorts).with(
+                            "teachers", selected
                         ).print();
                     }
                     case ThsHttp.JSON -> selected.print(new MdJson()).print();

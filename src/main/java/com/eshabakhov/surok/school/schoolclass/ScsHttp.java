@@ -165,8 +165,8 @@ public class ScsHttp {
                             )
                         ).with("school", sch).with("navigation", sch.schedules()).with(
                             "error", request.getParameter("error") != null
-                        ).with(
-                            "classes", new ScsWeb(selected, applied, sorts)
+                        ).with("filters", applied).with("sorts", sorts).with(
+                            "classes", selected
                         ).print();
                     }
                     case ScsHttp.JSON -> selected.print(new MdJson()).print();

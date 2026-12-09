@@ -57,7 +57,7 @@
                         </svg>
                         <label for="teacher-search">
                             <input id="teacher-search" type="text" placeholder="Поиск учителя..."
-                                   value="{$entries/filters/filter[name='name' or name='name_ct']/value}"/>
+                                   value="{/surok/filters/filter[name='name' or name='name_ct']/value}"/>
                         </label>
                     </div>
                     <xsl:call-template name="results"/>
@@ -73,7 +73,7 @@
                     <xsl:with-param name="prefix" select="'teachers'"/>
                     <xsl:with-param name="label" select="'ФИО'"/>
                     <xsl:with-param name="title" select="'Сортировать по ФИО'"/>
-                    <xsl:with-param name="direction" select="$entries/sorts/sort[name = 'name']/direction"/>
+                    <xsl:with-param name="direction" select="/surok/sorts/sort[name = 'name']/direction"/>
                 </xsl:call-template>
             </div>
             <div class="card-grid" id="teachers-container">

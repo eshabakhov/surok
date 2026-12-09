@@ -159,8 +159,8 @@ final class XsSchedulesTest {
                 <schedules offset="1" limit="15" total="60"
                     totalPages="4" hasNext="true" hasPrev="false"><schedule id="7"
                     ><name>Учебный год</name>
-                </schedule><sorts><sort><name>name</name><direction>NONE</direction>
-                </sort></sorts></schedules>
+                </schedule></schedules><sorts><sort><name>name</name><direction>NONE</direction>
+                </sort></sorts>
             </surok>
             """, switch (view) {
                 case "create" -> "<schedule><name/></schedule>";
