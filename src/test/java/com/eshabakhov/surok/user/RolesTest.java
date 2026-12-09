@@ -33,23 +33,31 @@ final class RolesTest {
         textBlock = """
             0|[]|''
             1|[{"name":"ANONYMOUS"}]|<role><name>ANONYMOUS</name></role>
+            2|[{"name":"ANONYMOUS"},{"name":"TEACHER"}]|<role><name>ANONYMOUS</name></role>\
+            <role><name>TEACHER</name></role>
             """
     )
     void printsCollectionsWithoutAnExtraWrapper(
         final int count, final String json, final String xml
     ) throws Exception {
         final Roles roles = new RlsFake(
-            List.<Role>of(new RlNamed(Roles.RoleEnum.ANONYMOUS)).subList(0, count)
+            List.<Role>of(
+                new RlNamed(Roles.RoleEnum.ANONYMOUS), new RlNamed(Roles.RoleEnum.TEACHER)
+            ).subList(0, count)
         );
         MatcherAssert.assertThat(
             "The roles gained an extra wrapper or lost their empty array",
             List.of(
                 roles.print(new MdJson()).print().toString(),
-                roles.print(new MdXml("roles")).print()
+                roles.print(new MdXml("roles")).print(),
+                new MdJson().with("roles", roles).print().toString(),
+                new MdXml("profile").with("roles", roles).print()
             ),
             Matchers.contains(
                 String.format("{\"items\":%s}", json),
-                String.format("<roles>%s</roles>", xml)
+                String.format("<roles>%s</roles>", xml),
+                String.format("{\"roles\":%s}", json),
+                String.format("<profile><roles>%s</roles></profile>", xml)
             )
         );
     }
