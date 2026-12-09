@@ -11,6 +11,7 @@ import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
+import com.eshabakhov.surok.security.OpsFake;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -394,10 +395,12 @@ final class UserControllerTest {
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final UrsHttp controller = new UrsHttp(
-                ctx, () -> {
-                    checks.add(operation);
-                    return List.of(catalog.operation(operation));
-                }
+                ctx, new OpsFake(
+                    () -> {
+                        checks.add(operation);
+                        return List.of(catalog.operation(operation)).iterator();
+                    }
+                )
             );
             final MockHttpServletRequest request = new MockHttpServletRequest();
             request.addHeader(HttpHeaders.ACCEPT, "application/*+json");
@@ -453,10 +456,12 @@ final class UserControllerTest {
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final UrsHttp controller = new UrsHttp(
-                ctx, () -> {
-                    checks.add(operation);
-                    return List.of(catalog.operation(operation));
-                }
+                ctx, new OpsFake(
+                    () -> {
+                        checks.add(operation);
+                        return List.of(catalog.operation(operation)).iterator();
+                    }
+                )
             );
             switch (operation) {
                 case "Users.remove" -> controller.remove(target.uid(), actor);

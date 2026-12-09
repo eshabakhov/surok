@@ -8,6 +8,7 @@ import com.eshabakhov.surok.media.MdJson;
 import com.eshabakhov.surok.school.schedule.load.ClassLoadPostgres;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
+import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -691,10 +692,12 @@ final class ScsHttpTest {
             );
             request.addHeader(HttpHeaders.ACCEPT, format);
             new ScsHttp(
-                ScsHttpTest.this.ctx, () -> {
-                    checks.add("permission");
-                    return catalog.iterate();
-                }
+                ScsHttpTest.this.ctx, new OpsFake(
+                    () -> {
+                        checks.add("permission");
+                        return catalog.iterate().iterator();
+                    }
+                )
             ).clazz(1L, 10L, request, actor);
             MatcherAssert.assertThat(
                 "The controller repeated authorization while rendering the class",

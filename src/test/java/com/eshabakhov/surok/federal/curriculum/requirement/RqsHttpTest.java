@@ -10,6 +10,7 @@ import com.eshabakhov.surok.filter.FiltersRequest;
 import com.eshabakhov.surok.page.PageRequest;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
+import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.sort.SortsRequest;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -637,10 +638,12 @@ final class RqsHttpTest {
                 String.format("application/vnd.surok.federal-curriculum-requirement-v1+%s", format)
             );
             new RqsHttp(
-                RqsHttpTest.this.ctx, () -> {
-                    checks.add("permission");
-                    return catalog.iterate();
-                }
+                RqsHttpTest.this.ctx, new OpsFake(
+                    () -> {
+                        checks.add("permission");
+                        return catalog.iterate().iterator();
+                    }
+                )
             ).requirement(1L, 7L, request, caller);
             MatcherAssert.assertThat(
                 "The controller repeated authorization while rendering the requirement",

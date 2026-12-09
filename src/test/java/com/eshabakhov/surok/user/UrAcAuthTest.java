@@ -6,6 +6,7 @@ package com.eshabakhov.surok.user;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
+import com.eshabakhov.surok.security.OpsFake;
 import java.util.ArrayList;
 import java.util.List;
 import org.hamcrest.MatcherAssert;
@@ -38,7 +39,7 @@ final class UrAcAuthTest {
     void exposesGlobalRolesAsAuthorities(final Roles.RoleEnum role) {
         MatcherAssert.assertThat(
             "The Spring principal lost its global account role",
-            new UrAcAuth(new UrAcRole(role), List::of).getAuthorities(),
+            new UrAcAuth(new UrAcRole(role), new OpsFake(List.of())).getAuthorities(),
             Matchers.contains(new SimpleGrantedAuthority(String.format("ROLE_%s", role.name())))
         );
     }
@@ -56,7 +57,7 @@ final class UrAcAuthTest {
     void excludesSchoolRolesFromAuthorities(final Roles.RoleEnum role) {
         MatcherAssert.assertThat(
             "The Spring principal exposed a school role as an authority",
-            new UrAcAuth(new UrAcRole(role), List::of).getAuthorities(),
+            new UrAcAuth(new UrAcRole(role), new OpsFake(List.of())).getAuthorities(),
             Matchers.empty()
         );
     }
@@ -159,10 +160,12 @@ final class UrAcAuthTest {
         final Operations catalog = new OaYaml().operations();
         final List<String> checks = new ArrayList<>(1);
         final UrAccount actor = new UrAcAuth(
-            new UrAcRole(59L, Roles.RoleEnum.DIRECTOR), () -> {
-                checks.add("permission");
-                return catalog.iterate();
-            }
+            new UrAcRole(59L, Roles.RoleEnum.DIRECTOR), new OpsFake(
+                () -> {
+                    checks.add("permission");
+                    return catalog.iterate().iterator();
+                }
+            )
         );
         actor.permit("Buildings.create", actor.schools().school(59L)).schools().school(59L);
         MatcherAssert.assertThat(
@@ -175,7 +178,9 @@ final class UrAcAuthTest {
      */
     @Test
     void deniesAnOperationAbsentFromTheActorsCatalog() {
-        final UrAccount actor = new UrAcAuth(new UrAcRole(Roles.RoleEnum.ADMIN), List::of);
+        final UrAccount actor = new UrAcAuth(
+            new UrAcRole(Roles.RoleEnum.ADMIN), new OpsFake(List.of())
+        );
         Assertions.assertThrows(
             IllegalArgumentException.class, () -> actor.permit("Buildings.create"),
             "An operation absent from the actor's catalog was permitted"

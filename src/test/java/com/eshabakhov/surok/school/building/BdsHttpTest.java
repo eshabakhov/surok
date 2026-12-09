@@ -6,6 +6,7 @@ package com.eshabakhov.surok.school.building;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
+import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -58,8 +59,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest
 @AutoConfigureMockMvc
 @SuppressWarnings({
-    "PMD.UnusedPrivateMethod", "UnusedMethod",
-    "PMD.UnitTestShouldIncludeAssert"
+    "PMD.UnusedPrivateMethod", "UnusedMethod", "PMD.UnitTestShouldIncludeAssert"
 })
 final class BdsHttpTest {
 
@@ -67,9 +67,7 @@ final class BdsHttpTest {
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
         new PostgreSQLContainer<>("postgres:16")
-            .withDatabaseName("surok")
-            .withUsername("test")
-            .withPassword("test");
+            .withDatabaseName("surok").withUsername("test").withPassword("test");
 
     /** Database context. */
     private final DSLContext ctx;
@@ -985,10 +983,12 @@ final class BdsHttpTest {
             );
             new BdsHttp(BdsHttpTest.this.ctx).building(
                 1L, 10L, request, new UrAcAuth(
-                    actor, () -> {
-                        checks.add("permission");
-                        return catalog.iterate();
-                    }
+                    actor, new OpsFake(
+                        () -> {
+                            checks.add("permission");
+                            return catalog.iterate().iterator();
+                        }
+                    )
                 )
             );
             MatcherAssert.assertThat(

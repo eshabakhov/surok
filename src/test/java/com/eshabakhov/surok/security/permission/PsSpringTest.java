@@ -5,7 +5,7 @@ package com.eshabakhov.surok.security.permission;
 
 import com.eshabakhov.surok.media.MdJson;
 import com.eshabakhov.surok.security.OaYaml;
-import com.eshabakhov.surok.security.Operation;
+import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcRole;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -33,9 +33,9 @@ final class PsSpringTest {
      */
     @Test
     void printsEveryRoleWithItsAccessScope() throws Exception {
-        final Operation operation = new OaYaml().operations().operation("Buildings.remove");
         final JsonNode access = new PsSpring(
-            () -> List.of(operation), Locale.forLanguageTag("ru")
+            new OpsFake(List.of(new OaYaml().operations().operation("Buildings.remove"))),
+            Locale.forLanguageTag("ru")
         ).print(new MdJson()).print().path("operations").path(0).path("access");
         MatcherAssert.assertThat(
             "The matrix omitted a role or changed its access scope",

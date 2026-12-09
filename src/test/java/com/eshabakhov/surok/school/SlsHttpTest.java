@@ -8,6 +8,7 @@ import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
+import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -866,10 +867,12 @@ final class SlsHttpTest {
             );
             request.addHeader(HttpHeaders.ACCEPT, format);
             new SlsHttp(
-                SlsHttpTest.this.ctx, () -> {
-                    checks.add("permission");
-                    return catalog.iterate();
-                }
+                SlsHttpTest.this.ctx, new OpsFake(
+                    () -> {
+                        checks.add("permission");
+                        return catalog.iterate().iterator();
+                    }
+                )
             ).school(3L, request, actor);
             MatcherAssert.assertThat(
                 "The controller repeated authorization while rendering the school",
