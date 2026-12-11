@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.sort;
 
+import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Sort;
 import lombok.EqualsAndHashCode;
 
@@ -44,5 +45,10 @@ public final class SortRequest implements Sort {
     @Override
     public Direction direction() {
         return this.way;
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) {
+        return media.with("name", this.name()).with("direction", this.direction().name());
     }
 }

@@ -8,7 +8,7 @@ package com.eshabakhov.surok;
  *
  * @since 0.0.1
  */
-public interface Sort {
+public interface Sort extends Printable {
 
     /**
      * Sorting field name.

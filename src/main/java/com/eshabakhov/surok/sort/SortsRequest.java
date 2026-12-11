@@ -39,6 +39,6 @@ public final class SortsRequest implements Sorts {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.items("sort", this.origin.stream().map(StWeb::new).toList());
+        return media.items("sort", this.origin);
     }
 }

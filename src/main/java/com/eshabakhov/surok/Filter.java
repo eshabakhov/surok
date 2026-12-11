@@ -8,7 +8,7 @@ package com.eshabakhov.surok;
  *
  * @since 0.0.1
  */
-public interface Filter {
+public interface Filter extends Printable {
 
     /**
      * Filter field name.
