@@ -3,7 +3,6 @@
  */
 package com.eshabakhov.surok.filter;
 
-import com.eshabakhov.surok.Filter;
 import org.jooq.Condition;
 
 /**
@@ -11,17 +10,8 @@ import org.jooq.Condition;
  *
  * @since 0.0.1
  */
-public interface FlConditional extends Filter {
-
-    @Override
-    default String name() {
-        return "";
-    }
-
-    @Override
-    default String value() {
-        return "";
-    }
+@FunctionalInterface
+public interface FlConditional {
 
     /**
      * Builds condition for filtering.

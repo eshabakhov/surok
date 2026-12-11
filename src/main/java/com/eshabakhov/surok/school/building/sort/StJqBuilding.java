@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.school.building.sort;
 
+import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Sort;
 import com.eshabakhov.surok.sort.StJooq;
 import java.util.Optional;
@@ -40,6 +41,11 @@ public final class StJqBuilding implements StJooq {
     @Override
     public Direction direction() {
         return this.origin.direction();
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) throws Exception {
+        return this.origin.print(media);
     }
 
     @Override

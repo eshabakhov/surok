@@ -4,6 +4,7 @@
 package com.eshabakhov.surok.filter;
 
 import com.eshabakhov.surok.Filter;
+import com.eshabakhov.surok.Media;
 import lombok.EqualsAndHashCode;
 
 /**
@@ -44,5 +45,10 @@ public final class FilterRequest implements Filter {
     @Override
     public String value() {
         return this.val;
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) {
+        return media.with("name", this.name()).with("value", this.value());
     }
 }

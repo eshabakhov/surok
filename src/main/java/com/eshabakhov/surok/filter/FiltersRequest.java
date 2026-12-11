@@ -39,6 +39,6 @@ public final class FiltersRequest implements Filters {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.items("filter", this.origin.stream().map(FlWeb::new).toList());
+        return media.items("filter", this.origin);
     }
 }
