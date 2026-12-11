@@ -98,7 +98,7 @@
                            type="text"
                            placeholder="Поиск плана...">
                         <xsl:attribute name="value">
-                            <xsl:value-of select="/surok/curriculums/filters/filter[name = 'title']/value"/>
+                            <xsl:value-of select="/surok/filters/filter[name = 'title']/value"/>
                         </xsl:attribute>
                     </input>
                 </label>
@@ -191,7 +191,7 @@
         <xsl:param name="label"/>
         <xsl:param name="title"/>
         <xsl:variable name="direction"
-                      select="/surok/curriculums/sorts/sort[name = $field]/direction"/>
+                      select="/surok/sorts/sort[name = $field]/direction"/>
         <button type="button">
             <xsl:attribute name="class">
                 <xsl:text>federal-curriculums-sort</xsl:text>

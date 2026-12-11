@@ -140,7 +140,9 @@ public class SlsHttp {
                             request, new MdXslt(
                                 new MdXml("surok"), new XsClasspath("xslt/schools.xsl", view)
                             ), user
-                        ).with("schools", new SlsWeb(selected, filters, sorts)).print();
+                        ).with("filters", filters).with("sorts", sorts).with(
+                            "schools", selected
+                        ).print();
                     }
                     case SlsHttp.JSON -> selected.print(new MdJson()).print();
                     case SlsHttp.XML -> selected.print(new MdXml("schools")).print();

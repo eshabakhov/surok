@@ -165,8 +165,8 @@ public class SdsHttp {
                             )
                         ).with("school", sch).with("navigation", sch.schedules()).with(
                             "error", request.getParameter("error")
-                        ).with(
-                            "schedules", new SdsWeb(selected, applied, sorts)
+                        ).with("filters", applied).with("sorts", sorts).with(
+                            "schedules", selected
                         ).print();
                     }
                     case SdsHttp.JSON -> selected.print(new MdJson()).print();

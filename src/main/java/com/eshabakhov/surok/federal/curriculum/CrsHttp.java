@@ -359,8 +359,8 @@ public class CrsHttp {
                                 ),
                                 new XsClasspath("xslt/federal-curriculums.xsl", view)
                             )
-                        ).with(
-                            "curriculums", new CrsWeb(selected, filters, sorts)
+                        ).with("filters", filters).with("sorts", sorts).with(
+                            "curriculums", selected
                         ).print();
                     }
                     case "application/vnd.surok.federal-curriculums.v1+json" ->

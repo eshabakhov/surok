@@ -161,10 +161,8 @@ public class RqsHttp {
                             "lastGrade", curriculum.grades().getLast()
                         ).with(
                             "curriculum",
-                            new CrWithRequirements(
-                                curriculum, new RqsWeb(selected, filters, sorts)
-                            )
-                        ).with(
+                            new CrWithRequirements(curriculum, selected)
+                        ).with("filters", filters).with("sorts", sorts).with(
                             "requirement", new RqDraft(new RqInput(), new SbsFederal(this.ctx))
                         ).print();
                     }

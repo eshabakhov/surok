@@ -169,8 +169,8 @@ public class CbsHttp {
                         ).with("school", sch).with("navigation", sch.schedules()).with(
                             "error", request.getParameter("error") != null
                         ).with("building", build).with(
-                            "cabinets", new CbsWeb(selected, applied, sorts)
-                        ).print();
+                            "filters", applied
+                        ).with("sorts", sorts).with("cabinets", selected).print();
                     }
                     case CbsHttp.JSON -> selected.print(new MdJson()).print();
                     case CbsHttp.XML -> selected.print(new MdXml("cabinets")).print();

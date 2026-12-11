@@ -153,8 +153,8 @@ final class XsSchoolClassesTest {
                 <classes offset="1" limit="15" total="60"
                     totalPages="4" hasNext="true" hasPrev="false"><schoolClass id="7"
                     ><grade>5</grade><name>5А</name><litera>А</litera>
-                </schoolClass><sorts><sort><name>name</name><direction>NONE</direction>
-                </sort></sorts></classes>
+                </schoolClass></classes><sorts><sort><name>name</name><direction>NONE</direction>
+                </sort></sorts>
             </surok>
             """, switch (view) {
                 case "create" -> "<schoolClass><grade></grade><name/><litera/></schoolClass>";

@@ -174,8 +174,8 @@ final class XsTeachersTest {
                 <teachers offset="1" limit="15" total="60"
                     totalPages="4" hasNext="true" hasPrev="false"><teacher id="7"
                     ><name>Иванов Иван Иванович</name>
-                </teacher><sorts><sort><name>name</name><direction>NONE</direction>
-                </sort></sorts></teachers>
+                </teacher></teachers><sorts><sort><name>name</name><direction>NONE</direction>
+                </sort></sorts>
             </surok>
             """, switch (view) {
                 case "create" -> "<teacher><name/></teacher>";

@@ -159,8 +159,8 @@ public class SbsHttp {
                             view = "list-fragment";
                         }
                         yield this.web(request, school, view, actor).with(
-                            "subjects", new SbsWeb(selected, applied, sorts)
-                        ).print();
+                            "filters", applied
+                        ).with("sorts", sorts).with("subjects", selected).print();
                     }
                     case SbsHttp.JSON -> selected.print(new MdJson()).print();
                     case SbsHttp.XML -> selected.print(new MdXml("subjects")).print();
