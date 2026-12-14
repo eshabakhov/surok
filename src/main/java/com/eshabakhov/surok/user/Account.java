@@ -29,13 +29,6 @@ public interface Account extends Printable {
     String password();
 
     /**
-     * Whether the account belongs to a corporate user.
-     *
-     * @return Corporate account marker
-     */
-    boolean corporate();
-
-    /**
      * Whether the account remains available for use.
      *
      * @return Account availability marker

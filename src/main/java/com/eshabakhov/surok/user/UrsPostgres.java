@@ -108,8 +108,7 @@ public final class UrsPostgres implements Users {
     public UrAccount register(
         final String username,
         final String password,
-        final String email,
-        final Boolean corporate
+        final String email
     ) throws Exception {
         validEmail(email);
         validPassword(password);
@@ -119,13 +118,12 @@ public final class UrsPostgres implements Users {
                 final Record inserted = ttx.resultQuery(
                     new ClasspathSql("user/create.sql").text(),
                     username, new BCryptPasswordEncoder().encode(password),
-                    email, corporate
+                    email
                 ).fetchOne();
                 if (inserted == null) {
                     throw new UserCreationException("Failed to create user");
                 }
                 final UrAccount user = new UrAcPostgres(ttx, inserted.get("id", Long.class));
-                user.roles().grant(Roles.RoleEnum.BASIC_MAKER);
                 if (this.sid != null) {
                     final Users members = new UrsPostgres(ttx, this.sid);
                     members.add(user);

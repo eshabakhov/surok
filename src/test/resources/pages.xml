@@ -11,7 +11,7 @@
     </weeks>
     <firstGrade>5</firstGrade>
     <lastGrade>9</lastGrade>
-    <user><username>Administrator</username><admin>true</admin><maker>true</maker></user>
+    <user><username>Administrator</username><admin>true</admin></user>
     <csrf><token>test-token</token><parameter>_csrf</parameter><header>X-CSRF-TOKEN</header></csrf>
     <schools limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><school id="1"><name>Школа</name></school></schools>
     <school id="1"><name>Школа</name></school>

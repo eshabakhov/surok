@@ -55,16 +55,13 @@ public interface Users extends Printable {
      * @param username User to create
      * @param password User to create
      * @param email User to create
-     * @param corporate User to create
      * @return Created user
      * @throws Exception if creation fails
-     * @checkstyle ParameterNumberCheck (2 lines)
      */
     UrAccount register(
         String username,
         String password,
-        String email,
-        Boolean corporate
+        String email
     ) throws Exception;
 
     /**

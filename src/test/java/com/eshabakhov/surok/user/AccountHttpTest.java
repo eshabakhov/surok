@@ -106,7 +106,7 @@ final class AccountHttpTest {
     void excludesSubscriptionResources(
         final HttpMethod method, final String path, final int status
     ) throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
+        final UrAcAuth user = this.user(1L);
         final MockHttpServletRequestBuilder request;
         if (HttpMethod.GET.equals(method)) {
             request = MockMvcRequestBuilders.get(path)
@@ -122,14 +122,13 @@ final class AccountHttpTest {
     void printsProfileAndSchoolNavigationWithoutSecrets() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML).with(
-                SecurityMockMvcRequestPostProcessors.user(this.user(false, 1L))
+                SecurityMockMvcRequestPostProcessors.user(this.user(1L))
             )
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(
                 Matchers.allOf(
                     Matchers.containsString("Информация об аккаунте"),
                     Matchers.containsString("STUDENT"),
-                    Matchers.containsString("BASIC_MAKER"),
                     Matchers.containsString("href=\"/schools/1\""),
                     Matchers.containsString("href=\"/schools/1/schedules/10\""),
                     Matchers.not(Matchers.containsString("href=\"/users/subscription\"")),
@@ -154,7 +153,7 @@ final class AccountHttpTest {
     @ParameterizedTest
     @CsvSource({"соколова, С", "élise, &Eacute;", "ßeta, SS", "😀лицей, &#128512;", "'', U"})
     void printsTheCompleteProfileInitial(final String name, final String initial) throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
+        final UrAcAuth user = this.user(1L);
         this.ctx.execute("UPDATE public.\"user\" SET username = ? WHERE id = ?", name, user.uid());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML).with(
@@ -174,7 +173,7 @@ final class AccountHttpTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void printsProfileWithoutSchool(final boolean admin) throws Exception {
-        final UrAcAuth user = this.user(false, null);
+        final UrAcAuth user = this.user(null);
         if (admin) {
             user.roles().grant(Roles.RoleEnum.ADMIN);
         }
@@ -195,7 +194,7 @@ final class AccountHttpTest {
 
     @Test
     void printsEmptyRoles() throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
+        final UrAcAuth user = this.user(1L);
         this.ctx.execute("DELETE FROM public.user_role WHERE user_id = ?", user.uid());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML).with(
@@ -209,7 +208,7 @@ final class AccountHttpTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void protectsLogout(final boolean protectedform) throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
+        final UrAcAuth user = this.user(1L);
         final MockHttpServletRequestBuilder request;
         if (protectedform) {
             request = this.form("/logout", user).accept(MediaType.TEXT_HTML);
@@ -237,7 +236,7 @@ final class AccountHttpTest {
     void rejectsUnsupportedProfileRepresentations(final String accept) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/profile").header("Accept", accept)
-                .with(SecurityMockMvcRequestPostProcessors.user(this.user(false, 1L)))
+                .with(SecurityMockMvcRequestPostProcessors.user(this.user(1L)))
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
     }
 
@@ -249,11 +248,11 @@ final class AccountHttpTest {
         registry.add("spring.liquibase.enabled", () -> true);
     }
 
-    private UrAcAuth user(final boolean corporate, final Long school) throws Exception {
+    private UrAcAuth user(final Long school) throws Exception {
         final String name = UUID.randomUUID().toString();
         return new UrAcAuth(
             new UrsPostgres(this.ctx, school).register(
-                name, "ValidPassword1!", String.format("%s@example.com", name), corporate
+                name, "ValidPassword1!", String.format("%s@example.com", name)
             )
         );
     }

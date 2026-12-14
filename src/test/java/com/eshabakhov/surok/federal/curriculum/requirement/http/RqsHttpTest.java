@@ -320,8 +320,8 @@ final class RqsHttpTest {
             this.ctx,
             this.ctx.resultQuery(
                 """
-                INSERT INTO public."user" (username, password, email, corporate)
-                VALUES (?, 'secret', ?, true) RETURNING id
+                INSERT INTO public."user" (username, password, email)
+                VALUES (?, 'secret', ?) RETURNING id
                 """,
                 UUID.randomUUID().toString(),
                 String.format("%s@example.org", UUID.randomUUID())

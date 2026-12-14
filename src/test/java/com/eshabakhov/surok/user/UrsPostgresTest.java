@@ -9,6 +9,8 @@ import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
 import java.util.List;
 import java.util.UUID;
+import org.hamcrest.MatcherAssert;
+import org.hamcrest.Matchers;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,24 @@ final class UrsPostgresTest {
         new PostgreSQLContainer<>("postgres:14-alpine");
 
     /**
+     * Registers an account without granting global privileges.
+     *
+     * @param ctx Database context
+     * @throws Exception If registration fails
+     */
+    @Test
+    void registersWithoutGlobalRoles(@Autowired final DSLContext ctx) throws Exception {
+        MatcherAssert.assertThat(
+            "Registration granted an account an unsolicited global role",
+            new UrsPostgres(ctx).register(
+                String.format("Участник-%s", UUID.randomUUID()), "ValidPassword1!",
+                String.format("%s@example.org", UUID.randomUUID())
+            ).roles().list(),
+            Matchers.empty()
+        );
+    }
+
+    /**
      * Verifies lookup with quoted Unicode input.
      *
      * @param ctx Database context
@@ -49,8 +69,7 @@ final class UrsPostgresTest {
             new UrsPostgres(ctx).register(
                 username,
                 "ValidPassword1!",
-                String.format("%s@example.com", UUID.randomUUID()),
-                false
+                String.format("%s@example.com", UUID.randomUUID())
             ).uid(),
             new UrsPostgres(ctx).identification(username).uid(),
             "User identification did not bind the supplied username"
@@ -66,7 +85,7 @@ final class UrsPostgresTest {
     void rejectsUsersWithRecentFailedAttempts(@Autowired final DSLContext ctx) throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             String.format("Блокировка %s", UUID.randomUUID()),
-            "ValidPassword1!", String.format("%s@example.com", UUID.randomUUID()), false
+            "ValidPassword1!", String.format("%s@example.com", UUID.randomUUID())
         );
         ctx.execute(
             """
@@ -91,7 +110,7 @@ final class UrsPostgresTest {
     void acceptsUsersWithExpiredFailedAttempts(@Autowired final DSLContext ctx) throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             String.format("История %s", UUID.randomUUID()),
-            "ValidPassword1!", String.format("%s@example.com", UUID.randomUUID()), false
+            "ValidPassword1!", String.format("%s@example.com", UUID.randomUUID())
         );
         ctx.execute(
             """
@@ -117,7 +136,7 @@ final class UrsPostgresTest {
     void excludesRemovedUsersFromIdentification(@Autowired final DSLContext ctx) throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             String.format("Удаление %s", UUID.randomUUID()),
-            "ValidPassword1!", String.format("%s@example.com", UUID.randomUUID()), false
+            "ValidPassword1!", String.format("%s@example.com", UUID.randomUUID())
         );
         new UrsPostgres(ctx).remove(user.uid());
         Assertions.assertThrows(
@@ -139,7 +158,7 @@ final class UrsPostgresTest {
         throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         Assertions.assertFalse(user.schools().iterate().iterator().hasNext());
         final long first = new SlsPostgres(ctx).create(
@@ -179,7 +198,7 @@ final class UrsPostgresTest {
     void appointsSchoolCreatorAsDirector(@Autowired final DSLContext ctx) throws Exception {
         final UrAccount creator = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         Assertions.assertTrue(
             new UrsPostgres(
@@ -201,7 +220,7 @@ final class UrsPostgresTest {
     void rejectsGlobalStudentRole(@Autowired final DSLContext ctx) throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         Assertions.assertThrows(
             RoleGrantException.class, () -> user.roles().grant(Roles.RoleEnum.STUDENT)
@@ -219,7 +238,7 @@ final class UrsPostgresTest {
         throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             String.format("Удалённый-%s", UUID.randomUUID()), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         new UrsPostgres(ctx).remove(user.uid());
         Assertions.assertFalse(

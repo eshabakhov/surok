@@ -60,8 +60,7 @@ public final class BootstrapAdmin implements ApplicationRunner {
                 final UrAccount admin = users.register(
                     this.username(),
                     this.password(),
-                    this.email(),
-                    false
+                    this.email()
                 );
                 admin.roles().grant(Roles.RoleEnum.ADMIN);
                 BootstrapAdmin.LOG.info(

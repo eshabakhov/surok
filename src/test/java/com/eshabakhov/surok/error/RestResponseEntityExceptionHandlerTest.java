@@ -175,7 +175,7 @@ final class RestResponseEntityExceptionHandlerTest {
     void rendersAuthorizationErrors() throws Exception {
         final UrAccount actor = new UrsPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/{user}/roles", actor.uid())
@@ -299,7 +299,7 @@ final class RestResponseEntityExceptionHandlerTest {
     private UrAcAuth administrator() throws Exception {
         final String username = UUID.randomUUID().toString();
         final UrAccount user = new UrsPostgres(this.ctx).register(
-            username, "ValidPassword1!", String.format("%s@example.com", username), false
+            username, "ValidPassword1!", String.format("%s@example.com", username)
         );
         user.roles().grant(Roles.RoleEnum.ADMIN);
         return new UrAcAuth(user);

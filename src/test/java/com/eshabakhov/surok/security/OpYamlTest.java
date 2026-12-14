@@ -51,7 +51,7 @@ final class OpYamlTest {
             List.of(
                 operation.permission(new UrAnonymous()).allows(),
                 operation.permission(
-                    new UrAcRole(91L, Roles.RoleEnum.BASIC_MAKER), new SlsFake(List.of())
+                    new UrAcRole(91L, Roles.RoleEnum.DIRECTOR), new SlsFake(List.of())
                 ).allows()
             ), Matchers.contains(anonymous, true)
         );
@@ -99,7 +99,7 @@ final class OpYamlTest {
     @ParameterizedTest
     @CsvSource({
         "STUDENT, 37, true", "STUDENT, 83, false", "ADMIN, 37, false",
-        "DIRECTOR, 37, false", "BASIC_MAKER, 83, true"
+        "DIRECTOR, 37, false"
     })
     void honorsTheDeclaredRoles(
         final Roles.RoleEnum role, final long target, final boolean expected
@@ -113,7 +113,7 @@ final class OpYamlTest {
                     /школы/{school}/корпуса:
                         post:
                             operationId: Buildings.create
-                            x-roles: [STUDENT, BASIC_MAKER]
+                            x-roles: [STUDENT]
                 """.getBytes(StandardCharsets.UTF_8)
             )
         ).operations().operation("Buildings.create");

@@ -131,7 +131,6 @@
                 password varchar(255) NOT NULL,
                 email varchar(255) NOT NULL UNIQUE,
                 created_at timestamptz NOT NULL DEFAULT NOW(),
-                corporate boolean NOT NULL DEFAULT FALSE,
                 deleted timestamptz
             );
             ]]>
@@ -156,10 +155,7 @@
                 ('DIRECTOR', 'Директор школы'),
                 ('DEPUTY_DIRECTOR', 'Заместитель директора (завуч)'),
                 ('TEACHER', 'Учитель'),
-                ('STUDENT', 'Ученик'),
-                ('BASIC_MAKER', 'Базовый составитель'),
-                ('ADVANCED_MAKER', 'Продвинутый составитель'),
-                ('PRO_MAKER', 'Профессиональный составитель');
+                ('STUDENT', 'Ученик');
             ]]>
         </sql>
     </changeSet>

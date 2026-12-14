@@ -133,7 +133,7 @@ final class SecurityConfigTest {
     ) throws Exception {
         final String name = UUID.randomUUID().toString();
         new UrsPostgres(ctx).register(
-            name, "ReaderPassword1!", String.format("%s@example.org", name), false
+            name, "ReaderPassword1!", String.format("%s@example.org", name)
         );
         final JsonNode paths = new ObjectMapper().readTree(
             mvc.perform(
@@ -167,7 +167,7 @@ final class SecurityConfigTest {
     ) throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "SchoolPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         MatcherAssert.assertThat(
             "The authenticated user could not navigate to the school's buildings",
@@ -195,7 +195,7 @@ final class SecurityConfigTest {
     ) throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "SchoolPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), true
+            String.format("%s@example.org", UUID.randomUUID())
         );
         ctx.execute("DELETE FROM user_role WHERE user_id = ?", user.uid());
         final long school = new SlsPostgres(ctx).create(
@@ -245,7 +245,7 @@ final class SecurityConfigTest {
     ) throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "SchoolPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), true
+            String.format("%s@example.org", UUID.randomUUID())
         );
         final School managed = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Гимназия руководителя")
@@ -285,7 +285,7 @@ final class SecurityConfigTest {
     ) throws Exception {
         final UrAccount user = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "SchoolPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), true
+            String.format("%s@example.org", UUID.randomUUID())
         );
         final long role = user.roles().grant(Roles.RoleEnum.ADMIN).uid();
         final UrAcAuth principal = new UrAcAuth(user);
@@ -693,7 +693,7 @@ final class SecurityConfigTest {
     private static UrAccount administrator(final DSLContext ctx) throws Exception {
         final String name = UUID.randomUUID().toString();
         final UrAccount user = new UrsPostgres(ctx).register(
-            name, "ValidPassword1!", String.format("%s@example.com", name), false
+            name, "ValidPassword1!", String.format("%s@example.com", name)
         );
         user.roles().grant(Roles.RoleEnum.ADMIN);
         return user;

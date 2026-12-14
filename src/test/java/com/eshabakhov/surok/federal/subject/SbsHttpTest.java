@@ -221,7 +221,7 @@ final class SbsHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"STUDENT", "BASIC_MAKER"})
+    @ValueSource(strings = {"STUDENT", "TEACHER"})
     void deniesJsonCreationWithoutASchoolEditorRole(final String role) throws Exception {
         this.mvc.perform(
             this.authorized(
@@ -958,8 +958,8 @@ final class SbsHttpTest {
             this.ctx,
             this.ctx.resultQuery(
                 """
-                INSERT INTO public."user" (username, password, email, corporate)
-                VALUES (?, 'secret', ?, true) RETURNING id
+                INSERT INTO public."user" (username, password, email)
+                VALUES (?, 'secret', ?) RETURNING id
                 """,
                 UUID.randomUUID().toString(),
                 String.format("%s@example.org", UUID.randomUUID())

@@ -1,3 +1,3 @@
-INSERT INTO public."user" (username, password, email, corporate)
-VALUES (?, ?, ?, ?)
+INSERT INTO public."user" (username, password, email)
+VALUES (?, ?, ?)
 RETURNING *

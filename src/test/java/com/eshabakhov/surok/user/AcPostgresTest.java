@@ -9,8 +9,6 @@ import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -23,7 +21,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * PostgreSQL account details and the credentials used by Spring Security.
- * For example, corporate and personal accounts retain their stored identity and password hash.
+ * For example, accounts retain their stored identity and password hash.
  *
  * @since 0.0.1
  */
@@ -37,28 +35,25 @@ final class AcPostgresTest {
     private static final PostgreSQLContainer<?> POSTGRES =
         new PostgreSQLContainer<>("postgres:16-alpine");
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void preservesAccountIdentityAndAvailability(
-        final boolean corporate, @Autowired final DSLContext ctx
-    ) throws Exception {
+    @Test
+    void preservesAccountIdentityAndAvailability(@Autowired final DSLContext ctx) throws Exception {
         final String name = String.format("Пользователь-%s", UUID.randomUUID());
         final Account account = new AcPostgres(
             ctx,
             new UrsPostgres(ctx).register(
                 name, "ValidPassword1!",
-                String.format("%s@example.com", UUID.randomUUID()), corporate
+                String.format("%s@example.com", UUID.randomUUID())
             ).uid()
         );
         MatcherAssert.assertThat(
-            "The account lost its stored identity, type or availability",
+            "The account lost its stored identity or availability",
             Map.of(
-                "username", account.username(), "corporate", account.corporate(),
+                "username", account.username(),
                 "alive", account.alive()
             ),
             Matchers.is(
                 Map.of(
-                    "username", name, "corporate", corporate, "alive", true
+                    "username", name, "alive", true
                 )
             )
         );
@@ -76,7 +71,7 @@ final class AcPostgresTest {
                     ctx,
                     new UrsPostgres(ctx).register(
                         String.format("Учитель-%s", UUID.randomUUID()), password,
-                        String.format("%s@example.com", UUID.randomUUID()), false
+                        String.format("%s@example.com", UUID.randomUUID())
                     ).uid()
                 ).password()
             ),

@@ -98,11 +98,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         'OPTIONAL');
         """,
         """
-        INSERT INTO public.user (id, username, password, email, corporate)
-        VALUES (41, 'директор', 'secret', 'director@example.org', true),
-            (43, 'читатель', 'secret', 'student@example.org', true),
-            (47, 'администратор', 'secret', 'admin@example.org', true),
-            (49, 'создатель', 'secret', 'maker@example.org', true);
+        INSERT INTO public.user (id, username, password, email)
+        VALUES (41, 'директор', 'secret', 'director@example.org'),
+            (43, 'читатель', 'secret', 'student@example.org'),
+            (47, 'администратор', 'secret', 'admin@example.org'),
+            (49, 'создатель', 'secret', 'member@example.org');
         """,
         """
         INSERT INTO school_user (school_id, user_id) VALUES (1, 41), (1, 43), (1, 49);
@@ -115,8 +115,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         """,
         """
         INSERT INTO user_role (user_id, role_id)
-        SELECT 47, id FROM role WHERE name = 'ADMIN'
-        UNION ALL SELECT 49, id FROM role WHERE name = 'BASIC_MAKER';
+        SELECT 47, id FROM role WHERE name = 'ADMIN';
         """
     }
 )
@@ -893,11 +892,11 @@ final class LdHttpTest {
     }
 
     @Test
-    void deniesPlanningForMakersWithoutSchoolRole(
+    void deniesPlanningForAccountsWithoutSchoolRoles(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
         MatcherAssert.assertThat(
-            "A tariff without a school role granted access to the draft",
+            "An account without a school role granted access to the draft",
             mvc.perform(
                 MockMvcRequestBuilders.get("/schools/1/schedules/101/loads/draft").with(
                     SecurityMockMvcRequestPostProcessors.user(
@@ -911,12 +910,12 @@ final class LdHttpTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"PUT,", "PUT,/curriculum", "POST,/application"})
-    void deniesDraftChangesForMakersWithoutSchoolRole(
+    void deniesDraftChangesForAccountsWithoutSchoolRoles(
         final String route, @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
         final String[] parts = route.split(",", 2);
         MatcherAssert.assertThat(
-            "A maker without a school role changed the draft",
+            "An account without a school role changed the draft",
             mvc.perform(
                 MockMvcRequestBuilders.request(
                     HttpMethod.valueOf(parts[0]),

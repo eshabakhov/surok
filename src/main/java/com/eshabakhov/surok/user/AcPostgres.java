@@ -55,13 +55,6 @@ public final class AcPostgres implements Account {
     }
 
     @Override
-    public boolean corporate() {
-        return this.ctx.resultQuery(
-            new ClasspathSql("user/find-corporate.sql").text(), this.user
-        ).fetchOneInto(Boolean.class);
-    }
-
-    @Override
     public boolean alive() {
         return Boolean.TRUE.equals(
             this.ctx.resultQuery(
@@ -81,6 +74,6 @@ public final class AcPostgres implements Account {
      * Print the account status flags.
      */
     private <T> Media<T> status(final Media<T> media) {
-        return media.with("corporate", this.corporate()).with("alive", this.alive());
+        return media.with("alive", this.alive());
     }
 }

@@ -48,7 +48,7 @@ final class PsSpringTest {
     @ParameterizedTest
     @CsvSource({
         "ADMIN, true", "DIRECTOR, true", "DEPUTY_DIRECTOR, true", "TEACHER, false",
-        "STUDENT, false", "BASIC_MAKER, false", "ADVANCED_MAKER, false", "PRO_MAKER, false"
+        "STUDENT, false"
     })
     void honorsTheSelectedAccountsRole(final Roles.RoleEnum role, final boolean expected)
         throws Exception {

@@ -184,7 +184,7 @@ public final class UrsHttp {
         }
         final UrAccount created = this.operations.operation("Registration.create").permission(actor)
             .permit(new UrsPostgres(this.ctx)).register(
-            username.asText(), password.asText(), email.asText(), false
+            username.asText(), password.asText(), email.asText()
         );
         return ResponseEntity.created(
             URI.create(String.format("/users/%s", created.uid()))
@@ -232,11 +232,8 @@ public final class UrsHttp {
         final Role assigned = target.roles().grant(
             switch (rolenode.asText()) {
                 case "ADMIN" -> Roles.RoleEnum.ADMIN;
-                case "BASIC_MAKER" -> Roles.RoleEnum.BASIC_MAKER;
-                case "ADVANCED_MAKER" -> Roles.RoleEnum.ADVANCED_MAKER;
-                case "PRO_MAKER" -> Roles.RoleEnum.PRO_MAKER;
                 case null, default -> throw new RoleAssignmentException(
-                    "School roles must be assigned within a school"
+                    "Only ADMIN can be assigned globally"
                 );
             }
         );
