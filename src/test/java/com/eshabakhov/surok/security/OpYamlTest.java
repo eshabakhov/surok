@@ -38,7 +38,7 @@ final class OpYamlTest {
     @CsvSource({
         "/users, POST, true", "/users/login, GET, true",
         "/users/register, GET, true", "/users/profile, GET, false",
-        "/users/subscription, GET, false", "/schools, GET, false",
+        "/schools, GET, false",
         "/schools, POST, false", "/federal/subjects, GET, false"
     })
     void separatesAuthenticationFromRoleRequirements(

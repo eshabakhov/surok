@@ -81,20 +81,6 @@
                 <h1 class="app-header-title">
                     <xsl:call-template name="page-title"/>
                 </h1>
-                <xsl:if test="/surok/@subscriptionAvailable = 'true'">
-                    <a class="logout-btn"
-                       href="/users/subscription"
-                       title="Подписка">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             fill="none"
-                             stroke="currentColor"
-                             stroke-width="2"
-                             viewBox="0 0 24 24">
-                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                        </svg>
-                        <xsl:text>Подписка</xsl:text>
-                    </a>
-                </xsl:if>
                 <xsl:choose>
                     <xsl:when test="/surok/user/username">
                 <a class="logout-btn" href="/users/profile" title="Профиль">

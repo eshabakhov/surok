@@ -3,17 +3,9 @@
  */
 package com.eshabakhov.surok.user;
 
-import com.eshabakhov.surok.user.subscription.PgSubscriptions;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -39,7 +32,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Profile navigation and subscription forms verified through the security filter chain.
+ * Profile navigation and removed resources verified through the security filter chain.
  *
  * @since 0.0.1
  * @checkstyle ProhibitFieldsInTestClassesCheck (1000 lines)
@@ -89,13 +82,40 @@ final class AccountHttpTest {
         );
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/users/profile", "/users/subscription"})
-    void requiresAuthentication(final String path) throws Exception {
-        this.mvc.perform(MockMvcRequestBuilders.get(path).accept(MediaType.TEXT_HTML))
+    @Test
+    void requiresAuthentication() throws Exception {
+        this.mvc.perform(MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML))
             .andExpect(MockMvcResultMatchers.status().isFound()).andExpect(
                 MockMvcResultMatchers.redirectedUrl("http://localhost/users/login")
             );
+    }
+
+    /**
+     * Keeps removed subscription resources unavailable to authenticated accounts.
+     *
+     * @param method HTTP method
+     * @param path Removed resource path
+     * @param status Expected rejection status
+     * @throws Exception If the request fails
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "GET, /users/subscription, 405", "POST, /users/subscription/checkout, 404",
+        "POST, /users/subscription/cancel, 404"
+    })
+    void excludesSubscriptionResources(
+        final HttpMethod method, final String path, final int status
+    ) throws Exception {
+        final UrAcAuth user = this.user(false, 1L);
+        final MockHttpServletRequestBuilder request;
+        if (HttpMethod.GET.equals(method)) {
+            request = MockMvcRequestBuilders.get(path)
+                .with(SecurityMockMvcRequestPostProcessors.user(user));
+        } else {
+            request = this.form(path, user);
+        }
+        this.mvc.perform(request.accept(MediaType.TEXT_HTML).param("plan", "PRO"))
+            .andExpect(MockMvcResultMatchers.status().is(status));
     }
 
     @Test
@@ -112,7 +132,7 @@ final class AccountHttpTest {
                     Matchers.containsString("BASIC_MAKER"),
                     Matchers.containsString("href=\"/schools/1\""),
                     Matchers.containsString("href=\"/schools/1/schedules/10\""),
-                    Matchers.containsString("href=\"/users/subscription\""),
+                    Matchers.not(Matchers.containsString("href=\"/users/subscription\"")),
                     Matchers.containsString("action=\"/logout\""),
                     Matchers.not(Matchers.containsString("Архив")),
                     Matchers.not(Matchers.containsString("Чужое расписание")),
@@ -206,243 +226,19 @@ final class AccountHttpTest {
         this.mvc.perform(request).andExpect(MockMvcResultMatchers.status().is(status));
     }
 
-    @Test
-    void rendersBasicPlanWithBannerAndNoCancellation() throws Exception {
-        this.mvc.perform(
-            MockMvcRequestBuilders.get("/users/subscription").accept(MediaType.TEXT_HTML).with(
-                SecurityMockMvcRequestPostProcessors.user(this.user(false, 1L))
-            )
-        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
-            MockMvcResultMatchers.content().string(
-                Matchers.allOf(
-                    Matchers.containsString("Функционал в разработке"),
-                    Matchers.containsString("Бессрочно"),
-                    Matchers.containsString("Бесплатно"),
-                    Matchers.containsString("name=\"plan\" type=\"hidden\" value=\"PRO\""),
-                    Matchers.containsString("name=\"_csrf\""),
-                    Matchers.not(Matchers.containsString("id=\"subscription-cancel\""))
-                )
-            )
-        );
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"ADVANCED", "PRO", "VIEWER"})
-    void rendersPaidPlanAndExpiry(final Subscription.Plan plan) throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
-        new PgSubscriptions(this.ctx, user).subscription(plan);
-        final OffsetDateTime expiry = OffsetDateTime.now(ZoneOffset.UTC).plusDays(10);
-        this.ctx.execute(
-            """
-                UPDATE public.subscription SET expires_at = CAST(? AS timestamptz) WHERE user_id = ?
-                """, expiry, user.uid()
-        );
-        this.mvc.perform(
-            MockMvcRequestBuilders.get("/users/subscription").accept(MediaType.TEXT_HTML).with(
-                SecurityMockMvcRequestPostProcessors.user(user)
-            )
-        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
-            MockMvcResultMatchers.content().string(
-                Matchers.allOf(
-                    Matchers.containsString("Активна до"),
-                    Matchers.containsString(
-                        expiry.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
-                    ),
-                    Matchers.containsString("id=\"subscription-cancel\""),
-                    Matchers.not(Matchers.containsString("Истекла"))
-                )
-            )
-        );
-    }
-
-    @Test
-    void rendersExpiredSubscription() throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
-        new PgSubscriptions(this.ctx, user).subscription(Subscription.Plan.PRO);
-        this.ctx.execute(
-            """
-                UPDATE public.subscription SET expires_at = CAST(? AS timestamptz) WHERE user_id = ?
-                """,
-            OffsetDateTime.now(ZoneOffset.UTC).minusDays(1), user.uid()
-        );
-        this.mvc.perform(
-            MockMvcRequestBuilders.get("/users/subscription").accept(MediaType.TEXT_HTML).with(
-                SecurityMockMvcRequestPostProcessors.user(user)
-            )
-        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
-            MockMvcResultMatchers.content().string(
-                Matchers.allOf(
-                    Matchers.containsString("Истекла"),
-                    Matchers.not(Matchers.containsString("Активна до"))
-                )
-            )
-        );
-    }
-
-    @ParameterizedTest
-    @CsvSource(
-        {
-            "activated, Подписка активирована на 30 дней", "cancelled, Подписка отменена",
-            "error, Произошла ошибка"
-        }
-    )
-    void rendersStatusMessages(final String flag, final String message) throws Exception {
-        this.mvc.perform(
-            MockMvcRequestBuilders.get("/users/subscription").accept(MediaType.TEXT_HTML)
-                .param(flag, "").with(
-                    SecurityMockMvcRequestPostProcessors.user(this.user(false, 1L))
-                )
-        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
-            MockMvcResultMatchers.content().string(Matchers.containsString(message))
-        );
-    }
-
-    @ParameterizedTest
-    @CsvSource({"true, false", "false, true"})
-    void redirectsRestrictedAccountsWithoutChangingData(
-        final boolean corporate, final boolean admin
-    ) throws Exception {
-        final UrAcAuth user = this.user(corporate, 1L);
-        if (admin) {
-            user.roles().grant(Roles.RoleEnum.ADMIN);
-        }
-        this.mvc.perform(
-            MockMvcRequestBuilders.get("/users/subscription").accept(MediaType.TEXT_HTML).with(
-                SecurityMockMvcRequestPostProcessors.user(user)
-            )
-        ).andExpect(MockMvcResultMatchers.status().isFound())
-            .andExpect(MockMvcResultMatchers.redirectedUrl("/users/profile"));
-        for (final String suffix : List.of("checkout", "cancel")) {
-            this.mvc.perform(
-                this.form(String.format("/users/subscription/%s", suffix), user)
-                    .param("plan", "PRO")
-            ).andExpect(MockMvcResultMatchers.status().isFound())
-                .andExpect(MockMvcResultMatchers.redirectedUrl("/users/profile"));
-        }
-        this.mvc.perform(
-            MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML).with(
-                SecurityMockMvcRequestPostProcessors.user(user)
-            )
-        ).andExpect(
-            MockMvcResultMatchers.content().string(
-                Matchers.not(Matchers.containsString("href=\"/users/subscription\""))
-            )
-        );
-        MatcherAssert.assertThat(this.count(), Matchers.equalTo(0));
-    }
-
+    /**
+     * Rejects unsupported profile representations.
+     *
+     * @param accept Unsupported Accept header
+     * @throws Exception If the request fails
+     */
     @ParameterizedTest
     @ValueSource(strings = {"application/json", "application/xml", "*/*;q=0", "invalid"})
-    void rejectsUnsupportedAcceptBeforeSubscriptionChanges(final String accept) throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
-        for (final String path : List.of("/users/profile", "/users/subscription")) {
-            this.mvc.perform(
-                MockMvcRequestBuilders.get(path).header("Accept", accept)
-                    .with(SecurityMockMvcRequestPostProcessors.user(user))
-            ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
-        }
-        for (final String suffix : List.of("checkout", "cancel")) {
-            this.mvc.perform(
-                this.form(String.format("/users/subscription/%s", suffix), user)
-                    .param("plan", "PRO").header("Accept", accept)
-            ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
-        }
-        MatcherAssert.assertThat(this.count(), Matchers.equalTo(0));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"checkout", "cancel"})
-    void rejectsMutationsWithoutCsrf(final String suffix) throws Exception {
+    void rejectsUnsupportedProfileRepresentations(final String accept) throws Exception {
         this.mvc.perform(
-            MockMvcRequestBuilders.post(String.format("/users/subscription/%s", suffix))
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED).param("plan", "PRO")
+            MockMvcRequestBuilders.get("/users/profile").header("Accept", accept)
                 .with(SecurityMockMvcRequestPostProcessors.user(this.user(false, 1L)))
-        ).andExpect(MockMvcResultMatchers.status().isForbidden());
-        MatcherAssert.assertThat(this.count(), Matchers.equalTo(0));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"checkout", "cancel"})
-    void rejectsJsonFormBodies(final String suffix) throws Exception {
-        this.mvc.perform(
-            this.form(
-                String.format("/users/subscription/%s", suffix), this.user(false, 1L)
-            ).contentType(MediaType.APPLICATION_JSON).content("{}")
-        ).andExpect(MockMvcResultMatchers.status().isUnsupportedMediaType());
-        MatcherAssert.assertThat(this.count(), Matchers.equalTo(0));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"UNKNOWN", "", "pro"})
-    void rejectsInvalidPlansWithoutMutation(final String plan) throws Exception {
-        this.mvc.perform(
-            this.form("/users/subscription/checkout", this.user(false, 1L)).param("plan", plan)
-        ).andExpect(MockMvcResultMatchers.status().isBadRequest());
-        MatcherAssert.assertThat(this.count(), Matchers.equalTo(0));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"ADVANCED", "PRO", "VIEWER"})
-    void activatesPaidPlanAndUpdatesRoles(final Subscription.Plan plan) throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
-        user.schools().school(1L).users().roles(user).grant(Roles.RoleEnum.TEACHER);
-        this.mvc.perform(
-            this.form("/users/subscription/checkout", user).param("plan", plan.name())
-        ).andExpect(MockMvcResultMatchers.status().isFound()).andExpect(
-            MockMvcResultMatchers.redirectedUrl(
-                String.format("/users/subscription?activated=%s", plan.name())
-            )
-        );
-        final Subscription current = new PgSubscriptions(this.ctx, user).subscription();
-        MatcherAssert.assertThat(
-            Map.of(
-                "plan", current.plan(),
-                "school", user.schools().school(1L).users().roles(user).list().stream().anyMatch(
-                    role -> "TEACHER".equals(role.name())
-                ),
-                "valid", current.expiry().isAfter(OffsetDateTime.now(ZoneOffset.UTC).plusDays(29))
-            ),
-            Matchers.equalTo(Map.of("plan", plan, "school", true, "valid", true))
-        );
-    }
-
-    @Test
-    void cancelsPlanAndPreservesSchoolRoles() throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
-        user.schools().school(1L).users().roles(user).grant(Roles.RoleEnum.TEACHER);
-        final PgSubscriptions plans = new PgSubscriptions(this.ctx, user);
-        plans.subscription(Subscription.Plan.PRO);
-        this.mvc.perform(this.form("/users/subscription/cancel", user))
-            .andExpect(MockMvcResultMatchers.status().isFound())
-            .andExpect(MockMvcResultMatchers.redirectedUrl("/users/subscription?cancelled"));
-        MatcherAssert.assertThat(
-            Map.of(
-                "plan", plans.subscription().plan(), "expiry", plans.subscription().expiry(),
-                "roles", user.roles().list().stream().map(Role::name).sorted().toList(),
-                "school", user.schools().school(1L).users().roles(user).list().stream()
-                    .map(Role::name).sorted().toList()
-            ),
-            Matchers.equalTo(
-                Map.of(
-                    "plan", Subscription.Plan.BASIC, "expiry", OffsetDateTime.MAX,
-                    "roles", List.of("BASIC_MAKER"),
-                    "school", List.of("STUDENT", "TEACHER")
-                )
-            )
-        );
-    }
-
-    @Test
-    void keepsBasicCheckoutAsNoOp() throws Exception {
-        final UrAcAuth user = this.user(false, 1L);
-        final PgSubscriptions plans = new PgSubscriptions(this.ctx, user);
-        plans.subscription(Subscription.Plan.PRO);
-        this.mvc.perform(this.form("/users/subscription/checkout", user).param("plan", "BASIC"))
-            .andExpect(MockMvcResultMatchers.status().isFound())
-            .andExpect(MockMvcResultMatchers.redirectedUrl("/users/subscription"));
-        MatcherAssert.assertThat(
-            plans.subscription().plan(), Matchers.equalTo(Subscription.Plan.PRO)
-        );
+        ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
     }
 
     @DynamicPropertySource
@@ -476,9 +272,5 @@ final class AccountHttpTest {
             .cookie(page.getResponse().getCookies())
             .param(token.getParameterName(), token.getToken())
             .with(SecurityMockMvcRequestPostProcessors.user(user));
-    }
-
-    private int count() {
-        return this.ctx.fetchCount(DSL.table("public.subscription"));
     }
 }
