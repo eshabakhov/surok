@@ -45,11 +45,6 @@ public final class AcFake implements Account {
     }
 
     @Override
-    public boolean corporate() {
-        return false;
-    }
-
-    @Override
     public boolean alive() {
         return false;
     }

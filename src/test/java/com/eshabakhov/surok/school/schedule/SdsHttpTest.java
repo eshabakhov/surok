@@ -162,17 +162,6 @@ final class SdsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 
-    @Test
-    void deniesJsonCreationForMakerWithoutSchoolRole() throws Exception {
-        this.mvc.perform(
-            this.authorized(
-                MockMvcRequestBuilders.post("/schools/1/schedules"), Roles.RoleEnum.BASIC_MAKER
-            ).accept("application/vnd.surok.schedule-v1+json")
-                .contentType("application/vnd.surok.schedule-v1+json")
-                .content("{\"name\":\"Maker schedule\"}")
-        ).andExpect(MockMvcResultMatchers.status().isForbidden());
-    }
-
     /**
      * Verifies the collection is the only schedule creation address.
      *
@@ -906,8 +895,8 @@ final class SdsHttpTest {
             this.ctx,
             this.ctx.resultQuery(
                 """
-                INSERT INTO public."user" (username, password, email, corporate)
-                VALUES (?, 'secret', ?, true) RETURNING id
+                INSERT INTO public."user" (username, password, email)
+                VALUES (?, 'secret', ?) RETURNING id
                 """,
                 UUID.randomUUID().toString(),
                 String.format("%s@example.org", UUID.randomUUID())
@@ -968,7 +957,7 @@ final class SdsHttpTest {
         void authorizesOnlyOnce(final String format) throws Exception {
             final UrAccount actor = new UrsPostgres(SdsHttpTest.this.ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             final UrsPostgres members = new UrsPostgres(SdsHttpTest.this.ctx, 1L);
             members.add(actor);

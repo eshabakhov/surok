@@ -166,18 +166,6 @@ final class CbsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 
-    @Test
-    void deniesCabinetCreationWithOnlyAGlobalSubscription() throws Exception {
-        this.mvc.perform(
-            this.authorized(
-                MockMvcRequestBuilders.post("/schools/1/buildings/10/cabinets"),
-                Roles.RoleEnum.BASIC_MAKER
-            ).accept("application/vnd.surok.cabinet-v1+json")
-                .contentType("application/vnd.surok.cabinet-v1+json")
-                .content("{\"name\":\"Незаконный кабинет\"}")
-        ).andExpect(MockMvcResultMatchers.status().isForbidden());
-    }
-
     /**
      * Allows school editors and an administrator without membership to create a resource.
      *
@@ -909,8 +897,8 @@ final class CbsHttpTest {
             this.ctx,
             this.ctx.resultQuery(
                 """
-                INSERT INTO public."user" (username, password, email, corporate)
-                VALUES (?, 'secret', ?, true) RETURNING id
+                INSERT INTO public."user" (username, password, email)
+                VALUES (?, 'secret', ?) RETURNING id
                 """,
                 UUID.randomUUID().toString(),
                 String.format("%s@example.org", UUID.randomUUID())
@@ -972,7 +960,7 @@ final class CbsHttpTest {
         void authorizesOnlyOnce(final String suffix, final String format) throws Exception {
             final UrAccount actor = new UrsPostgres(CbsHttpTest.this.ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             final UrsPostgres members = new UrsPostgres(CbsHttpTest.this.ctx, 1L);
             members.add(actor);

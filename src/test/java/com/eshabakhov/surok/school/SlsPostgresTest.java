@@ -73,7 +73,7 @@ final class SlsPostgresTest {
     void includesUnrelatedSchoolsForAnAdministrator() throws Exception {
         final UrAccount actor = new UrsPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         actor.roles().grant(Roles.RoleEnum.ADMIN);
         final School school = this.collection().create(
@@ -201,7 +201,7 @@ final class SlsPostgresTest {
     void removesSchoolWithinTheScopedCollection() throws Exception {
         final UrAccount actor = new UrsPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         final School school = actor.schools().create(
             new SlInputName(new SlInput(), "Школа в коллекции")
@@ -222,7 +222,7 @@ final class SlsPostgresTest {
     void rejectsRemovalOutsideTheScopedCollection() throws Exception {
         final UrAccount actor = new UrsPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         final School school = this.collection().create(
             new SlInputName(new SlInput(), "Чужая школа")

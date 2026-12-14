@@ -32,7 +32,7 @@ final class PmAssignedTest {
     @ParameterizedTest
     @CsvSource({
         "ADMIN, 83, true", "DIRECTOR, 37, true", "DIRECTOR, 83, false",
-        "STUDENT, 37, false", "BASIC_MAKER, 37, false"
+        "STUDENT, 37, false", "TEACHER, 37, false"
     })
     void respectsTheScopeOfAssignedRoles(
         final Roles.RoleEnum role, final long target, final boolean expected

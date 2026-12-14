@@ -49,7 +49,7 @@ final class UrAcPostgresTest {
     void printsThePublicFieldsOfAnAdministrator(@Autowired final DSLContext ctx) throws Exception {
         final String name = String.format("Директор-%s", UUID.randomUUID());
         final UrAccount user = new UrsPostgres(ctx).register(
-            name, "ValidPassword1!", String.format("%s@example.org", UUID.randomUUID()), false
+            name, "ValidPassword1!", String.format("%s@example.org", UUID.randomUUID())
         );
         user.roles().grant(Roles.RoleEnum.ADMIN);
         Assertions.assertEquals(
@@ -72,7 +72,7 @@ final class UrAcPostgresTest {
         throws Exception {
         final UrAccount actor = new UrsPostgres(ctx).register(
             String.format("Администратор-%s", UUID.randomUUID()), "ValidPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         actor.roles().grant(Roles.RoleEnum.ADMIN);
         actor.permit("Curriculums.create");
@@ -98,7 +98,7 @@ final class UrAcPostgresTest {
         throws Exception {
         final UrAccount actor = new UrsPostgres(ctx).register(
             String.format("Директор-%s", UUID.randomUUID()), "ValidPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         final School school = new SlsPostgres(ctx, actor).create(
             new SlInputName(new SlInput(), "Школа проверки доступа")

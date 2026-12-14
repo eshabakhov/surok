@@ -486,19 +486,20 @@ final class SlsHttpTest {
         );
     }
 
-    /** A global subscription does not permit a student to revise a school. */
+    /** A student cannot revise a school. */
     @Test
-    void deniesSchoolRevisionToSubscribedStudent() throws Exception {
+    void deniesSchoolRevisionToStudent() throws Exception {
         this.prepare();
-        final UrAcAuth student = this.principal(Roles.RoleEnum.STUDENT);
-        student.roles().grant(Roles.RoleEnum.BASIC_MAKER);
         this.mvc.perform(
             MockMvcRequestBuilders.put("/schools/3")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Чужое название\"}")
                 .accept("application/vnd.surok.school-v1+json")
-                .with(SecurityMockMvcRequestPostProcessors.csrf())
-                .with(SecurityMockMvcRequestPostProcessors.user(student))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
+                    SecurityMockMvcRequestPostProcessors.user(
+                        this.principal(Roles.RoleEnum.STUDENT)
+                    )
+                )
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 
@@ -540,7 +541,7 @@ final class SlsHttpTest {
      * @throws Exception If the request fails
      */
     @ParameterizedTest
-    @CsvSource({"DIRECTOR", "DEPUTY_DIRECTOR", "STUDENT", "BASIC_MAKER"})
+    @CsvSource({"DIRECTOR", "DEPUTY_DIRECTOR", "STUDENT"})
     void preservesSchoolsWhenRemovalIsForbidden(final Roles.RoleEnum role) throws Exception {
         this.prepare();
         MatcherAssert.assertThat(
@@ -564,7 +565,7 @@ final class SlsHttpTest {
         final UrAcAuth director = this.principal(Roles.RoleEnum.DIRECTOR);
         final UrAccount member = new UrsPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         final String path = String.format("/schools/3/users/%d", member.uid());
         this.mvc.perform(
@@ -612,7 +613,7 @@ final class SlsHttpTest {
         final String login = UUID.randomUUID().toString();
         final UrAccount member = new UrsPostgres(this.ctx).register(
             login, "ValidPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         this.mvc.perform(
             MockMvcRequestBuilders.post("/schools/3/users").with(
@@ -642,7 +643,7 @@ final class SlsHttpTest {
         final UrAcAuth student = this.principal(Roles.RoleEnum.STUDENT);
         final UrAccount target = new UrsPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         this.mvc.perform(
             MockMvcRequestBuilders.put(
@@ -675,12 +676,11 @@ final class SlsHttpTest {
         );
     }
 
-    /** A global subscription does not permit granting a school role. */
+    /** A student cannot grant a school role. */
     @Test
-    void deniesRoleGrantToSubscribedStudent() throws Exception {
+    void deniesRoleGrantToStudent() throws Exception {
         this.prepare();
         final UrAcAuth student = this.principal(Roles.RoleEnum.STUDENT);
-        student.roles().grant(Roles.RoleEnum.BASIC_MAKER);
         this.mvc.perform(
             MockMvcRequestBuilders.post(
                 String.format("/schools/3/users/%d/roles", student.uid())
@@ -712,7 +712,7 @@ final class SlsHttpTest {
         this.prepare();
         final UrAccount creator = new UrsPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.org", UUID.randomUUID()), false
+            String.format("%s@example.org", UUID.randomUUID())
         );
         final UrAcAuth principal = new UrAcAuth(creator);
         final UsernamePasswordAuthenticationToken session =
@@ -729,7 +729,7 @@ final class SlsHttpTest {
                     "/schools/%d/users/%d", school,
                     new UrsPostgres(this.ctx).register(
                         UUID.randomUUID().toString(), "ValidPassword1!",
-                        String.format("%s@example.org", UUID.randomUUID()), false
+                        String.format("%s@example.org", UUID.randomUUID())
                     ).uid()
                 )
             ).with(SecurityMockMvcRequestPostProcessors.authentication(session))
@@ -797,18 +797,15 @@ final class SlsHttpTest {
             this.ctx,
             this.ctx.resultQuery(
                 """
-                INSERT INTO public."user" (username, password, email, corporate)
-                VALUES (?, 'secret', ?, true) RETURNING id
+                INSERT INTO public."user" (username, password, email)
+                VALUES (?, 'secret', ?) RETURNING id
                 """,
                 UUID.randomUUID().toString(),
                 String.format("%s@example.org", UUID.randomUUID())
             ).fetchSingle("id", Long.class)
         );
         new UrsPostgres(this.ctx, 3L).add(user);
-        if (List.of(
-            Roles.RoleEnum.ADMIN, Roles.RoleEnum.BASIC_MAKER,
-            Roles.RoleEnum.ADVANCED_MAKER, Roles.RoleEnum.PRO_MAKER
-        ).contains(role)) {
+        if (role == Roles.RoleEnum.ADMIN) {
             user.roles().grant(role);
         } else {
             new UrsPostgres(this.ctx, 3L).roles(user).grant(role);
@@ -855,7 +852,7 @@ final class SlsHttpTest {
             SlsHttpTest.this.prepare();
             final UrAccount actor = new UrsPostgres(SlsHttpTest.this.ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             final UrsPostgres members = new UrsPostgres(SlsHttpTest.this.ctx, 3L);
             members.add(actor);

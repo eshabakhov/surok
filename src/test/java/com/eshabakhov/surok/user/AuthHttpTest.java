@@ -121,7 +121,7 @@ final class AuthHttpTest {
     @ParameterizedTest
     @CsvSource(
         {
-            "ADMIN, false, /schools", "BASIC_MAKER, false, /schools", "DIRECTOR, true, /schools"
+            "ADMIN, false, /schools", "STUDENT, false, /schools", "DIRECTOR, true, /schools"
         }
     )
     void selectsAuthenticatedDestination(
@@ -134,7 +134,7 @@ final class AuthHttpTest {
             ).uid();
         }
         final UrAccount user = new UrsPostgres(this.ctx, identifier)
-            .register("visitor", "ValidPassword1!", "visitor@example.com", false);
+            .register("visitor", "ValidPassword1!", "visitor@example.com");
         if (school) {
             new UrsPostgres(this.ctx, identifier).roles(user).grant(role);
         } else if (role == Roles.RoleEnum.ADMIN) {
@@ -161,7 +161,7 @@ final class AuthHttpTest {
     }
 
     @Test
-    void registersPersonalAccountAndAllowsLogin() throws Exception {
+    void registersAnAccountWithoutRolesAndAllowsLogin() throws Exception {
         this.mvc.perform(this.registration())
             .andExpect(MockMvcResultMatchers.status().isFound()).andExpect(
                 MockMvcResultMatchers.redirectedUrl("/users/login?registered")
@@ -173,19 +173,19 @@ final class AuthHttpTest {
             MockMvcResultMatchers.redirectedUrl("/schools")
         );
         MatcherAssert.assertThat(
-            Map.of("corporate", created.account().corporate(), "schools", this.schools()),
-            Matchers.equalTo(Map.of("corporate", false, "schools", 0))
+            Map.of("roles", created.roles().list(), "schools", this.schools()),
+            Matchers.equalTo(Map.of("roles", List.of(), "schools", 0))
         );
     }
 
     @Test
     void keepsTheSignedInUserWhenOldBasicCredentialsRemain() throws Exception {
         final UrAccount admin = new UrsPostgres(this.ctx).register(
-            "administrator", "ValidPassword1!", "administrator@example.com", false
+            "administrator", "ValidPassword1!", "administrator@example.com"
         );
         admin.roles().grant(Roles.RoleEnum.ADMIN);
         new UrsPostgres(this.ctx).register(
-            "regular", "ValidPassword1!", "regular@example.com", false
+            "regular", "ValidPassword1!", "regular@example.com"
         );
         final MockHttpSession initial = new MockHttpSession();
         this.mvc.perform(

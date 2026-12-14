@@ -95,8 +95,7 @@ public final class YandexOAuth2UserService extends DefaultOAuth2UserService {
                     "Ya_1!A_%s",
                     UUID.randomUUID().toString().replace("-", "")
                 ),
-                email,
-                false
+                email
                 ).account()
                 .username();
         }

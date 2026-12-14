@@ -55,7 +55,7 @@ public final class UrSignup {
                 config ->
                     new UrsPostgres(DSL.using(config)).register(
                         username, password,
-                        Objects.toString(this.fields.getFirst("email"), "").trim(), false
+                        Objects.toString(this.fields.getFirst("email"), "").trim()
                     )
             );
         } catch (final DuplicateKeyException exception) {

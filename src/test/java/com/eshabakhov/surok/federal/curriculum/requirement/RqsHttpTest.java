@@ -130,8 +130,8 @@ final class RqsHttpTest {
             this.ctx,
             this.ctx.resultQuery(
                 """
-                INSERT INTO public."user" (username, password, email, corporate)
-                VALUES (?, 'secret', ?, true) RETURNING id
+                INSERT INTO public."user" (username, password, email)
+                VALUES (?, 'secret', ?) RETURNING id
                 """,
                 UUID.randomUUID().toString(),
                 String.format("%s@example.org", UUID.randomUUID())
@@ -625,7 +625,7 @@ final class RqsHttpTest {
         void authorizesOnlyOnce(final String format) throws Exception {
             final UrAccount caller = new UrsPostgres(RqsHttpTest.this.ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             caller.roles().grant(Roles.RoleEnum.ADMIN);
             final Operations catalog = new OaYaml().operations();

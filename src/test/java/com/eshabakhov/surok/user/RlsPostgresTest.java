@@ -20,7 +20,7 @@ final class RlsPostgresTest {
     @ParameterizedTest
     @EnumSource(
         value = Roles.RoleEnum.class,
-        names = {"ADMIN", "BASIC_MAKER", "ADVANCED_MAKER", "PRO_MAKER"},
+        names = "ADMIN",
         mode = EnumSource.Mode.EXCLUDE
     )
     void rejectsRolesThatCannotBeAssignedToAnAccount(final Roles.RoleEnum role) {

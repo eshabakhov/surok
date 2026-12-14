@@ -45,7 +45,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * User endpoints authorize each operation using the actor's current roles.
- * For example, a regular user cannot assign a global subscription role.
+ * For example, a regular user cannot assign the global administrator role.
  *
  * @since 0.0.1
  */
@@ -128,14 +128,53 @@ final class UserControllerTest {
                         String.format(
                             """
                             {"uid":%d,"credentials":{"username":"%s"},
-                            "roles":[{"uid":%d,"name":"BASIC_MAKER"}],
-                            "info":{"corporate":false,"alive":true},"admin":false}
+                            "roles":[],
+                            "info":{"alive":true},"admin":false}
                             """,
-                            created.uid(), name, created.roles().list().getFirst().uid()
+                            created.uid(), name
                         )
                     )
                 )
             )
+        );
+    }
+
+    /**
+     * Rejects tariff roles and roles that cannot be assigned globally.
+     *
+     * @param role Rejected role name
+     * @param ctx Database context
+     * @param mvc HTTP client
+     * @throws Exception If setup or the request fails
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"BASIC_MAKER", "ADVANCED_MAKER", "PRO_MAKER", "ANONYMOUS", "STUDENT"})
+    void rejectsUnsupportedGlobalRoleAssignments(
+        final String role, @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
+    ) throws Exception {
+        final UrAccount actor = new UrsPostgres(ctx).register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        final UrAccount target = new UrsPostgres(ctx).register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        MatcherAssert.assertThat(
+            "A tariff, anonymous or school role was granted as a global assignment",
+            List.of(
+                mvc.perform(
+                    MockMvcRequestBuilders.post(String.format("/users/%d/roles", target.uid()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(String.format("{\"role\":\"%s\"}", role))
+                        .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
+                            SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                        )
+                ).andReturn().getResponse().getStatus(),
+                target.roles().list()
+            ),
+            Matchers.contains(HttpStatus.BAD_REQUEST.value(), List.of())
         );
     }
 
@@ -150,9 +189,8 @@ final class UserControllerTest {
         throws Exception {
         final String name = String.format("Lycée & %s", UUID.randomUUID());
         final UrAccount user = new UrsPostgres(ctx).register(
-            name, "ValidPassword1!", String.format("%s@example.org", UUID.randomUUID()), false
+            name, "ValidPassword1!", String.format("%s@example.org", UUID.randomUUID())
         );
-        user.roles().revoke(user.roles().list().getFirst().uid());
         MatcherAssert.assertThat(
             "The public registration representation lost fields or exposed private account data",
             user.account().print(new MdXml("account")).print(),
@@ -161,7 +199,7 @@ final class UserControllerTest {
                     String.join(
                         "",
                         "<account uid=\"%d\"><credentials><username>%s</username></credentials>",
-                        "<roles></roles><info><corporate>false</corporate><alive>true</alive>",
+                        "<roles></roles><info><alive>true</alive>",
                         "</info><admin>false</admin></account>"
                     ),
                     user.uid(), name.replace("&", "&amp;")
@@ -183,7 +221,7 @@ final class UserControllerTest {
     ) throws Exception {
         final UrAccount actor = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         MatcherAssert.assertThat(
             "A regular user listed global roles",
@@ -209,14 +247,14 @@ final class UserControllerTest {
     ) throws Exception {
         final UrAccount actor = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         MatcherAssert.assertThat(
             "A regular user assigned a global role",
             mvc.perform(
                 MockMvcRequestBuilders.post("/users/{user}/roles", actor.uid())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"role\":\"PRO_MAKER\"}")
+                    .content("{\"role\":\"ADMIN\"}")
                     .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
                         SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
                     )
@@ -238,17 +276,17 @@ final class UserControllerTest {
     ) throws Exception {
         final UrAccount actor = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         final UrAccount target = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         actor.roles().grant(Roles.RoleEnum.ADMIN);
         final MvcResult result = mvc.perform(
             MockMvcRequestBuilders.post("/users/{user}/roles", target.uid())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"role\":\"PRO_MAKER\"}")
+                .content("{\"role\":\"ADMIN\"}")
                 .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
                     SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
                 )
@@ -273,12 +311,12 @@ final class UserControllerTest {
     ) throws Exception {
         final UrAccount actor = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         actor.roles().grant(Roles.RoleEnum.ADMIN);
         final UrAccount target = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID()), false
+            String.format("%s@example.com", UUID.randomUUID())
         );
         for (final Role role : target.roles().list()) {
             target.roles().revoke(role.uid());
@@ -298,7 +336,7 @@ final class UserControllerTest {
             roles = school.users().roles(target);
         } else {
             path = String.format("/users/%d/roles", target.uid());
-            name = "PRO_MAKER";
+            name = "ADMIN";
             type = MediaType.APPLICATION_JSON_VALUE;
             roles = target.roles();
         }
@@ -379,12 +417,12 @@ final class UserControllerTest {
         ) throws Exception {
             final UrAccount actor = new UrsPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             actor.roles().grant(Roles.RoleEnum.ADMIN);
             final UrAccount target = new UrsPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             final School school = new SlsPostgres(ctx).create(
                 new SlInputName(new SlInput(), "Школа для проверки доступа")
@@ -446,13 +484,16 @@ final class UserControllerTest {
         ) throws Exception {
             final UrAccount actor = new UrsPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             actor.roles().grant(Roles.RoleEnum.ADMIN);
             final UrAccount target = new UrsPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
+            if ("UserRoles.revoke".equals(operation)) {
+                target.roles().grant(Roles.RoleEnum.ADMIN);
+            }
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final UrsHttp controller = new UrsHttp(
@@ -467,7 +508,7 @@ final class UserControllerTest {
                 case "Users.remove" -> controller.remove(target.uid(), actor);
                 case "UserRoles.list" -> controller.listRoles(target.uid(), actor);
                 case "UserRoles.grant" -> controller.assignRole(
-                    target.uid(), new ObjectMapper().readTree("{\"role\":\"PRO_MAKER\"}"), actor
+                    target.uid(), new ObjectMapper().readTree("{\"role\":\"ADMIN\"}"), actor
                 );
                 case "UserRoles.revoke" -> controller.removeRole(
                     target.uid(), target.roles().list().getFirst().uid(), actor
@@ -495,7 +536,7 @@ final class UserControllerTest {
         ) throws Exception {
             final UrAccount actor = new UrsPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             final School school = actor.schools().create(
                 new SlInputName(new SlInput(), "Школа после отзыва роли")
@@ -508,7 +549,7 @@ final class UserControllerTest {
                 actor.roles().grant(Roles.RoleEnum.ADMIN);
                 path = String.format("/users/%d/roles", actor.uid());
                 type = MediaType.APPLICATION_JSON_VALUE;
-                name = "PRO_MAKER";
+                name = "ADMIN";
                 roles = actor.roles();
             } else {
                 path = String.format("/schools/%d/users/%d/roles", school.uid(), actor.uid());

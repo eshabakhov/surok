@@ -60,7 +60,7 @@ public final class UrsSingle implements Users {
 
     @Override
     public UrAccount register(
-        final String username, final String password, final String email, final Boolean corporate
+        final String username, final String password, final String email
     ) {
         throw new UnsupportedOperationException("Read-only membership cannot register an account");
     }

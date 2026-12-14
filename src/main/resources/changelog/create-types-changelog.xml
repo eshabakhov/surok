@@ -12,10 +12,7 @@
                 'DIRECTOR',
                 'DEPUTY_DIRECTOR',
                 'TEACHER',
-                'STUDENT',
-                'BASIC_MAKER',
-                'ADVANCED_MAKER',
-                'PRO_MAKER'
+                'STUDENT'
             );
             ]]>
         </sql>

@@ -72,10 +72,7 @@ public final class UrAcRole implements UrAccount {
     @Override
     public Roles roles() {
         final List<Role> assigned;
-        if (List.of(
-            Roles.RoleEnum.ADMIN, Roles.RoleEnum.BASIC_MAKER,
-            Roles.RoleEnum.ADVANCED_MAKER, Roles.RoleEnum.PRO_MAKER
-        ).contains(this.role)) {
+        if (this.role == Roles.RoleEnum.ADMIN) {
             assigned = List.of(new RlNamed(this.role));
         } else {
             assigned = List.of();

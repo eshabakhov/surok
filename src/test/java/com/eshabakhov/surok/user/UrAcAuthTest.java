@@ -34,7 +34,7 @@ final class UrAcAuthTest {
     @ParameterizedTest
     @EnumSource(
         value = Roles.RoleEnum.class,
-        names = {"ADMIN", "BASIC_MAKER", "ADVANCED_MAKER", "PRO_MAKER"}
+        names = "ADMIN"
     )
     void exposesGlobalRolesAsAuthorities(final Roles.RoleEnum role) {
         MatcherAssert.assertThat(

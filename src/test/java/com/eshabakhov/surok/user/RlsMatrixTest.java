@@ -35,12 +35,10 @@ final class RlsMatrixTest {
             List.of(access.findValuesAsText("role"), access.findValuesAsText("scope")),
             Matchers.contains(
                 List.of(
-                    "ADMIN", "DIRECTOR", "DEPUTY_DIRECTOR", "TEACHER", "STUDENT",
-                    "BASIC_MAKER", "ADVANCED_MAKER", "PRO_MAKER", "ANONYMOUS"
+                    "ADMIN", "DIRECTOR", "DEPUTY_DIRECTOR", "TEACHER", "STUDENT", "ANONYMOUS"
                 ),
                 List.of(
-                    "all", "school", "school", "denied", "denied",
-                    "denied", "denied", "denied", "denied"
+                    "all", "school", "school", "denied", "denied", "denied"
                 )
             )
         );

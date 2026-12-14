@@ -470,17 +470,6 @@ final class ScsHttpTest {
     }
 
     @Test
-    void deniesClassCreationToSubscribedMemberWithoutSchoolRole() throws Exception {
-        this.mvc.perform(
-            this.authorized(
-                MockMvcRequestBuilders.post("/schools/1/classes"),
-                Roles.RoleEnum.BASIC_MAKER
-            ).contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .param("grade", "7").param("litera", "Я")
-        ).andExpect(MockMvcResultMatchers.status().isForbidden());
-    }
-
-    @Test
     void allowsDeputyDirectorToCreateAClass() throws Exception {
         this.mvc.perform(
             this.authorized(
@@ -618,8 +607,8 @@ final class ScsHttpTest {
             this.ctx,
             this.ctx.resultQuery(
                 """
-                INSERT INTO public."user" (username, password, email, corporate)
-                VALUES (?, 'secret', ?, true) RETURNING id
+                INSERT INTO public."user" (username, password, email)
+                VALUES (?, 'secret', ?) RETURNING id
                 """,
                 UUID.randomUUID().toString(),
                 String.format("%s@example.org", UUID.randomUUID())
@@ -680,7 +669,7 @@ final class ScsHttpTest {
         void authorizesOnlyOnce(final String format) throws Exception {
             final UrAccount actor = new UrsPostgres(ScsHttpTest.this.ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID()), false
+                String.format("%s@example.org", UUID.randomUUID())
             );
             final UrsPostgres members = new UrsPostgres(ScsHttpTest.this.ctx, 1L);
             members.add(actor);

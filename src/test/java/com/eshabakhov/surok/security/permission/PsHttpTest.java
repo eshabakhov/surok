@@ -87,10 +87,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         """,
         "INSERT INTO load_draft (schedule_id, curriculum_id) VALUES (101, 61)",
         """
-        INSERT INTO public.user (id, username, password, email, corporate)
-        VALUES (47, 'администратор', 'secret', 'admin@example.org', false),
-            (53, 'читатель', 'secret', 'reader@example.org', false),
-            (59, 'участник', 'secret', 'member@example.org', false);
+        INSERT INTO public.user (id, username, password, email)
+        VALUES (47, 'администратор', 'secret', 'admin@example.org'),
+            (53, 'читатель', 'secret', 'reader@example.org'),
+            (59, 'участник', 'secret', 'member@example.org');
         """,
         "INSERT INTO school_user (school_id, user_id) VALUES (1, 59)",
         """
@@ -284,10 +284,7 @@ final class PsHttpTest {
     ) throws Exception {
         final Roles.RoleEnum role = Roles.RoleEnum.valueOf(arguments.getString(2));
         final UrAcPostgres actor = new UrAcPostgres(ctx, 53);
-        if (List.of(
-            Roles.RoleEnum.ADMIN, Roles.RoleEnum.BASIC_MAKER,
-            Roles.RoleEnum.ADVANCED_MAKER, Roles.RoleEnum.PRO_MAKER
-        ).contains(role)) {
+        if (role == Roles.RoleEnum.ADMIN) {
             actor.roles().grant(role);
         }
         if (!arguments.getString(7).isEmpty()) {
@@ -473,19 +470,17 @@ final class PsHttpTest {
         );
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"BASIC_MAKER", "ADVANCED_MAKER", "PRO_MAKER"})
-    void deniesEverySubscriptionRole(
-        final Roles.RoleEnum role, @Autowired final MockMvc mvc,
-        @Autowired final DSLContext ctx
+    @Test
+    void deniesAnAccountWithoutRoles(
+        @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAcPostgres actor = new UrAcPostgres(ctx, 53);
-        actor.roles().grant(role);
         MatcherAssert.assertThat(
-            "A subscription role opened the permission page",
+            "An account without roles opened the permission page",
             mvc.perform(
                 MockMvcRequestBuilders.get("/permissions").accept("text/html").with(
-                    SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                    SecurityMockMvcRequestPostProcessors.user(
+                        new UrAcAuth(new UrAcPostgres(ctx, 53))
+                    )
                 )
             ).andReturn().getResponse().getStatus(),
             Matchers.is(HttpStatus.FORBIDDEN.value())

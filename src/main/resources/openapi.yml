@@ -7358,9 +7358,6 @@ components:
           description: Role assigned independently of school membership.
           enum:
             - ADMIN
-            - BASIC_MAKER
-            - ADVANCED_MAKER
-            - PRO_MAKER
     SchoolRole:
       type: object
       description: A role assignment attached to a user.
@@ -7413,9 +7410,6 @@ components:
           description: Assigned role name.
           enum:
             - ADMIN
-            - BASIC_MAKER
-            - ADVANCED_MAKER
-            - PRO_MAKER
     RoleList:
       type: object
       description: Account-wide role assignments for a user.
@@ -7438,14 +7432,10 @@ components:
           description: Account login name.
     AccountInformation:
       type: object
-      description: Account type and activation state.
+      description: Account activation state.
       required:
-        - corporate
         - alive
       properties:
-        corporate:
-          type: boolean
-          description: Whether the account is marked as a corporate account.
         alive:
           type: boolean
           description: Whether the account is active.
@@ -8868,11 +8858,8 @@ components:
         uid: 53
         credentials:
           username: schedule.student
-        roles:
-          - uid: 84
-            name: BASIC_MAKER
+        roles: []
         info:
-          corporate: false
           alive: true
         admin: false
     RoleListJson:
@@ -8880,16 +8867,16 @@ components:
       value:
         items:
           - uid: 84
-            name: PRO_MAKER
+            name: ADMIN
     AccountRoleInputJson:
       summary: Account-wide role to grant.
       value:
-        role: BASIC_MAKER
+        role: ADMIN
     RoleJson:
       summary: A role assignment attached to a user.
       value:
         uid: 84
-        name: PRO_MAKER
+        name: ADMIN
     HtmlPageLoginHtml:
       summary: Rendered HTML document or fragment. The example shows the relevant part of the response.
       value: <main><h1>Вход</h1></main>
