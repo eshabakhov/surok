@@ -6,37 +6,45 @@ package com.eshabakhov.surok.media;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcRole;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.security.web.csrf.DefaultCsrfToken;
 
 /**
- * Browser pages expose subscription navigation according to the acting account.
- * For example, administrators do not receive a personal subscription link.
+ * Browser pages expose the actor and CSRF protection.
+ * For example, all roles share the same page envelope.
  *
  * @since 0.0.1
  */
 final class SrWebTest {
 
     /**
-     * Keeps the subscription link flag in page metadata.
+     * Prints only the actor and CSRF protection in the page envelope.
      *
      * @param role Acting role
-     * @param available Expected link availability
      * @throws Exception If the page cannot be printed
      */
     @ParameterizedTest
-    @CsvSource({"ADMIN, false", "BASIC_MAKER, true", "TEACHER, true"})
-    void exposesSubscriptionAvailability(final Roles.RoleEnum role, final boolean available)
-        throws Exception {
+    @EnumSource(value = Roles.RoleEnum.class, names = {"ADMIN", "TEACHER", "STUDENT"})
+    void printsTheActorAndCsrfProtection(final Roles.RoleEnum role) throws Exception {
         MatcherAssert.assertThat(
-            "The page did not expose the expected subscription availability",
+            "The page envelope lost the actor, CSRF protection or included obsolete state",
             new SrWeb(
                 new UrAcRole(role), new CsToken(new DefaultCsrfToken("X-CSRF", "_csrf", "токен"))
-            ).print(new MdJson()).print().path("subscriptionAvailable").asText(),
-            Matchers.is(Boolean.toString(available))
+            ).print(new MdJson()).print().toString(),
+            Matchers.is(
+                new ObjectMapper().readTree(
+                    String.format(
+                        """
+                        {"user":{"id":1,"role":"%s"},
+                        "csrf":{"token":"токен","header":"X-CSRF","parameter":"_csrf"}}
+                        """, role
+                    )
+                ).toString()
+            )
         );
     }
 }

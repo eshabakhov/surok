@@ -2382,62 +2382,6 @@ paths:
           description: The resource was removed. This response has no body.
         "404":
           $ref: "#/components/responses/NotFound"
-  /users/subscription/checkout:
-    post:
-      tags:
-        - Users
-      x-resource: Subscription
-      operationId: Subscription.checkout
-      x-roles: []
-      responses:
-        "302":
-          description: Redirect to the next page. No body.
-          headers:
-            Location:
-              description: Relative URL of the resource or page to open.
-              schema:
-                type: string
-              example: /users/subscription?activated=ADVANCED
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-      summary: Activate a subscription plan
-      requestBody:
-        description: Form fields submitted by the browser.
-        required: true
-        content:
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: "#/components/schemas/SubscriptionCheckoutForm"
-            examples:
-              example:
-                $ref: "#/components/examples/SubscriptionCheckoutForm"
-  /users/subscription/cancel:
-    post:
-      tags:
-        - Users
-      x-resource: Subscription
-      operationId: Subscription.cancel
-      x-roles: []
-      responses:
-        "302":
-          description: Redirect to the next page. No body.
-          headers:
-            Location:
-              description: Relative URL of the resource or page to open.
-              schema:
-                type: string
-              example: /users/subscription?cancelled
-      summary: Cancel the current subscription
-      requestBody:
-        description: Form fields submitted by the browser.
-        required: false
-        content:
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: "#/components/schemas/CsrfForm"
-            examples:
-              example:
-                $ref: "#/components/examples/CsrfForm"
   /users/register:
     get:
       tags:
@@ -5105,52 +5049,6 @@ paths:
             examples:
               example:
                 $ref: "#/components/examples/AccountRoleInputJson"
-  /users/subscription:
-    get:
-      tags:
-        - Users
-      x-resource: Subscription
-      operationId: Subscription.read
-      x-roles: []
-      responses:
-        "200":
-          description: Rendered browser page.
-          content:
-            text/html:
-              schema:
-                $ref: "#/components/schemas/HtmlPage"
-              examples:
-                example:
-                  $ref: "#/components/examples/HtmlPageSubscriptionHtml"
-        "302":
-          description: Corporate and administrator accounts are redirected to their profile. No body.
-          headers:
-            Location:
-              description: Relative URL of the resource or page to open.
-              schema:
-                type: string
-              example: /users/profile
-      summary: Open subscription page
-      description: Shows the current plan and available subscription choices.
-      parameters:
-        - name: activated
-          in: query
-          description: When present, show the activated-plan confirmation.
-          schema:
-            type: string
-          example: ADVANCED
-        - name: cancelled
-          in: query
-          description: When present, show the cancellation confirmation.
-          schema:
-            type: string
-          example: "true"
-        - name: error
-          in: query
-          description: When present, show the subscription error banner.
-          schema:
-            type: string
-          example: "true"
   /users/login:
     get:
       tags:
@@ -7633,30 +7531,6 @@ components:
         _csrf:
           type: string
           description: CSRF token from the registration page when submitting from a browser.
-    SubscriptionCheckoutForm:
-      type: object
-      description: Form for activating a subscription plan.
-      required:
-        - plan
-      properties:
-        plan:
-          type: string
-          description: Requested subscription plan.
-          enum:
-            - BASIC
-            - ADVANCED
-            - PRO
-            - VIEWER
-        _csrf:
-          type: string
-          description: CSRF token from the subscription page.
-    CsrfForm:
-      type: object
-      description: Form without business fields; authentication and CSRF checks still apply.
-      properties:
-        _csrf:
-          type: string
-          description: CSRF token supplied by the page; omit this field when using the CSRF header.
     Error:
       type: object
       description: Public message explaining the failure. The HTTP status is sent in the response line.
@@ -8517,14 +8391,6 @@ components:
         grade: 5
         hours: 3
         partType: OPTIONAL
-    SubscriptionCheckoutForm:
-      summary: Form for activating a subscription plan.
-      value:
-        plan: ADVANCED
-    CsrfForm:
-      summary: Form without business fields; authentication and CSRF checks still apply.
-      value:
-        _csrf: example-page-token
     HtmlPageRegistrationHtml:
       summary: Rendered HTML document or fragment. The example shows the relevant part of the response.
       value: <main><h1>Регистрация</h1></main>
@@ -9024,9 +8890,6 @@ components:
       value:
         uid: 84
         name: PRO_MAKER
-    HtmlPageSubscriptionHtml:
-      summary: Rendered HTML document or fragment. The example shows the relevant part of the response.
-      value: <main><h1>Подписка</h1></main>
     HtmlPageLoginHtml:
       summary: Rendered HTML document or fragment. The example shows the relevant part of the response.
       value: <main><h1>Вход</h1></main>

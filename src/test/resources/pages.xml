@@ -11,7 +11,7 @@
     </weeks>
     <firstGrade>5</firstGrade>
     <lastGrade>9</lastGrade>
-    <user><username>Administrator</username><admin>true</admin><maker>true</maker><subscription>true</subscription></user>
+    <user><username>Administrator</username><admin>true</admin><maker>true</maker></user>
     <csrf><token>test-token</token><parameter>_csrf</parameter><header>X-CSRF-TOKEN</header></csrf>
     <schools limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><school id="1"><name>Школа</name></school></schools>
     <school id="1"><name>Школа</name></school>
@@ -38,7 +38,6 @@
     </curriculum>
     <requirements limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><requirement id="1"><grade>5</grade><name>Математика</name><subject>Математика</subject><hours>5</hours></requirement></requirements>
     <account><username>Administrator</username><initial>A</initial><roles><role><name>ADMIN</name></role></roles></account>
-    <subscription style="basic"><plan>BASIC</plan><label>Базовый</label><valid>true</valid></subscription>
     <url>/users/login</url>
     <message>Такой страницы не существует или она была удалена.</message>
     <saved>true</saved>

@@ -7,7 +7,6 @@ import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Surok;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.Csrf;
-import com.eshabakhov.surok.user.Roles;
 
 /**
  * Web representation of Surok shared by browser pages.
@@ -35,9 +34,6 @@ public final class SrWeb implements Surok {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.with("user", this.user).with("csrf", this.csrf).attribute(
-            "subscriptionAvailable", !this.user.account().corporate()
-                && !this.user.roles().contains(Roles.RoleEnum.ADMIN)
-        );
+        return media.with("user", this.user).with("csrf", this.csrf);
     }
 }

@@ -16,7 +16,6 @@ import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.security.CsToken;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.subscription.PgSubscriptions;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -44,7 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * HTTP resources for accounts, school membership, roles and subscriptions.
+ * HTTP resources for accounts, school membership and roles.
  *
  * @since 0.0.1
  * @checkstyle ParameterNumberCheck (1000 lines)
@@ -326,117 +325,6 @@ public final class UrsHttp {
                 "memberships", new MbsUser(actor)
             ).print()
         );
-    }
-
-    /**
-     * Render the personal subscription page.
-     *
-     * @param user Current user
-     * @param request HTTP request
-     * @return Subscription page or profile redirect
-     * @throws Exception If printing or lookup fails
-     */
-    @GetMapping(value = "/users/subscription", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<String> subscription(
-        @AuthenticationPrincipal final UrAcAuth user,
-        final HttpServletRequest request
-    ) throws Exception {
-        final MediaType type = new AcHttp(request).type();
-        final ResponseEntity<String> response;
-        if (this.operations.operation("Subscription.read")
-            .permission(user)
-            .permit(user).account().corporate() || user.roles().contains(Roles.RoleEnum.ADMIN)) {
-            response = ResponseEntity.status(HttpStatus.FOUND)
-                .location(URI.create("/users/profile")).build();
-        } else {
-            response = ResponseEntity.ok()
-                .contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
-                    new SrWeb(
-                        user,
-                        new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
-                    ).print(
-                        new MdXslt(
-                            new MdXml("surok").attribute("path", request.getRequestURI()),
-                            new XsClasspath("xslt/subscription.xsl", "subscription")
-                        )
-                    ).with(
-                        "subscription",
-                        new PgSubscriptions(this.ctx, user).subscription()
-                    ).with("activated", request.getParameterMap().containsKey("activated"))
-                        .with("cancelled", request.getParameterMap().containsKey("cancelled"))
-                        .with("error", request.getParameterMap().containsKey("error")).print()
-                );
-        }
-        return response;
-    }
-
-    /**
-     * Activate a non-basic plan for thirty days in the existing test mode.
-     *
-     * @param user Current user
-     * @param plan Selected plan
-     * @param request HTTP request
-     * @return Subscription or profile redirect
-     * @throws Exception If activation fails
-     */
-    @PostMapping(
-        value = "/users/subscription/checkout",
-        consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
-        produces = MediaType.TEXT_HTML_VALUE
-    )
-    public ResponseEntity<Void> checkout(
-        @AuthenticationPrincipal final UrAcAuth user,
-        @RequestParam final String plan,
-        final HttpServletRequest request
-    ) throws Exception {
-        new AcHttp(request).type();
-        String target = "/users/profile";
-        if (!this.operations.operation("Subscription.checkout")
-            .permission(user)
-            .permit(user).account().corporate() && !user.roles().contains(Roles.RoleEnum.ADMIN)) {
-            final Subscription.Plan selected;
-            try {
-                selected = Subscription.Plan.valueOf(plan);
-            } catch (final IllegalArgumentException exception) {
-                throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Unknown subscription plan", exception
-                );
-            }
-            target = "/users/subscription";
-            if (selected != Subscription.Plan.BASIC) {
-                new PgSubscriptions(this.ctx, user).subscription(selected);
-                target = String.format("/users/subscription?activated=%s", selected.name());
-            }
-        }
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).build();
-    }
-
-    /**
-     * Cancel the current plan and restore the basic subscription roles.
-     *
-     * @param user Current user
-     * @param request HTTP request
-     * @return Subscription or profile redirect
-     * @throws Exception If cancellation fails
-     */
-    @PostMapping(
-        value = "/users/subscription/cancel",
-        consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
-        produces = MediaType.TEXT_HTML_VALUE
-    )
-    public ResponseEntity<Void> cancel(
-        @AuthenticationPrincipal final UrAcAuth user,
-        final HttpServletRequest request
-    ) throws Exception {
-        new AcHttp(request).type();
-        String target = "/users/profile";
-        if (!this.operations.operation("Subscription.cancel")
-            .permission(user)
-            .permit(user).account().corporate() && !user.roles().contains(Roles.RoleEnum.ADMIN)) {
-            new PgSubscriptions(this.ctx, user).subscription(Subscription.Plan.BASIC);
-            target = "/users/subscription?cancelled";
-        }
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).build();
     }
 
     /**

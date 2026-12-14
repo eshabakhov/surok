@@ -125,7 +125,7 @@ final class PsHttpTest {
                 Matchers.containsString("Регистрация пользователя"),
                 Matchers.containsString("Пользователи школы"),
                 Matchers.containsString("Добавление пользователя в школу по логину"),
-                Matchers.containsString("Подписка"),
+                Matchers.not(Matchers.containsString("Подписка")),
                 Matchers.containsString("/schools/{school}/buildings/{building}/cabinets"),
                 Matchers.containsString("Администратор"),
                 Matchers.containsString("Без входа"),

@@ -245,52 +245,6 @@
             ]]>
         </sql>
     </changeSet>
-    <changeSet id="surok-tables/v1/03-18-2026/subscription" author="Shabakhov_Eset">
-        <sql>
-            <![CDATA[
-            CREATE TABLE public.subscription (
-                id          bigserial   PRIMARY KEY,
-                user_id     bigint      NOT NULL UNIQUE,
-                plan        varchar(50) NOT NULL DEFAULT 'BASIC',
-                expires_at  timestamptz,
-                created_at  timestamptz NOT NULL DEFAULT NOW(),
-                updated_at  timestamptz NOT NULL DEFAULT NOW(),
-                CONSTRAINT fk_subscription_user
-                    FOREIGN KEY (user_id)
-                        REFERENCES public.user(id)
-                        ON DELETE CASCADE
-                        ON UPDATE CASCADE,
-                CONSTRAINT chk_subscription_plan
-                    CHECK (plan IN ('BASIC','ADVANCED','PRO','VIEWER'))
-            );
-            CREATE TABLE public.subscription_plan_roles (
-                plan        varchar(50) NOT NULL,
-                role_name   role_type   NOT NULL,
-                PRIMARY KEY (plan, role_name),
-                CONSTRAINT chk_spr_plan
-                    CHECK (plan IN ('BASIC','ADVANCED','PRO','VIEWER'))
-            );
-            INSERT INTO public.subscription_plan_roles(plan, role_name) VALUES
-                ('BASIC',    'BASIC_MAKER'),
-                ('ADVANCED', 'ADVANCED_MAKER'),
-                ('ADVANCED', 'BASIC_MAKER'),
-                ('PRO',      'PRO_MAKER'),
-                ('PRO',      'ADVANCED_MAKER'),
-                ('PRO',      'BASIC_MAKER');
-            /* ── Migrate existing PERSONAL users only (corporate = false) ──
-               Corporate users (teachers, directors, etc.) are managed
-               by their school administrator and never use subscriptions.
-               Personal users already have BASIC_MAKER from registration,
-               so we only insert the subscription row. */
-            /*INSERT INTO public.subscription(user_id, plan, expires_at)
-            SELECT id, 'BASIC', NULL
-            FROM public.user
-            WHERE corporate = false
-              AND deleted IS NULL
-                ON CONFLICT (user_id) DO NOTHING;*/
-            ]]>
-        </sql>
-    </changeSet>
     <changeSet id="federal-curriculum/v1/05-14-2026/tables" author="Shabakhov_Eset">
         <sql>
             <![CDATA[
