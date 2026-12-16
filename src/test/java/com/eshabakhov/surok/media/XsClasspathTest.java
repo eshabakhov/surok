@@ -32,6 +32,52 @@ import org.junit.jupiter.params.provider.ValueSource;
 final class XsClasspathTest {
 
     /**
+     * An initial search is quiet and a completed empty lookup explains its result.
+     *
+     * @param query Search term
+     * @param missing Whether no matches should be reported
+     */
+    @ParameterizedTest
+    @CsvSource({"'', false", "unknown, true"})
+    void displaysAnEmptyEnrollmentSearch(final String query, final boolean missing) {
+        final String html = new XsClasspath("xslt/roster.xsl", "create").transform(
+            String.format("<surok><school id=\"17\"/><search>%s</search></surok>", query)
+        );
+        MatcherAssert.assertThat(
+            "The empty lookup offered enrollment or displayed the wrong search state",
+            List.of(
+                html.contains("action=\"/schools/17/users/create\""),
+                html.contains("Учётная запись не найдена"), html.contains("id=\"roster-role\"")
+            ),
+            Matchers.contains(true, missing, false)
+        );
+    }
+
+    /**
+     * Search rows offer actions according to membership in the selected school.
+     */
+    @Test
+    void displaysMembershipControlsInSearchResults() {
+        MatcherAssert.assertThat(
+            "The live results did not distinguish candidates from existing members",
+            new XsClasspath("xslt/roster.xsl", "create").transform(
+                """
+                <surok><school id="17"/><results>true</results>
+                <candidate id="13" enrolled="false"><username>first</username></candidate>
+                <candidate id="14" enrolled="true"><username>second</username></candidate>
+                </surok>
+                """
+            ),
+            Matchers.allOf(
+                Matchers.containsString("data-member=\"/schools/17/users/13\""),
+                Matchers.containsString("data-remove=\"/schools/17/users/14\""),
+                Matchers.not(Matchers.containsString("data-member=\"/schools/17/users/14\"")),
+                Matchers.not(Matchers.containsString("id=\"enrollment-search\""))
+            )
+        );
+    }
+
+    /**
      * Displays a selected school account with its local position.
      *
      * @param section Active roster section

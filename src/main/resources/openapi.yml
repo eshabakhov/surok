@@ -2450,6 +2450,43 @@ paths:
       security: []
       summary: Open registration form
       description: Renders the browser account registration form.
+  /schools/{school}/users/create:
+    get:
+      tags:
+        - Users
+      x-resource: SchoolUsers
+      summary: Open the school enrollment form and search registered accounts
+      operationId: SchoolUsers.form
+      x-roles: [ADMIN, DIRECTOR]
+      parameters:
+        - name: school
+          in: path
+          required: true
+          description: School identifier.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: q
+          in: query
+          description: Case-insensitive login substring or complete email. Blank searches return no candidates.
+          schema:
+            type: string
+        - name: results
+          in: query
+          description: When present, render only the matching rows and their school membership controls.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Enrollment form with up to twenty matching logins.
+          content:
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              examples:
+                example:
+                  $ref: "#/components/examples/SchoolEnrollmentHtml"
   /schools/{school}/users:
     get:
       tags:
@@ -2582,6 +2619,14 @@ paths:
               examples:
                 example:
                   $ref: "#/components/examples/SchoolMemberXml"
+        "303":
+          description: Redirect to the member profile, or to the enrollment form for an unknown account.
+          headers:
+            Location:
+              description: School member profile or roster URL.
+              schema:
+                type: string
+              example: /schools/12/users/53
       requestBody:
         description: Account to attach to the school.
         required: true
@@ -2592,6 +2637,12 @@ paths:
             examples:
               example:
                 $ref: "#/components/examples/MembershipInputJson"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/MembershipForm"
+            examples:
+              example:
+                $ref: "#/components/examples/MembershipForm"
   /schools/{school}/users/{user}/roles:
     get:
       tags:
@@ -7441,6 +7492,11 @@ components:
           type: string
           description: Username or email address of the existing account.
           minLength: 1
+    MembershipForm:
+      description: Existing account and school role submitted together from the roster.
+      allOf:
+        - $ref: "#/components/schemas/MembershipInput"
+        - $ref: "#/components/schemas/SchoolRoleInput"
     SchoolRoleInput:
       type: object
       description: School role to grant to an existing member.
@@ -8518,6 +8574,15 @@ components:
             <admin>false</admin>
           </user>
         </users>
+    MembershipForm:
+      summary: Add a teacher by email.
+      value:
+        login: teacher@example.org
+        role: TEACHER
+    SchoolEnrollmentHtml:
+      summary: Look up a registered account in the school enrollment form.
+      value: |-
+        <form method="get" action="/schools/12/users/create"><input name="q"><button>Найти</button></form>
     MembershipInputJson:
       summary: Existing account to attach to a school.
       value:

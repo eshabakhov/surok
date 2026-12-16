@@ -27,6 +27,7 @@ import org.jooq.DSLContext;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.aggregator.ArgumentsAccessor;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -61,6 +63,232 @@ final class UserControllerTest {
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
         new PostgreSQLContainer<>("postgres:16-alpine");
+
+    /**
+     * Exercises the roster form with global, local and insufficient rights.
+     *
+     * @param scenario Actor and submitted position
+     * @param ctx Database
+     * @param mvc HTTP client
+     * @throws Exception If the request fails
+     */
+    @ParameterizedTest
+    @CsvSource(
+        {
+            "ADMIN, DIRECTOR, 303, 200", "DIRECTOR, STUDENT, 303, 200",
+            "TEACHER, STUDENT, 403, 403", "DIRECTOR, ADMIN, 400, 200",
+            "DIRECTOR, UNKNOWN, 400, 200"
+        }
+    )
+    void assignsSchoolPositionsFromTheRoster(
+        final ArgumentsAccessor scenario,
+        @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
+    ) throws Exception {
+        final UrsPostgres accounts = new UrsPostgres(ctx);
+        final String email = String.format("%s@example.org", UUID.randomUUID());
+        final UrAccount member = accounts.register(
+            UUID.randomUUID().toString(), "ValidPassword1!", email
+        );
+        final UrAccount actor = accounts.register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        final School school = new SlsPostgres(ctx).create(new SlInputName(new SlInput(), "Школа"));
+        final Roles.RoleEnum role = Roles.RoleEnum.valueOf(scenario.getString(0));
+        final String query;
+        if (role == Roles.RoleEnum.ADMIN) {
+            query = email;
+            actor.roles().grant(role);
+        } else {
+            query = member.account().username().substring(0, 12);
+            school.users().roles(school.users().add(actor)).grant(role);
+        }
+        final String path = String.format("/schools/%d/users", school.uid());
+        final UrAcAuth principal = new UrAcAuth(actor);
+        final boolean allowed = role != Roles.RoleEnum.TEACHER;
+        final String form = String.format("%s/create", path);
+        final MvcResult lookup = mvc.perform(
+            MockMvcRequestBuilders.get(form).param("q", query).accept(MediaType.TEXT_HTML)
+                .with(SecurityMockMvcRequestPostProcessors.user(principal))
+        ).andReturn();
+        MatcherAssert.assertThat(
+            "The roster form visibility, authorization or saved position was incorrect",
+            List.of(
+                mvc.perform(
+                    MockMvcRequestBuilders.get(path).accept(MediaType.TEXT_HTML)
+                        .with(SecurityMockMvcRequestPostProcessors.user(principal))
+                ).andReturn().getResponse().getContentAsString().contains(form),
+                lookup.getResponse().getStatus(),
+                lookup.getResponse().getContentAsString().contains(member.account().username()),
+                mvc.perform(
+                    MockMvcRequestBuilders.post(path)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .accept(MediaType.TEXT_HTML).param("login", email)
+                        .param("role", scenario.getString(1))
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .with(SecurityMockMvcRequestPostProcessors.user(principal))
+                ).andReturn().getResponse().getStatus(),
+                school.users().contains(member),
+                school.users().roles(member).list().stream()
+                    .anyMatch(assigned -> assigned.name().equals(scenario.getString(1)))
+            ),
+            Matchers.contains(
+                allowed, scenario.getInteger(3), allowed, scenario.getInteger(2),
+                scenario.getInteger(2) == 303, scenario.getInteger(2) == 303
+            )
+        );
+    }
+
+    /**
+     * The school roster accepts only school positions as its role filter.
+     *
+     * @param role Non-school or unknown role
+     * @param mvc HTTP client
+     * @param ctx Database
+     * @throws Exception If the request fails
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "ANONYMOUS", "UNKNOWN"})
+    void rejectsInvalidRosterFilters(
+        final String role, @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
+    ) throws Exception {
+        final UrAccount actor = new UrsPostgres(ctx).register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        MatcherAssert.assertThat(
+            "The roster accepted an invalid role filter",
+            mvc.perform(
+                MockMvcRequestBuilders.get(
+                    "/schools/{school}/users", new SlsPostgres(ctx).create(
+                        new SlInputName(new SlInput(), "Школа")
+                    ).uid()
+                ).param("role", role).accept(MediaType.TEXT_HTML)
+                    .with(SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor)))
+            ).andReturn().getResponse().getStatus(),
+            Matchers.is(HttpStatus.BAD_REQUEST.value())
+        );
+    }
+
+    /**
+     * Invalid school role requests leave the existing member without a new role.
+     *
+     * @param scenario Submitted role and expected message
+     * @param mvc HTTP client
+     * @param ctx Database
+     * @throws Exception If the request fails
+     */
+    @ParameterizedTest
+    @CsvSource(
+        {
+            "ADMIN, Only school roles can be assigned within a school",
+            "ANONYMOUS, Only school roles can be assigned within a school",
+            "UNKNOWN, Unknown school role"
+        }
+    )
+    void rejectsInvalidSchoolRoles(
+        final ArgumentsAccessor scenario, @Autowired final MockMvc mvc,
+        @Autowired final DSLContext ctx
+    ) throws Exception {
+        final UrAccount actor = new UrsPostgres(ctx).register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        final School school = new SlsPostgres(ctx).create(new SlInputName(new SlInput(), "Школа"));
+        final String role = scenario.getString(0);
+        final UrAcAuth principal = new UrAcAuth(actor);
+        final MvcResult form = mvc.perform(
+            MockMvcRequestBuilders.post("/schools/{school}/users", school.uid())
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED).accept(MediaType.TEXT_HTML)
+                .param("login", actor.account().username()).param("role", role)
+                .with(SecurityMockMvcRequestPostProcessors.csrf())
+                .with(SecurityMockMvcRequestPostProcessors.user(principal))
+        ).andReturn();
+        final boolean enrolled = school.users().contains(actor);
+        school.users().add(actor);
+        final MvcResult api = mvc.perform(
+            MockMvcRequestBuilders.post(
+                "/schools/{school}/users/{id}/roles", school.uid(), actor.uid()
+            ).contentType("application/vnd.surok.school-role.v1+json")
+                .content(String.format("{\"role\":\"%s\"}", role))
+                .with(SecurityMockMvcRequestPostProcessors.csrf())
+                .with(SecurityMockMvcRequestPostProcessors.user(principal))
+        ).andReturn();
+        final ObjectMapper mapper = new ObjectMapper();
+        MatcherAssert.assertThat(
+            "The form or API lost the role error or persisted an invalid assignment",
+            List.of(
+                form.getResponse().getStatus(),
+                mapper.readTree(form.getResponse().getContentAsString()).path("message").asText(),
+                enrolled, api.getResponse().getStatus(),
+                mapper.readTree(api.getResponse().getContentAsString()).path("message").asText(),
+                school.users().roles(actor).list()
+            ),
+            Matchers.contains(
+                400, scenario.getString(1), false, 400, scenario.getString(1), List.of()
+            )
+        );
+    }
+
+    /**
+     * Live results switch actions after enrollment and school-scoped removal.
+     *
+     * @param ctx Database
+     * @param mvc HTTP client
+     * @throws Exception If membership cannot be changed
+     */
+    @Test
+    void refreshesMembershipInLiveSearch(
+        @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
+    ) throws Exception {
+        final UrsPostgres accounts = new UrsPostgres(ctx);
+        final String login = UUID.randomUUID().toString();
+        final UrAccount member = accounts.register(
+            login, "ValidPassword1!", String.format("%s@example.org", login)
+        );
+        final UrAccount admin = accounts.register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        admin.roles().grant(Roles.RoleEnum.ADMIN);
+        final UrAcAuth principal = new UrAcAuth(admin);
+        final String path = String.format(
+            "/schools/%d/users", new SlsPostgres(ctx).create(
+                new SlInputName(new SlInput(), "Школа")
+            ).uid()
+        );
+        final String profile = String.format("%s/%d", path, member.uid());
+        final MockHttpServletRequestBuilder lookup = MockMvcRequestBuilders.get(
+            String.format("%s/create", path)
+        ).param("q", login).param("results", "true").accept(MediaType.TEXT_HTML)
+            .with(SecurityMockMvcRequestPostProcessors.user(principal));
+        MatcherAssert.assertThat(
+            "The live search failed to reflect a school membership change",
+            List.of(
+                mvc.perform(lookup).andReturn().getResponse().getContentAsString()
+                    .contains(String.format("data-member=\"%s\"", profile)),
+                mvc.perform(
+                    MockMvcRequestBuilders.post(path)
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("login", login).param("role", "TEACHER").accept(MediaType.TEXT_HTML)
+                        .with(SecurityMockMvcRequestPostProcessors.user(principal))
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                ).andReturn().getResponse().getStatus(),
+                mvc.perform(lookup).andReturn().getResponse().getContentAsString()
+                    .contains(String.format("data-remove=\"%s\"", profile)),
+                mvc.perform(
+                    MockMvcRequestBuilders.delete(profile)
+                        .with(SecurityMockMvcRequestPostProcessors.user(principal))
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                ).andReturn().getResponse().getStatus(),
+                mvc.perform(lookup).andReturn().getResponse().getContentAsString()
+                    .contains(String.format("data-member=\"%s\"", profile))
+            ),
+            Matchers.contains(true, 303, true, 204, true)
+        );
+    }
 
     /**
      * Invalid JSON registration returns the documented error envelope.
