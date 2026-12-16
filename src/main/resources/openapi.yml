@@ -157,6 +157,54 @@ paths:
         "204":
           description: The resource was removed. This response has no body.
   /schools/{school}/users/{user}:
+    get:
+      tags:
+        - Users
+      x-resource: SchoolUsers
+      summary: View a member's profile in the selected school
+      operationId: SchoolUsers.profile
+      x-roles: [ADMIN, DIRECTOR, DEPUTY_DIRECTOR, TEACHER, STUDENT]
+      parameters:
+        - name: school
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            description: School identifier.
+            minimum: 1
+          description: School identifier.
+          example: 12
+        - name: user
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            description: User account identifier.
+            minimum: 1
+          description: User account identifier.
+          example: 53
+      responses:
+        "200":
+          description: The member's login and role assignments in this school.
+          content:
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              example: '<!DOCTYPE html><html lang="ru"><body><h1>teacher.01</h1></body></html>'
+            application/vnd.surok.school-user.v1+json:
+              schema:
+                $ref: "#/components/schemas/SchoolMemberProfile"
+              example: {id: 53, username: teacher.01, items: [{uid: 7, name: TEACHER}]}
+            application/vnd.surok.school-user.v1+xml:
+              schema:
+                $ref: "#/components/schemas/SchoolMemberProfile"
+              example: '<user id="53"><username>teacher.01</username><role uid="7"><name>TEACHER</name></role></user>'
+        "403":
+          description: The current account cannot view the school roster.
+        "404":
+          description: No matching member belongs to this school.
     put:
       tags:
         - Users
@@ -7305,6 +7353,30 @@ components:
         admin:
           type: boolean
           description: Whether the account has system administrator privileges.
+    SchoolMemberProfile:
+      type: object
+      description: An account and its role assignments in the selected school.
+      xml:
+        name: user
+      required: [id, username, items]
+      properties:
+        id:
+          description: Account identifier.
+          type: integer
+          format: int64
+          xml:
+            attribute: true
+        username:
+          description: Account login displayed on the school roster.
+          type: string
+        items:
+          description: Roles assigned to this member by this school.
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/SchoolRole"
+            xml:
+              name: role
     SchoolMemberList:
       type: object
       description: Collection of user records.

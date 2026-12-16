@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.User;
 import com.eshabakhov.surok.Users;
@@ -26,6 +27,7 @@ import java.util.Locale;
 import java.util.Objects;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -364,6 +366,73 @@ public final class UrsHttp {
                 );
             }
         );
+    }
+
+    /**
+     * Show an account and its positions in the requested school.
+     *
+     * @param school School identifier
+     * @param user Member identifier
+     * @param request HTTP request
+     * @param actor Acting user
+     * @return School profile
+     * @throws Exception If the profile cannot be loaded
+     */
+    @GetMapping(
+        value = "/schools/{school}/users/{user}",
+        produces = {
+            MediaType.TEXT_HTML_VALUE, "application/vnd.surok.school-user.v1+json",
+            "application/vnd.surok.school-user.v1+xml"
+        }
+    )
+    public ResponseEntity<?> member(
+        @PathVariable final long school, @PathVariable final long user,
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+    ) throws Exception {
+        final MediaType type = new AcHttp(
+            request, List.of(
+                MediaType.TEXT_HTML,
+                MediaType.parseMediaType("application/vnd.surok.school-user.v1+json"),
+                MediaType.parseMediaType("application/vnd.surok.school-user.v1+xml")
+            )
+        ).type();
+        final School selected = this.operations.operation("SchoolUsers.profile")
+            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .schools().school(school);
+        final Users members = selected.users();
+        final UrAccount account;
+        try {
+            account = members.identification(user);
+        } catch (final UserNotFoundException missing) {
+            throw new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "School member not found", missing
+            );
+        }
+        final UrAccount profile = new UrAcSchool(
+            account, account.account().username(), members.roles(account).list()
+        );
+        return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8))
+            .varyBy(HttpHeaders.ACCEPT).body(
+                switch (type.toString()) {
+                    case MediaType.TEXT_HTML_VALUE -> new SrWeb(
+                        actor,
+                        new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                    ).print(
+                        new MdXslt(
+                            new MdXml("surok").attribute("path", request.getRequestURI()),
+                            new XsClasspath("xslt/roster.xsl", "profile")
+                        )
+                    ).with("school", selected).with("navigation", selected.schedules())
+                        .with("member", profile).print();
+                    case "application/vnd.surok.school-user.v1+json" ->
+                        profile.print(new MdJson()).print();
+                    case "application/vnd.surok.school-user.v1+xml" ->
+                        profile.print(new MdXml("user")).print();
+                    case null, default -> throw new ResponseStatusException(
+                        HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
+                    );
+                }
+            );
     }
 
     /**

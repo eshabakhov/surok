@@ -264,6 +264,71 @@ final class UserControllerTest {
     }
 
     /**
+     * Denies a profile request outside the visitor's schools.
+     *
+     * @param mvc HTTP client
+     * @param ctx Database context
+     * @throws Exception If storage or the request fails
+     */
+    @Test
+    void deniesAMemberAccessToProfilesInAnotherSchool(
+        @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
+    ) throws Exception {
+        final School school = new SlsPostgres(ctx).create(
+            new SlInputName(new SlInput(), "Школа профиля")
+        );
+        final UrAccount actor = new UrsPostgres(ctx).register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        MatcherAssert.assertThat(
+            "A visitor read profiles outside their schools",
+            mvc.perform(
+                MockMvcRequestBuilders.get(
+                    "/schools/{school}/users/{id}", school.uid(), actor.uid()
+                ).accept(MediaType.TEXT_HTML).with(
+                    SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                )
+            ).andReturn().getResponse().getStatus(),
+            Matchers.is(HttpStatus.FORBIDDEN.value())
+        );
+    }
+
+    /**
+     * Prints a profile's assigned role in the negotiated format.
+     *
+     * @param format Requested representation
+     * @param mvc HTTP client
+     * @param ctx Database context
+     * @throws Exception If storage or the request fails
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"json", "xml"})
+    void printsSchoolProfilesInTheRequestedFormat(
+        final String format, @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
+    ) throws Exception {
+        final School school = new SlsPostgres(ctx).create(
+            new SlInputName(new SlInput(), "Школа ученика")
+        );
+        final UrAccount member = school.users().register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        final String type = String.format("application/vnd.surok.school-user.v1+%s", format);
+        final MvcResult result = mvc.perform(
+            MockMvcRequestBuilders.get("/schools/{school}/users/{id}", school.uid(), member.uid())
+                .accept(type).with(SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(member)))
+        ).andReturn();
+        MatcherAssert.assertThat(
+            "The school profile departed from its negotiated representation",
+            List.of(
+                result.getResponse().getContentType(), result.getResponse().getContentAsString()
+            ),
+            Matchers.contains(Matchers.startsWith(type), Matchers.containsString("STUDENT"))
+        );
+    }
+
+    /**
      * Allows an administrator to assign a global role.
      *
      * @param mvc HTTP client
