@@ -46,6 +46,16 @@ public final class UrsSingle implements Users {
     }
 
     @Override
+    public void add(final UrAccount account, final Roles.RoleEnum position) {
+        throw new UnsupportedOperationException("Read-only membership cannot enroll an account");
+    }
+
+    @Override
+    public Iterable<UrCandidate> search(final String query) {
+        return List.of();
+    }
+
+    @Override
     public Roles roles(final UrAccount actor) {
         final Roles roles;
         if (this.contains(actor)) {

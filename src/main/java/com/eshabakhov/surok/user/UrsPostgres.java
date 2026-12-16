@@ -226,6 +226,34 @@ public final class UrsPostgres implements Users {
         }
     }
 
+    @Override
+    public List<UrCandidate> search(final String query) {
+        final List<UrCandidate> accounts;
+        if (query.isEmpty()) {
+            accounts = List.of();
+        } else {
+            accounts = this.ctx.resultQuery(
+                new ClasspathSql("user/search.sql").text(), this.sid, query, query, query, query
+            ).fetch(
+                row -> new UrCandidate(
+                    row.get("id", Long.class), row.get("username", String.class),
+                    row.get("enrolled", Boolean.class)
+                )
+            );
+        }
+        return accounts;
+    }
+
+    @Override
+    public void add(final UrAccount account, final Roles.RoleEnum position) throws Exception {
+        this.ctx.transaction(
+            configuration -> {
+                final Users members = new UrsPostgres(configuration.dsl(), this.sid);
+                members.roles(members.add(account)).grant(position);
+            }
+        );
+    }
+
     private static void validEmail(final String email) throws UserCreationException {
         if (email == null) {
             throw new UserCreationException("Получен пустой email");
