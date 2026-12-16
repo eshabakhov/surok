@@ -301,7 +301,7 @@ final class RestResponseEntityExceptionHandlerTest {
         final UrAccount user = new UrsPostgres(this.ctx).register(
             username, "ValidPassword1!", String.format("%s@example.com", username)
         );
-        user.roles().grant(Roles.RoleEnum.ADMIN);
+        user.grant(Roles.RoleEnum.ADMIN);
         return new UrAcAuth(user);
     }
 }

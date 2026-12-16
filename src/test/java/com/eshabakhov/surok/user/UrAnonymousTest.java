@@ -5,7 +5,6 @@ package com.eshabakhov.surok.user;
 
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,15 +37,6 @@ final class UrAnonymousTest {
             "An anonymous visitor had unexpected roles",
             new UrAnonymous().roles().list().stream().map(Role::name).toList(),
             Matchers.contains(Roles.RoleEnum.ANONYMOUS.name())
-        );
-    }
-
-    @Test
-    void cannotAcquireAnAdministratorRole() {
-        Assertions.assertThrows(
-            UnsupportedOperationException.class,
-            () -> new UrAnonymous().roles().grant(Roles.RoleEnum.ADMIN),
-            "An anonymous visitor acquired an administrator role"
         );
     }
 }

@@ -104,6 +104,16 @@ public final class UrAcAuth implements UserDetails, OAuth2User, UrAccount {
     }
 
     @Override
+    public Role grant(final Roles.RoleEnum role) throws Exception {
+        return this.user.grant(role);
+    }
+
+    @Override
+    public void revoke(final long identity) throws Exception {
+        this.user.revoke(identity);
+    }
+
+    @Override
     public long uid() {
         return this.user.uid();
     }

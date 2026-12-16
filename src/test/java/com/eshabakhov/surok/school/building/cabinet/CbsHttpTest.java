@@ -863,14 +863,13 @@ final class CbsHttpTest {
         );
         final UrsPostgres members = new UrsPostgres(this.ctx, 1L);
         switch (change) {
-            case "role" -> members.roles(actor).revoke(
-                members.roles(actor).list().getFirst().uid()
+            case "role" -> members.identification(actor.uid()).revoke(
+                members.identification(actor.uid()).roles().list().getFirst().uid()
             );
             case "membership" -> members.remove(actor.uid());
             case "school" -> {
                 final UrsPostgres students = new UrsPostgres(this.ctx, 2L);
-                students.add(actor);
-                students.roles(actor).grant(Roles.RoleEnum.STUDENT);
+                students.add(actor).grant(Roles.RoleEnum.STUDENT);
             }
             case null, default -> throw new IllegalArgumentException(change);
         }
@@ -911,9 +910,9 @@ final class CbsHttpTest {
             Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR,
             Roles.RoleEnum.TEACHER, Roles.RoleEnum.STUDENT
         ).contains(role)) {
-            new UrsPostgres(this.ctx, school).roles(user).grant(role);
+            new UrsPostgres(this.ctx, school).identification(user.uid()).grant(role);
         } else {
-            user.roles().grant(role);
+            user.grant(role);
         }
         final UrAcAuth principal = new UrAcAuth(user);
         final MockHttpSession session = new MockHttpSession();
@@ -963,8 +962,7 @@ final class CbsHttpTest {
                 String.format("%s@example.org", UUID.randomUUID())
             );
             final UrsPostgres members = new UrsPostgres(CbsHttpTest.this.ctx, 1L);
-            members.add(actor);
-            members.roles(actor).grant(Roles.RoleEnum.DIRECTOR);
+            members.add(actor).grant(Roles.RoleEnum.DIRECTOR);
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final MockHttpServletRequest request = new MockHttpServletRequest(

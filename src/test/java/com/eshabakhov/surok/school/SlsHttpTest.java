@@ -596,7 +596,8 @@ final class SlsHttpTest {
                 .content("{\"role\":\"TEACHER\"}")
         ).andExpect(MockMvcResultMatchers.status().isCreated());
         MatcherAssert.assertThat(
-            new UrsPostgres(this.ctx, 3L).roles(member).list().getFirst().name(),
+            new UrsPostgres(this.ctx, 3L).identification(member.uid())
+                .roles().list().getFirst().name(),
             Matchers.is("TEACHER")
         );
         this.mvc.perform(
@@ -688,7 +689,7 @@ final class SlsHttpTest {
         this.prepare();
         final UrAcAuth director = this.principal(Roles.RoleEnum.DIRECTOR);
         final UrsPostgres members = new UrsPostgres(this.ctx, 3L);
-        members.roles(director).grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
+        members.identification(director.uid()).grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
         this.principal(Roles.RoleEnum.TEACHER);
         MatcherAssert.assertThat(
             "The administration selection lost or repeated a school position",
@@ -741,9 +742,10 @@ final class SlsHttpTest {
         this.prepare();
         final UrAcAuth actor = this.principal(Roles.RoleEnum.STUDENT);
         final UrAcAuth member = this.principal(Roles.RoleEnum.TEACHER);
-        new UrsPostgres(this.ctx, 3L).roles(member).grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
+        new UrsPostgres(this.ctx, 3L).identification(member.uid())
+            .grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
         final UrsPostgres other = new UrsPostgres(this.ctx, 4L);
-        other.roles(other.add(member)).grant(Roles.RoleEnum.DIRECTOR);
+        other.add(member).grant(Roles.RoleEnum.DIRECTOR);
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/3/users/{id}", member.uid())
                 .accept(MediaType.TEXT_HTML).with(SecurityMockMvcRequestPostProcessors.user(actor))
@@ -779,7 +781,7 @@ final class SlsHttpTest {
         final UrAcAuth teacher = this.principal(Roles.RoleEnum.TEACHER);
         final UrAcAuth student = this.principal(Roles.RoleEnum.STUDENT);
         final UrsPostgres other = new UrsPostgres(this.ctx, 4L);
-        other.roles(other.add(student)).grant(Roles.RoleEnum.TEACHER);
+        other.add(student).grant(Roles.RoleEnum.TEACHER);
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/3/users").param("role", "TEACHER")
                 .accept(MediaType.TEXT_HTML)
@@ -924,9 +926,9 @@ final class SlsHttpTest {
         );
         new UrsPostgres(this.ctx, 3L).add(user);
         if (role == Roles.RoleEnum.ADMIN) {
-            user.roles().grant(role);
+            user.grant(role);
         } else {
-            new UrsPostgres(this.ctx, 3L).roles(user).grant(role);
+            new UrsPostgres(this.ctx, 3L).identification(user.uid()).grant(role);
         }
         return new UrAcAuth(user);
     }
@@ -973,8 +975,7 @@ final class SlsHttpTest {
                 String.format("%s@example.org", UUID.randomUUID())
             );
             final UrsPostgres members = new UrsPostgres(SlsHttpTest.this.ctx, 3L);
-            members.add(actor);
-            members.roles(actor).grant(Roles.RoleEnum.DIRECTOR);
+            members.add(actor).grant(Roles.RoleEnum.DIRECTOR);
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final MockHttpServletRequest request = new MockHttpServletRequest(

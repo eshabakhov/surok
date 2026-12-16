@@ -6,7 +6,6 @@ package com.eshabakhov.surok.user;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.util.List;
 import org.jooq.DSLContext;
-import org.jooq.Record;
 
 /**
  * Roles assigned to a user in one school.
@@ -39,25 +38,10 @@ public final class RlsSchool implements Roles {
 
     @Override
     public boolean contains(final RoleEnum role) {
-        return this.ctx.resultQuery(
+        return new RlsPositions().contains(role) && this.ctx.resultQuery(
             new ClasspathSql("school-user/role/has.sql").text(),
             this.school, this.user, role.name()
         ).fetchOneInto(Boolean.class);
-    }
-
-    @Override
-    public Role grant(final RoleEnum role) throws Exception {
-        if (!Roles.SCHOOL.contains(role)) {
-            throw new RoleAssignmentException("Only school roles can be assigned within a school");
-        }
-        final Record created = this.ctx.resultQuery(
-            new ClasspathSql("school-user/role/create.sql").text(),
-            this.school, this.user, role.name()
-        ).fetchOne();
-        if (created == null) {
-            throw new RoleGrantException("User is not a member of the school");
-        }
-        return new RlSchool(this.ctx, created.get("id", Long.class));
     }
 
     @Override
@@ -67,13 +51,5 @@ public final class RlsSchool implements Roles {
         ).fetch(
             row -> new RlSchool(this.ctx, row.get("id", Long.class))
         );
-    }
-
-    @Override
-    public void revoke(final long identity) {
-        this.ctx.resultQuery(
-            new ClasspathSql("school-user/role/remove.sql").text(),
-            identity, this.school, this.user
-        ).execute();
     }
 }

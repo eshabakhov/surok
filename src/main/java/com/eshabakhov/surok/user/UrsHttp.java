@@ -238,7 +238,7 @@ public final class UrsHttp {
         if (rolenode == null || rolenode.asText().isBlank()) {
             throw new RoleAssignmentException("Role is required");
         }
-        final Role assigned = target.roles().grant(
+        final Role assigned = target.grant(
             switch (rolenode.asText()) {
                 case "ADMIN" -> Roles.RoleEnum.ADMIN;
                 case null, default -> throw new RoleAssignmentException(
@@ -291,9 +291,7 @@ public final class UrsHttp {
         @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         this.operations.operation("UserRoles.revoke").permission(actor)
-            .permit(new UrsPostgres(this.ctx)).identification(user)
-            .roles()
-            .revoke(role);
+            .permit(new UrsPostgres(this.ctx)).identification(user).revoke(role);
         return ResponseEntity.noContent().build();
     }
 
@@ -389,7 +387,7 @@ public final class UrsHttp {
                             members = selected.users().selection(Set.of(), search, page);
                         } else {
                             final Roles.RoleEnum role = UrsHttp.role(name);
-                            if (!Roles.SCHOOL.contains(role)) {
+                            if (!new RlsPositions().contains(role)) {
                                 throw new ResponseStatusException(
                                     HttpStatus.BAD_REQUEST, "Expected a school role"
                                 );
@@ -497,8 +495,8 @@ public final class UrsHttp {
                 HttpStatus.NOT_FOUND, "School member not found", missing
             );
         }
-        final UrAccount profile = new UrAcSchool(
-            account, account.account().username(), members.roles(account).list()
+        final UrAccount profile = new UrAcListed(
+            account, account.account().username(), account.roles().list()
         );
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8))
             .varyBy(HttpHeaders.ACCEPT).body(
@@ -670,11 +668,11 @@ public final class UrsHttp {
         @PathVariable final long school, @PathVariable final long user,
         @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
-        final Users members = this.operations.operation("SchoolRoles.list")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-            .schools().school(school).users();
         return ResponseEntity.ok(
-            members.roles(members.identification(user)).print(new MdJson()).print()
+            this.operations.operation("SchoolRoles.list")
+                .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+                .schools().school(school).users().identification(user).roles()
+                .print(new MdJson()).print()
         );
     }
 
@@ -704,7 +702,7 @@ public final class UrsHttp {
         if (name == null || name.asText().isBlank()) {
             throw new RoleAssignmentException("Role is required");
         }
-        final Role granted = members.roles(members.identification(user)).grant(
+        final Role granted = members.identification(user).grant(
             UrsHttp.role(name.asText())
         );
         return ResponseEntity.created(
@@ -730,7 +728,7 @@ public final class UrsHttp {
         final Users members = this.operations.operation("SchoolRoles.revoke")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
             .schools().school(school).users();
-        members.roles(members.identification(user)).revoke(role);
+        members.identification(user).revoke(role);
         return ResponseEntity.noContent().build();
     }
 

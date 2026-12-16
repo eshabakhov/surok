@@ -42,21 +42,7 @@ public final class RlsFake implements Roles {
     }
 
     @Override
-    public Role grant(final RoleEnum role) {
-        throw new UnsupportedOperationException(
-            String.format("Read-only roles cannot grant %s", role)
-        );
-    }
-
-    @Override
     public List<Role> list() {
         return this.items;
-    }
-
-    @Override
-    public void revoke(final long identity) {
-        throw new UnsupportedOperationException(
-            String.format("Read-only roles cannot revoke assignment %d", identity)
-        );
     }
 }

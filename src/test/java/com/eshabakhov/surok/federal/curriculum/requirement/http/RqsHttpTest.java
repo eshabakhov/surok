@@ -328,7 +328,7 @@ final class RqsHttpTest {
             ).fetchSingle("id", Long.class)
         );
         if (role != Roles.RoleEnum.STUDENT) {
-            user.roles().grant(role);
+            user.grant(role);
         }
         final UrAcAuth principal = new UrAcAuth(user);
         final MockHttpSession session = new MockHttpSession();

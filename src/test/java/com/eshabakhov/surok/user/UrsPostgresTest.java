@@ -167,18 +167,17 @@ final class UrsPostgresTest {
         final long second = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Вторая школа")
         ).uid();
-        final Roles initial = new UrsPostgres(ctx, first).roles(user);
-        new UrsPostgres(ctx, first).add(user);
-        new UrsPostgres(ctx, second).add(user);
+        final UrAccount initial = new UrsPostgres(ctx, first).add(user);
         initial.grant(Roles.RoleEnum.DIRECTOR);
-        new UrsPostgres(ctx, second).roles(user).grant(Roles.RoleEnum.TEACHER);
+        final UrAccount other = new UrsPostgres(ctx, second).add(user);
+        initial.revoke(other.grant(Roles.RoleEnum.TEACHER).uid());
         Assertions.assertEquals(
             List.of("DIRECTOR"),
-            initial.list().stream().map(Role::name).toList()
+            initial.roles().list().stream().map(Role::name).toList()
         );
         Assertions.assertEquals(
             List.of("TEACHER"),
-            new UrsPostgres(ctx, second).roles(user).list().stream().map(Role::name).toList()
+            other.roles().list().stream().map(Role::name).toList()
         );
         new UrsPostgres(ctx, first).remove(user.uid());
         Assertions.assertFalse(user.schools().contains(first));
@@ -200,7 +199,7 @@ final class UrsPostgresTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.com", UUID.randomUUID())
         );
-        creator.roles().grant(Roles.RoleEnum.ADMIN);
+        creator.grant(Roles.RoleEnum.ADMIN);
         MatcherAssert.assertThat(
             "Creating the school added an unsolicited member",
             creator.schools().create(
@@ -223,7 +222,7 @@ final class UrsPostgresTest {
             String.format("%s@example.com", UUID.randomUUID())
         );
         Assertions.assertThrows(
-            RoleGrantException.class, () -> user.roles().grant(Roles.RoleEnum.STUDENT)
+            RoleGrantException.class, () -> user.grant(Roles.RoleEnum.STUDENT)
         );
     }
 

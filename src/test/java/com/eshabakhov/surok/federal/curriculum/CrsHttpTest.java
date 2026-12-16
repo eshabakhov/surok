@@ -785,7 +785,7 @@ final class CrsHttpTest {
             ).fetchSingle("id", Long.class)
         );
         if (role != Roles.RoleEnum.STUDENT) {
-            user.roles().grant(role);
+            user.grant(role);
         }
         final UrAcAuth principal = new UrAcAuth(user);
         final MockHttpSession session = new MockHttpSession();
@@ -833,7 +833,7 @@ final class CrsHttpTest {
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
-            actor.roles().grant(Roles.RoleEnum.ADMIN);
+            actor.grant(Roles.RoleEnum.ADMIN);
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final MockHttpServletRequest request = new MockHttpServletRequest(

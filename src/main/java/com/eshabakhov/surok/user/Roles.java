@@ -7,10 +7,8 @@ import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.jooq.DSLContext;
-import org.jooq.Record;
 
 /**
  * User roles collection abstraction.
@@ -18,11 +16,6 @@ import org.jooq.Record;
  * @since 0.0.1
  */
 public interface Roles extends Printable {
-
-    /** Roles assignable within a school. */
-    Set<RoleEnum> SCHOOL = Set.of(
-        RoleEnum.DIRECTOR, RoleEnum.DEPUTY_DIRECTOR, RoleEnum.TEACHER, RoleEnum.STUDENT
-    );
 
     @Override
     default <T> Media<T> print(final Media<T> media) throws Exception {
@@ -38,28 +31,11 @@ public interface Roles extends Printable {
     boolean contains(RoleEnum role);
 
     /**
-     * Assign role to user.
-     *
-     * @param role User role
-     * @return Created user role
-     * @throws Exception if assignment fails
-     */
-    Role grant(RoleEnum role) throws Exception;
-
-    /**
      * Get all roles for user.
      *
      * @return List of user roles
      */
     List<Role> list();
-
-    /**
-     * Remove role from user.
-     *
-     * @param identity User role ID
-     * @throws Exception if removal fails
-     */
-    void revoke(long identity) throws Exception;
 
     /**
      * User role enumeration.
@@ -119,31 +95,6 @@ public interface Roles extends Printable {
         }
 
         @Override
-        public Role grant(final RoleEnum role) throws Exception {
-            if (role != RoleEnum.ADMIN) {
-                throw new RoleGrantException("Only ADMIN can be assigned globally");
-            }
-            final Record selected = this.ctx.resultQuery(
-                new ClasspathSql("role/find-by-name-grant.sql").text(),
-                role.name()
-            ).fetchOne();
-            if (selected == null) {
-                throw new RoleNotFoundException(
-                    String.format("Role %s not found", role.name())
-                );
-            }
-            final Record created = this.ctx.resultQuery(
-                new ClasspathSql("user/role/create.sql").text(),
-                this.user,
-                selected.get("id", Long.class)
-            ).fetchOne();
-            if (created == null) {
-                throw new RoleGrantException("Failed to grant role");
-            }
-            return new Role.RlPostgres(this.ctx, created.get("id", Long.class));
-        }
-
-        @Override
         public List<Role> list() {
             return this.ctx.resultQuery(
                 new ClasspathSql("user/role/find-by-user-id.sql").text(),
@@ -152,14 +103,6 @@ public interface Roles extends Printable {
                 .stream()
                 .map(role -> new Role.RlPostgres(this.ctx, role.get("id", Long.class)))
                 .collect(Collectors.toList());
-        }
-
-        @Override
-        public void revoke(final long identity) {
-            this.ctx.resultQuery(
-                new ClasspathSql("user/role/delete.sql").text(),
-                identity
-            ).execute();
         }
     }
 }

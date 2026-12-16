@@ -836,9 +836,9 @@ final class ThsHttpTest {
             Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR,
             Roles.RoleEnum.TEACHER, Roles.RoleEnum.STUDENT
         ).contains(role)) {
-            new UrsPostgres(this.ctx, school).roles(user).grant(role);
+            new UrsPostgres(this.ctx, school).identification(user.uid()).grant(role);
         } else {
-            user.roles().grant(role);
+            user.grant(role);
         }
         final UrAcAuth principal = new UrAcAuth(user);
         final MockHttpSession session = new MockHttpSession();
@@ -887,8 +887,7 @@ final class ThsHttpTest {
                 String.format("%s@example.org", UUID.randomUUID())
             );
             final UrsPostgres members = new UrsPostgres(ThsHttpTest.this.ctx, 1L);
-            members.add(actor);
-            members.roles(actor).grant(Roles.RoleEnum.DIRECTOR);
+            members.add(actor).grant(Roles.RoleEnum.DIRECTOR);
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final MockHttpServletRequest request = new MockHttpServletRequest(

@@ -75,7 +75,7 @@ final class SlsPostgresTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.com", UUID.randomUUID())
         );
-        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        actor.grant(Roles.RoleEnum.ADMIN);
         final School school = this.collection().create(
             new SlInputName(new SlInput(), "Школа вне членства")
         );

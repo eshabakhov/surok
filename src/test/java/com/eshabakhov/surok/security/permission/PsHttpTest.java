@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.security.permission;
 
+import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -285,14 +286,13 @@ final class PsHttpTest {
         final Roles.RoleEnum role = Roles.RoleEnum.valueOf(arguments.getString(2));
         final UrAcPostgres actor = new UrAcPostgres(ctx, 53);
         if (role == Roles.RoleEnum.ADMIN) {
-            actor.roles().grant(role);
+            actor.grant(role);
         }
         if (!arguments.getString(7).isEmpty()) {
             for (final String membership : arguments.getString(7).split(";", -1)) {
                 final String[] fields = membership.split(":", 2);
                 final UrsPostgres members = new UrsPostgres(ctx, Long.valueOf(fields[0]));
-                members.add(actor);
-                members.roles(actor).grant(Roles.RoleEnum.valueOf(fields[1]));
+                members.add(actor).grant(Roles.RoleEnum.valueOf(fields[1]));
             }
         }
         final List<String> scopes = StreamSupport.stream(
@@ -354,15 +354,14 @@ final class PsHttpTest {
     ) throws Exception {
         final Roles.RoleEnum role = Roles.RoleEnum.valueOf(arguments.getString(0));
         final UrAcPostgres actor = new UrAcPostgres(ctx, 53);
-        final Roles roles;
+        final UrAccount holder;
         if (role == Roles.RoleEnum.ADMIN) {
-            roles = actor.roles();
+            holder = actor;
         } else {
             final UrsPostgres members = new UrsPostgres(ctx, 1L);
-            members.add(actor);
-            roles = members.roles(actor);
+            holder = members.add(actor);
         }
-        final long identity = roles.grant(role).uid();
+        final long identity = holder.grant(role).uid();
         final UrAcAuth principal = new UrAcAuth(actor);
         final UsernamePasswordAuthenticationToken token =
             UsernamePasswordAuthenticationToken.authenticated(
@@ -376,7 +375,7 @@ final class PsHttpTest {
         final List<List<?>> results = new ArrayList<>(2);
         for (final boolean allowed : List.of(true, false)) {
             if (!allowed) {
-                roles.revoke(identity);
+                holder.revoke(identity);
             }
             final List<String> scopes = StreamSupport.stream(
                 new ObjectMapper().readTree(

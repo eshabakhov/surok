@@ -3,6 +3,8 @@
  */
 package com.eshabakhov.surok;
 
+import com.eshabakhov.surok.user.UserNotFoundException;
+
 /**
  * Registration and lookup of user accounts.
  * For example, identify an existing account before enrolling it in a school.
@@ -40,9 +42,9 @@ public interface Accounts {
      *
      * @param id User id
      * @return User
-     * @throws Exception if user not found
+     * @throws UserNotFoundException If the account is absent
      */
-    UrAccount identification(Long id) throws Exception;
+    UrAccount identification(Long id) throws UserNotFoundException;
 
     /**
      * Authenticate user by login.

@@ -78,11 +78,6 @@ final class UrsSelected implements Users {
     }
 
     @Override
-    public Roles roles(final UrAccount user) {
-        return this.origin.roles(user);
-    }
-
-    @Override
     public UrAccount register(final String username, final String password, final String email)
         throws Exception {
         return this.origin.register(username, password, email);
@@ -94,7 +89,7 @@ final class UrsSelected implements Users {
     }
 
     @Override
-    public UrAccount identification(final Long id) throws Exception {
+    public UrAccount identification(final Long id) throws UserNotFoundException {
         return this.origin.identification(id);
     }
 

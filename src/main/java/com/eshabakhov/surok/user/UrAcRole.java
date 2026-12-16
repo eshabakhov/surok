@@ -29,6 +29,9 @@ public final class UrAcRole implements UrAccount {
     /** Inspected role. */
     private final Roles.RoleEnum role;
 
+    /** Roles visible in this scope. */
+    private final Roles assigned;
+
     /**
      * New representative account.
      *
@@ -45,6 +48,23 @@ public final class UrAcRole implements UrAccount {
      * @param role Inspected role
      */
     public UrAcRole(final long id, final Roles.RoleEnum role) {
+        this(
+            id, role, new RlsFake(
+                List.of(role).stream().filter(item -> item == Roles.RoleEnum.ADMIN)
+                    .<Role>map(RlNamed::new).toList()
+            )
+        );
+    }
+
+    /**
+     * New representative in a particular scope.
+     *
+     * @param id Identity
+     * @param role Represented role
+     * @param assigned Roles visible in the scope
+     */
+    private UrAcRole(final long id, final Roles.RoleEnum role, final Roles assigned) {
+        this.assigned = assigned;
         this.id = id;
         this.role = role;
     }
@@ -60,6 +80,16 @@ public final class UrAcRole implements UrAccount {
     }
 
     @Override
+    public Role grant(final Roles.RoleEnum position) {
+        throw new UnsupportedOperationException("Representative roles are read-only");
+    }
+
+    @Override
+    public void revoke(final long identity) {
+        throw new UnsupportedOperationException("Representative roles are read-only");
+    }
+
+    @Override
     public long uid() {
         return this.id;
     }
@@ -71,25 +101,23 @@ public final class UrAcRole implements UrAccount {
 
     @Override
     public Roles roles() {
-        final List<Role> assigned;
-        if (this.role == Roles.RoleEnum.ADMIN) {
-            assigned = List.of(new RlNamed(this.role));
-        } else {
-            assigned = List.of();
-        }
-        return new RlsFake(assigned);
+        return this.assigned;
     }
 
     @Override
     public Schools schools() {
-        final List<Role> assigned;
-        if (this.roles().contains(this.role)) {
-            assigned = List.of();
+        final List<Role> positions;
+        if (new RlsPositions().contains(this.role)) {
+            positions = List.of(new RlNamed(this.role));
         } else {
-            assigned = List.of(new RlNamed(this.role));
+            positions = List.of();
         }
         return new SlsFake(
-            List.of(new SlMembers(this.id, new UrsSingle(this, new RlsFake(assigned))))
+            List.of(
+                new SlMembers(
+                    this.id, new UrsSingle(new UrAcRole(this.id, this.role, new RlsFake(positions)))
+                )
+            )
         );
     }
 

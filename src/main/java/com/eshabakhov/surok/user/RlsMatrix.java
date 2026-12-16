@@ -39,24 +39,10 @@ public final class RlsMatrix implements Roles {
     }
 
     @Override
-    public Role grant(final RoleEnum role) {
-        throw new UnsupportedOperationException(
-            String.format("Matrix roles cannot grant %s", role)
-        );
-    }
-
-    @Override
     public List<Role> list() {
         return List.of(RoleEnum.values()).stream().<Role>map(
             role -> new RlMatrix(new RlNamed(role), this.operation, this.locale)
         ).toList();
-    }
-
-    @Override
-    public void revoke(final long identity) {
-        throw new UnsupportedOperationException(
-            String.format("Matrix roles cannot revoke assignment %d", identity)
-        );
     }
 
     @Override

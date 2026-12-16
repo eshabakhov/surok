@@ -11,8 +11,12 @@ import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
 import java.util.UUID;
 import org.jooq.DSLContext;
+import org.jooq.SQLDialect;
+import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.access.AccessDeniedException;
@@ -51,7 +55,7 @@ final class UrAcPostgresTest {
         final UrAccount user = new UrsPostgres(ctx).register(
             name, "ValidPassword1!", String.format("%s@example.org", UUID.randomUUID())
         );
-        user.roles().grant(Roles.RoleEnum.ADMIN);
+        user.grant(Roles.RoleEnum.ADMIN);
         Assertions.assertEquals(
             String.format(
                 "<user id=\"%d\"><username>%s</username><admin>true</admin></user>",
@@ -74,9 +78,9 @@ final class UrAcPostgresTest {
             String.format("Администратор-%s", UUID.randomUUID()), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        actor.grant(Roles.RoleEnum.ADMIN);
         actor.permit("Curriculums.create");
-        actor.roles().revoke(
+        actor.revoke(
             actor.roles().list().stream().filter(
                 role -> Roles.RoleEnum.ADMIN.name().equals(role.name())
             ).findFirst().orElseThrow().uid()
@@ -103,12 +107,48 @@ final class UrAcPostgresTest {
         final School school = new SlsPostgres(ctx, actor).create(
             new SlInputName(new SlInput(), "Школа проверки доступа")
         );
-        school.users().roles(school.users().add(actor)).grant(Roles.RoleEnum.DIRECTOR);
+        school.users().add(actor, Roles.RoleEnum.DIRECTOR);
         actor.permit("Buildings.create", school).schools().school(school.uid());
         school.users().remove(actor.uid());
         Assertions.assertThrows(
             AccessDeniedException.class, () -> actor.permit("Buildings.create", school),
             "The account retained permission after losing school membership"
+        );
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = Roles.RoleEnum.class,
+        names = "ADMIN",
+        mode = EnumSource.Mode.EXCLUDE
+    )
+    void rejectsRolesThatCannotBeAssignedToAnAccount(final Roles.RoleEnum role) {
+        Assertions.assertThrows(
+            RoleGrantException.class,
+            () -> new UrAcPostgres(DSL.using(SQLDialect.POSTGRES), 17L).grant(role),
+            "A non-account role reached global role persistence"
+        );
+    }
+
+    /**
+     * A global assignment can only be revoked through its own account.
+     *
+     * @param ctx Database
+     * @throws Exception If assignment fails
+     */
+    @Test
+    void preservesAnotherAccountsAssignment(@Autowired final DSLContext ctx) throws Exception {
+        final UrsPostgres users = new UrsPostgres(ctx);
+        final UrAccount owner = users.register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        users.register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        ).revoke(owner.grant(Roles.RoleEnum.ADMIN).uid());
+        Assertions.assertTrue(
+            owner.roles().contains(Roles.RoleEnum.ADMIN), "A different account revoked the role"
         );
     }
 
