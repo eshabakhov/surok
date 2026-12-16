@@ -4,7 +4,7 @@
 package com.eshabakhov.surok;
 
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrCandidate;
+import com.eshabakhov.surok.user.UserNotFoundException;
 import java.util.Set;
 
 /**
@@ -12,7 +12,8 @@ import java.util.Set;
  *
  * @since 0.0.1
  */
-public interface Users extends Accounts, Printable {
+@SuppressWarnings("PMD.TooManyMethods")
+public interface Users extends Printable {
 
     @Override
     default <T> Media<T> print(final Media<T> media) throws Exception {
@@ -51,12 +52,12 @@ public interface Users extends Accounts, Printable {
      * @param query Trimmed search term
      * @return Up to twenty candidates with their membership in this school
      */
-    Iterable<UrCandidate> search(String query);
+    Iterable<UrAccount> search(String query);
 
     /**
-     * Select a page of school accounts by local role and case-insensitive login substring.
+     * Select a page of accounts by role in this collection and case-insensitive login substring.
      *
-     * @param roles School roles (empty includes all)
+     * @param roles Roles (empty includes all)
      * @param login Login substring
      * @param page Requested page
      * @return Selected accounts and pagination metadata
@@ -77,4 +78,46 @@ public interface Users extends Accounts, Printable {
      * @throws Exception if user not found
      */
     void remove(Long id) throws Exception;
+
+    /**
+     * Register new user.
+     *
+     * @param username User to create
+     * @param password User to create
+     * @param email User to create
+     * @return Created user
+     * @throws Exception if creation fails
+     */
+    UrAccount register(
+        String username,
+        String password,
+        String email
+    ) throws Exception;
+
+    /**
+     * Identify user by login.
+     *
+     * @param login Username or email
+     * @return User
+     * @throws Exception if user not found
+     */
+    UrAccount identification(String login) throws Exception;
+
+    /**
+     * Identify user by id.
+     *
+     * @param id User id
+     * @return User
+     * @throws UserNotFoundException If the account is absent
+     */
+    UrAccount identification(Long id) throws UserNotFoundException;
+
+    /**
+     * Authenticate user by login.
+     *
+     * @param login Username or email
+     * @return User
+     * @throws Exception If authentication fails
+     */
+    UrAccount authentication(String login) throws Exception;
 }

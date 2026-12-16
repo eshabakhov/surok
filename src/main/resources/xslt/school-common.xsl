@@ -5,7 +5,6 @@
     <xsl:variable name="building" select="/surok/building"/>
     <xsl:variable name="cabinet" select="/surok/cabinet"/>
     <xsl:variable name="clazz" select="/surok/schoolClass"/>
-    <xsl:variable name="teacher" select="/surok/teacher"/>
     <xsl:variable name="subject" select="/surok/subject"/>
     <xsl:variable name="school-path" select="concat('/schools/', $school/@id)"/>
 
@@ -16,63 +15,6 @@
                 <xsl:value-of select="$school/name"/>
             </a>
         </div>
-        <a class="sidebar-link"
-                       href="{$school-path}/schedules"
-                       title="Расписания">
-                        <svg fill="none"
-                             stroke="currentColor"
-                             stroke-width="2"
-                             viewBox="0 0 24 24"
-                             xmlns="http://www.w3.org/2000/svg">
-                            <rect height="18" rx="2" ry="2" width="18" x="3" y="4"/>
-                            <line x1="16" x2="16" y1="2" y2="6"/>
-                            <line x1="8" x2="8" y1="2" y2="6"/>
-                            <line x1="3" x2="21" y1="10" y2="10"/>
-                        </svg>
-                        <span class="sidebar-link-label">Расписания</span>
-                    </a>
-        <xsl:if test="/surok/navigation/schedule">
-            <div class="sidebar-subnav">
-                <xsl:for-each select="/surok/navigation/schedule">
-                    <a class="sidebar-schedule-link"
-                       href="{$school-path}/schedules/{@id}" title="{name}">
-                        <xsl:if test="@id = /surok/schedule/@id">
-                            <xsl:attribute name="class">sidebar-schedule-link active</xsl:attribute>
-                        </xsl:if>
-                        <span><xsl:value-of select="name"/></span>
-                    </a>
-                </xsl:for-each>
-            </div>
-        </xsl:if>
-        <a class="sidebar-link" href="{$school-path}/users" title="Состав">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor"
-                 stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="4" y="3" width="16" height="18" rx="2"/>
-                <circle cx="10" cy="10" r="2"/>
-                <path d="M7 16a3 3 0 0 1 6 0m2-7h2m-2 4h2"/>
-            </svg>
-            <span class="sidebar-link-label">Состав</span>
-        </a>
-        <a class="sidebar-link"
-                       href="{$school-path}/teachers"
-                       title="Учителя">
-                        <svg fill="none"
-                             stroke="currentColor"
-                             stroke-width="2"
-                             viewBox="0 0 24 24"
-                             xmlns="http://www.w3.org/2000/svg">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                        <span class="sidebar-link-label">Учителя</span>
-                    </a>
-        <xsl:if test="$teacher/@id">
-            <div class="sidebar-subnav">
-                <a class="sidebar-subnav-link active" href="{$school-path}/teachers/{$teacher/@id}"
-                   title="Перейти к учителю"><xsl:value-of select="$teacher/name"/></a>
-            </div>
-        </xsl:if>
         <a class="sidebar-link"
                        href="{$school-path}/classes"
                        title="Классы">
@@ -90,25 +32,6 @@
             <div class="sidebar-subnav">
                 <a class="sidebar-subnav-link active" href="{$school-path}/classes/{$clazz/@id}"
                    title="Перейти к классу"><xsl:value-of select="$clazz/name"/></a>
-            </div>
-        </xsl:if>
-        <a class="sidebar-link"
-                       href="{$school-path}/subjects"
-                       title="Предметы">
-                        <svg fill="none"
-                             stroke="currentColor"
-                             stroke-width="2"
-                             viewBox="0 0 24 24"
-                             xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-                        </svg>
-                        <span class="sidebar-link-label">Предметы</span>
-                    </a>
-        <xsl:if test="$subject/@id">
-            <div class="sidebar-subnav">
-                <a class="sidebar-subnav-link active" href="{$school-path}/subjects/{$subject/@id}"
-                   title="Перейти к предмету"><xsl:value-of select="$subject/name"/></a>
             </div>
         </xsl:if>
         <a class="sidebar-link"
@@ -147,6 +70,63 @@
                 </xsl:if>
             </div>
         </xsl:if>
+        <a class="sidebar-link"
+                       href="{$school-path}/subjects"
+                       title="Предметы">
+                        <svg fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             viewBox="0 0 24 24"
+                             xmlns="http://www.w3.org/2000/svg">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                        </svg>
+                        <span class="sidebar-link-label">Предметы</span>
+                    </a>
+        <xsl:if test="$subject/@id">
+            <div class="sidebar-subnav">
+                <a class="sidebar-subnav-link active" href="{$school-path}/subjects/{$subject/@id}"
+                   title="Перейти к предмету"><xsl:value-of select="$subject/name"/></a>
+            </div>
+        </xsl:if>
+        <a class="sidebar-link"
+                       href="{$school-path}/schedules"
+                       title="Расписания">
+                        <svg fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             viewBox="0 0 24 24"
+                             xmlns="http://www.w3.org/2000/svg">
+                            <rect height="18" rx="2" ry="2" width="18" x="3" y="4"/>
+                            <line x1="16" x2="16" y1="2" y2="6"/>
+                            <line x1="8" x2="8" y1="2" y2="6"/>
+                            <line x1="3" x2="21" y1="10" y2="10"/>
+                        </svg>
+                        <span class="sidebar-link-label">Расписания</span>
+                    </a>
+        <xsl:if test="/surok/navigation/schedule">
+            <div class="sidebar-subnav">
+                <xsl:for-each select="/surok/navigation/schedule">
+                    <xsl:sort select="name" lang="ru"/>
+                    <a class="sidebar-schedule-link"
+                       href="{$school-path}/schedules/{@id}" title="{name}">
+                        <xsl:if test="@id = /surok/schedule/@id">
+                            <xsl:attribute name="class">sidebar-schedule-link active</xsl:attribute>
+                        </xsl:if>
+                        <span><xsl:value-of select="name"/></span>
+                    </a>
+                </xsl:for-each>
+            </div>
+        </xsl:if>
+        <a class="sidebar-link" href="{$school-path}/users" title="Состав">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor"
+                 stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2"/>
+                <circle cx="10" cy="10" r="2"/>
+                <path d="M7 16a3 3 0 0 1 6 0m2-7h2m-2 4h2"/>
+            </svg>
+            <span class="sidebar-link-label">Состав</span>
+        </a>
         </xsl:if>
     </xsl:template>
     <xsl:template name="name-sort">

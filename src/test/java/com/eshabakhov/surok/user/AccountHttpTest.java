@@ -82,6 +82,46 @@ final class AccountHttpTest {
         );
     }
 
+    /**
+     * Administrator follows the list card to a different account's school roles.
+     *
+     * @throws Exception If the account cannot be displayed
+     */
+    @Test
+    void opensTheSelectedUsersProfile() throws Exception {
+        final UrAcAuth admin = this.user(null);
+        admin.grant(Roles.RoleEnum.ADMIN);
+        final UrAcAuth student = this.user(1L);
+        final String path = String.format("/admin/users/%d", student.uid());
+        this.mvc.perform(
+            MockMvcRequestBuilders.get("/admin/users")
+                .param("filter", String.format("name:%s", student.getName()))
+                .accept("text/vnd.surok.users-fragment+html")
+                .with(SecurityMockMvcRequestPostProcessors.user(admin))
+        ).andExpect(MockMvcResultMatchers.content().string(Matchers.containsString(path)));
+        this.mvc.perform(
+            MockMvcRequestBuilders.get(path).accept(MediaType.TEXT_HTML)
+                .with(SecurityMockMvcRequestPostProcessors.user(admin))
+        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
+            MockMvcResultMatchers.content().string(
+                Matchers.allOf(
+                    Matchers.containsString(student.getName()),
+                    Matchers.containsString("Своя школа"),
+                    Matchers.containsString("Ученик"),
+                    Matchers.not(Matchers.containsString("Чужая школа"))
+                )
+            )
+        );
+        this.mvc.perform(
+            MockMvcRequestBuilders.get(path).accept(MediaType.TEXT_HTML)
+                .with(SecurityMockMvcRequestPostProcessors.user(student))
+        ).andExpect(MockMvcResultMatchers.status().isForbidden());
+        this.mvc.perform(
+            MockMvcRequestBuilders.get("/admin/users/999999").accept(MediaType.TEXT_HTML)
+                .with(SecurityMockMvcRequestPostProcessors.user(admin))
+        ).andExpect(MockMvcResultMatchers.status().isNotFound());
+    }
+
     @Test
     void requiresAuthentication() throws Exception {
         this.mvc.perform(MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML))

@@ -3,11 +3,13 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Media;
+import com.eshabakhov.surok.Printable;
+import com.eshabakhov.surok.Users;
 import java.util.Objects;
-import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
-import org.jooq.impl.DSL;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 /**
@@ -16,55 +18,52 @@ import org.springframework.util.MultiValueMap;
  *
  * @since 0.0.1
  */
-public final class UrSignup {
-
-    /** Database context. */
-    private final DSLContext ctx;
+public final class UrSignup implements Printable {
 
     /** Submitted form. */
     private final MultiValueMap<String, String> fields;
 
+    /** Empty registration form. */
+    public UrSignup() {
+        this(new LinkedMultiValueMap<>());
+    }
+
     /**
      * New registration.
      *
-     * @param ctx Database context
      * @param fields Submitted fields
      */
-    public UrSignup(final DSLContext ctx, final MultiValueMap<String, String> fields) {
-        this.ctx = ctx;
+    public UrSignup(final MultiValueMap<String, String> fields) {
         this.fields = fields;
     }
 
     /**
      * Create a personal user.
      *
+     * @param users Accounts available for registration
      * @throws Exception If validation or creation fails
      */
     @SuppressWarnings("PMD.PreserveStackTrace")
-    public void register() throws Exception {
+    public void register(final Users users) throws Exception {
         final String username = Objects.toString(this.fields.getFirst("username"), "").trim();
         final String password = Objects.toString(this.fields.getFirst("password"), "");
         if (username.length() < 3) {
-            throw new RegistrationException("Логин должен содержать минимум 3 символа");
+            throw new UserCreationException("Логин должен содержать минимум 3 символа");
         }
         if (!password.equals(this.fields.getFirst("confirmPassword"))) {
-            throw new RegistrationException("Пароли не совпадают");
+            throw new UserCreationException("Пароли не совпадают");
         }
         try {
-            this.ctx.transaction(
-                config ->
-                    new UrsPostgres(DSL.using(config)).register(
-                        username, password,
-                        Objects.toString(this.fields.getFirst("email"), "").trim()
-                    )
+            users.register(
+                username, password, Objects.toString(this.fields.getFirst("email"), "").trim()
             );
         } catch (final DuplicateKeyException exception) {
-            throw new RegistrationException(
+            throw new UserCreationException(
                 "Пользователь с таким логином или email уже существует", exception
             );
         } catch (final DataAccessException exception) {
             if ("23505".equals(exception.sqlState())) {
-                throw new RegistrationException(
+                throw new UserCreationException(
                     "Пользователь с таким логином или email уже существует", exception
                 );
             }
@@ -73,5 +72,11 @@ public final class UrSignup {
                 case null, default -> throw exception;
             }
         }
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) {
+        return media.with("username", Objects.toString(this.fields.getFirst("username"), ""))
+            .with("email", Objects.toString(this.fields.getFirst("email"), ""));
     }
 }

@@ -19,11 +19,6 @@ final class RlsPositions implements Roles {
     );
 
     @Override
-    public boolean contains(final RoleEnum role) {
-        return this.positions.stream().anyMatch(position -> role.name().equals(position.name()));
-    }
-
-    @Override
     public List<Role> list() {
         return this.positions;
     }

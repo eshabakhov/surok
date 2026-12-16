@@ -84,14 +84,20 @@ public final class UrsPostgres implements Users {
 
     @Override
     public Users selection(final Set<Roles.RoleEnum> roles, final String login, final Page page) {
+        final String[] positions = roles.stream().map(Enum::name).toArray(String[]::new);
+        final long skip = (long) (page.offset() - 1) * page.limit();
+        final Result<Record> rows;
         if (this.sid == null) {
-            throw new IllegalStateException("School role selection requires a school");
+            rows = this.ctx.resultQuery(
+                new ClasspathSql("user/selection.sql").text(), login,
+                roles.isEmpty(), positions, page.limit(), skip
+            ).fetch();
+        } else {
+            rows = this.ctx.resultQuery(
+                new ClasspathSql("school-user/selection.sql").text(), this.sid, login,
+                roles.isEmpty(), positions, page.limit(), skip
+            ).fetch();
         }
-        final Result<Record> rows = this.ctx.resultQuery(
-            new ClasspathSql("school-user/selection.sql").text(), this.sid, login,
-            roles.isEmpty(), roles.stream().map(Enum::name).toArray(String[]::new),
-            page.limit(), (long) (page.offset() - 1) * page.limit()
-        ).fetch();
         return new UrsSelected(
             this,
             rows.stream().filter(row -> row.get("id") != null).<UrAccount>map(
@@ -214,8 +220,8 @@ public final class UrsPostgres implements Users {
     }
 
     @Override
-    public List<UrCandidate> search(final String query) {
-        final List<UrCandidate> accounts;
+    public List<UrAccount> search(final String query) {
+        final List<UrAccount> accounts;
         if (query.isEmpty()) {
             accounts = List.of();
         } else {
@@ -223,7 +229,8 @@ public final class UrsPostgres implements Users {
                 new ClasspathSql("user/search.sql").text(), this.sid, query, query, query, query
             ).fetch(
                 row -> new UrCandidate(
-                    row.get("id", Long.class), row.get("username", String.class),
+                    new UrAcPostgres(this.ctx, row.get("id", Long.class)),
+                    row.get("username", String.class),
                     row.get("enrolled", Boolean.class)
                 )
             );

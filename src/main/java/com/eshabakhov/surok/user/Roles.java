@@ -7,7 +7,6 @@ import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.jooq.DSLContext;
 
 /**
@@ -26,9 +25,11 @@ public interface Roles extends Printable {
      * Whether this collection contains the named role.
      *
      * @param role Role to check
-     * @return True when assigned
+     * @return True when present in this collection
      */
-    boolean contains(RoleEnum role);
+    default boolean contains(final RoleEnum role) {
+        return this.list().stream().anyMatch(assigned -> role.name().equals(assigned.name()));
+    }
 
     /**
      * Get all roles for user.
@@ -90,19 +91,13 @@ public interface Roles extends Printable {
         }
 
         @Override
-        public boolean contains(final RoleEnum role) {
-            return this.list().stream().anyMatch(assigned -> role.name().equals(assigned.name()));
-        }
-
-        @Override
         public List<Role> list() {
             return this.ctx.resultQuery(
                 new ClasspathSql("user/role/find-by-user-id.sql").text(),
                 this.user
-            ).fetch()
-                .stream()
-                .map(role -> new Role.RlPostgres(this.ctx, role.get("id", Long.class)))
-                .collect(Collectors.toList());
+            ).fetch(
+                row -> new RlAssigned(row.get("id", Long.class), row.get("name", String.class))
+            );
         }
     }
 }

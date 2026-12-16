@@ -65,6 +65,67 @@ final class UserControllerTest {
         new PostgreSQLContainer<>("postgres:16-alpine");
 
     /**
+     * Only administrators can open the account form and persist a new account.
+     *
+     * @param scenario Administrator role and expected response statuses
+     * @param ctx Database
+     * @param mvc HTTP client
+     * @throws Exception If the request fails
+     */
+    @ParameterizedTest
+    @CsvSource({"true, 200, 303", "false, 403, 403"})
+    void createsIndependentAccountsAsAdministrator(
+        final ArgumentsAccessor scenario,
+        @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
+    ) throws Exception {
+        final UrsPostgres accounts = new UrsPostgres(ctx);
+        final String login = UUID.randomUUID().toString();
+        final UrAccount actor = accounts.register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        final boolean admin = scenario.getBoolean(0);
+        if (admin) {
+            actor.grant(Roles.RoleEnum.ADMIN);
+        }
+        final UrAcAuth principal = new UrAcAuth(actor);
+        final MvcResult page = mvc.perform(
+            MockMvcRequestBuilders.get("/admin/users/create").accept(MediaType.TEXT_HTML)
+                .with(SecurityMockMvcRequestPostProcessors.user(principal))
+        ).andReturn();
+        final MvcResult result = mvc.perform(
+            MockMvcRequestBuilders.post("/admin/users").accept(MediaType.TEXT_HTML)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("username", login).param("email", String.format("%s@example.org", login))
+                .param("password", "ValidPassword1!").param("confirmPassword", "ValidPassword1!")
+                .with(SecurityMockMvcRequestPostProcessors.user(principal))
+                .with(SecurityMockMvcRequestPostProcessors.csrf())
+        ).andReturn();
+        final MvcResult listed = mvc.perform(
+            MockMvcRequestBuilders.get("/admin/users").accept("text/vnd.surok.users-fragment+html")
+                .param("filter", String.format("name:%s", login))
+                .with(SecurityMockMvcRequestPostProcessors.user(principal))
+        ).andReturn();
+        final boolean exists = accounts.search(login).iterator().hasNext();
+        MatcherAssert.assertThat(
+            "The administrator form or its account creation permission was incorrect",
+            List.of(
+                page.getResponse().getStatus(), result.getResponse().getStatus(), exists,
+                listed.getResponse().getStatus(),
+                listed.getResponse().getContentAsString().contains(login),
+                "/admin/users?created".equals(result.getResponse().getRedirectedUrl()),
+                page.getResponse().getContentAsString().contains("action=\"/admin/users\""),
+                exists && accounts.identification(login).roles().list().isEmpty()
+                    && !accounts.identification(login).schools().iterate().iterator().hasNext()
+            ),
+            Matchers.contains(
+                scenario.getInteger(1), scenario.getInteger(2), admin, scenario.getInteger(1),
+                admin, admin, admin, admin
+            )
+        );
+    }
+
+    /**
      * Exercises the roster form with global, local and insufficient rights.
      *
      * @param scenario Actor and submitted position

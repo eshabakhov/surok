@@ -46,7 +46,7 @@ public final class UrsSingle implements Users {
     }
 
     @Override
-    public Iterable<UrCandidate> search(final String query) {
+    public Iterable<UrAccount> search(final String query) {
         return List.of();
     }
 

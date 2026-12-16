@@ -64,7 +64,7 @@ final class UrAcSchool implements UrAccount {
         if (created == null) {
             throw new RoleGrantException("User is not a member of the school");
         }
-        return new RlSchool(this.ctx, created.get("id", Long.class));
+        return new RlAssigned(created.get("id", Long.class), role.name());
     }
 
     @Override

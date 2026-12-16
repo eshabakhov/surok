@@ -49,7 +49,7 @@ public final class RlsSchool implements Roles {
         return this.ctx.resultQuery(
             new ClasspathSql("school-user/role/list.sql").text(), this.school, this.user
         ).fetch(
-            row -> new RlSchool(this.ctx, row.get("id", Long.class))
+            row -> new RlAssigned(row.get("id", Long.class), row.get("name", String.class))
         );
     }
 }
