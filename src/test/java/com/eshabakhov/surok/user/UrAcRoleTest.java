@@ -4,8 +4,10 @@
 package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.page.PageRequest;
 import com.eshabakhov.surok.security.OaYaml;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -49,6 +51,20 @@ final class UrAcRoleTest {
             "The representative director could not access its own school",
             actor.permit("Buildings.create", actor.schools().school(67L)),
             Matchers.sameInstance(actor)
+        );
+    }
+
+    /** A representative director can be listed without credentials. */
+    @Test
+    void listsTheRepresentativeDirectorInTheSchoolAdministration() throws Exception {
+        final UrAccount actor = new UrAcRole(31L, Roles.RoleEnum.DIRECTOR);
+        MatcherAssert.assertThat(
+            "The representative account was missing from its school's administration",
+            actor.schools().school(actor.uid()).users().selection(
+                Set.of(Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR), "",
+                new PageRequest(15, 1)
+            ).iterate(),
+            Matchers.contains(actor)
         );
     }
 

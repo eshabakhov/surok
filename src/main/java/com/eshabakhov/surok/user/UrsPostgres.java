@@ -3,13 +3,18 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.Users;
+import com.eshabakhov.surok.page.ResponsePage;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 import org.jooq.DSLContext;
 import org.jooq.Record;
 import org.jooq.Result;
@@ -89,19 +94,42 @@ public final class UrsPostgres implements Users {
     }
 
     @Override
-    public Iterable<UrAccount> iterate() {
-        final String sql;
-        final Object[] args;
+    public Users selection(final Set<Roles.RoleEnum> roles, final String login, final Page page) {
         if (this.sid == null) {
-            sql = "user/list.sql";
-            args = new Object[0];
-        } else {
-            sql = "school-user/list.sql";
-            args = new Object[]{this.sid};
+            throw new IllegalStateException("School role selection requires a school");
         }
-        return this.ctx.resultQuery(new ClasspathSql(sql).text(), args).fetch(
-            row -> new UrAcPostgres(this.ctx, row.get("id", Long.class))
+        final Result<Record> rows = this.ctx.resultQuery(
+            new ClasspathSql("school-user/selection.sql").text(), this.sid, login,
+            roles.isEmpty(), roles.stream().map(Enum::name).toArray(String[]::new),
+            page.limit(), (long) (page.offset() - 1) * page.limit()
+        ).fetch();
+        return new UrsSelected(
+            this,
+            rows.stream().filter(row -> row.get("id") != null).<UrAccount>map(
+                row -> new UrAcSchool(
+                    new UrAcPostgres(this.ctx, row.get("id", Long.class)),
+                    row.get("username", String.class),
+                    Arrays.stream(row.get("roles", String[].class))
+                        .map(Roles.RoleEnum::valueOf).map(RlNamed::new).toList()
+                )
+            ).toList(),
+            new ResponsePage(page, rows.getFirst().get("total", Integer.class))
         );
+    }
+
+    @Override
+    public Iterable<UrAccount> iterate() {
+        final List<UrAccount> users;
+        if (this.sid == null) {
+            users = this.ctx.resultQuery(new ClasspathSql("user/list.sql").text()).fetch(
+                row -> new UrAcPostgres(this.ctx, row.get("id", Long.class))
+            );
+        } else {
+            users = this.ctx.resultQuery(
+                new ClasspathSql("school-user/list.sql").text(), this.sid
+            ).fetch(row -> new UrAcPostgres(this.ctx, row.get("id", Long.class)));
+        }
+        return users;
     }
 
     @Override

@@ -3,9 +3,12 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.Users;
+import com.eshabakhov.surok.page.ResponsePage;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Read-only school membership of one account with specified local roles.
@@ -51,6 +54,21 @@ public final class UrsSingle implements Users {
             roles = new RlsFake(List.of());
         }
         return roles;
+    }
+
+    @Override
+    public Users selection(final Set<Roles.RoleEnum> roles, final String login, final Page page) {
+        final List<UrAccount> matching;
+        if (login.isEmpty()
+            && (roles.isEmpty() || roles.stream().anyMatch(this.assigned::contains))) {
+            matching = List.of(this.user);
+        } else {
+            matching = List.of();
+        }
+        return new UrsSelected(
+            this, matching.stream().skip((long) (page.offset() - 1) * page.limit())
+                .limit(page.limit()).toList(), new ResponsePage(page, matching.size())
+        );
     }
 
     @Override
