@@ -7,10 +7,9 @@ import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.User;
 import com.eshabakhov.surok.user.Roles;
-import java.util.List;
+import com.eshabakhov.surok.user.UserNotFoundException;
 import java.util.Set;
-import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
+import java.util.function.BooleanSupplier;
 
 /**
  * Permission granted by any expected role among current scoped assignments.
@@ -20,11 +19,8 @@ import java.util.stream.StreamSupport;
  */
 public final class PmAssigned implements Permission {
 
-    /** Lazily read role assignments. */
-    private final Iterable<Roles> assignments;
-
-    /** Permitted roles. */
-    private final Set<Roles.RoleEnum> expected;
+    /** Evaluation using current assignments. */
+    private final BooleanSupplier check;
 
     /**
      * New permission without a school context.
@@ -33,7 +29,11 @@ public final class PmAssigned implements Permission {
      * @param expected Permitted roles
      */
     public PmAssigned(final User actor, final Set<Roles.RoleEnum> expected) {
-        this(() -> List.of(actor.roles()).iterator(), expected);
+        this(
+            () -> expected.stream().filter(
+                role -> role == Roles.RoleEnum.ADMIN || role == Roles.RoleEnum.ANONYMOUS
+            ).anyMatch(actor.roles()::contains)
+        );
     }
 
     /**
@@ -47,28 +47,34 @@ public final class PmAssigned implements Permission {
         final UrAccount actor, final School school, final Set<Roles.RoleEnum> expected
     ) {
         this(
-            () -> Stream.concat(
-                Stream.of(actor.roles()), Stream.of(school)
-                    .filter(target -> target.users().contains(actor))
-                    .map(target -> target.users().roles(actor))
-            ).iterator(), expected
+            () -> {
+                boolean allowed = expected.contains(Roles.RoleEnum.ADMIN)
+                    && actor.roles().contains(Roles.RoleEnum.ADMIN);
+                if (!allowed) {
+                    try {
+                        allowed = expected.stream().anyMatch(
+                            school.users().identification(actor.uid()).roles()::contains
+                        );
+                    } catch (final UserNotFoundException missing) {
+                        allowed = false;
+                    }
+                }
+                return allowed;
+            }
         );
     }
 
     /**
-     * New permission with deferred assignments.
+     * New permission evaluated on demand.
      *
-     * @param assignments Current role sources
-     * @param expected Permitted roles
+     * @param check Assignment check
      */
-    private PmAssigned(final Iterable<Roles> assignments, final Set<Roles.RoleEnum> expected) {
-        this.assignments = assignments;
-        this.expected = expected;
+    private PmAssigned(final BooleanSupplier check) {
+        this.check = check;
     }
 
     @Override
     public boolean allows() {
-        return StreamSupport.stream(this.assignments.spliterator(), false)
-            .anyMatch(roles -> this.expected.stream().anyMatch(roles::contains));
+        return this.check.getAsBoolean();
     }
 }

@@ -63,8 +63,8 @@ final class UrAcRoleTest {
             actor.schools().school(actor.uid()).users().selection(
                 Set.of(Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR), "",
                 new PageRequest(15, 1)
-            ).iterate(),
-            Matchers.contains(actor)
+            ).iterate().iterator().next().uid(),
+            Matchers.is(actor.uid())
         );
     }
 

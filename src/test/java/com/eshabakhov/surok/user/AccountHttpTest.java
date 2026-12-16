@@ -175,7 +175,7 @@ final class AccountHttpTest {
     void printsProfileWithoutSchool(final boolean admin) throws Exception {
         final UrAcAuth user = this.user(null);
         if (admin) {
-            user.roles().grant(Roles.RoleEnum.ADMIN);
+            user.grant(Roles.RoleEnum.ADMIN);
         }
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML).with(
@@ -250,11 +250,10 @@ final class AccountHttpTest {
 
     private UrAcAuth user(final Long school) throws Exception {
         final String name = UUID.randomUUID().toString();
-        return new UrAcAuth(
-            new UrsPostgres(this.ctx, school).register(
-                name, "ValidPassword1!", String.format("%s@example.com", name)
-            )
+        new UrsPostgres(this.ctx, school).register(
+            name, "ValidPassword1!", String.format("%s@example.com", name)
         );
+        return new UrAcAuth(new UrsPostgres(this.ctx).identification(name));
     }
 
     private MockHttpServletRequestBuilder form(final String path, final UrAcAuth user)

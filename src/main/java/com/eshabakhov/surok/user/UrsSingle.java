@@ -21,18 +21,13 @@ public final class UrsSingle implements Users {
     /** Represented account. */
     private final UrAccount user;
 
-    /** Roles in the represented school. */
-    private final Roles assigned;
-
     /**
      * New single-account membership.
      *
      * @param user Represented account
-     * @param assigned School roles
      */
-    public UrsSingle(final UrAccount user, final Roles assigned) {
+    public UrsSingle(final UrAccount user) {
         this.user = user;
-        this.assigned = assigned;
     }
 
     @Override
@@ -56,21 +51,10 @@ public final class UrsSingle implements Users {
     }
 
     @Override
-    public Roles roles(final UrAccount actor) {
-        final Roles roles;
-        if (this.contains(actor)) {
-            roles = this.assigned;
-        } else {
-            roles = new RlsFake(List.of());
-        }
-        return roles;
-    }
-
-    @Override
     public Users selection(final Set<Roles.RoleEnum> roles, final String login, final Page page) {
         final List<UrAccount> matching;
         if (login.isEmpty()
-            && (roles.isEmpty() || roles.stream().anyMatch(this.assigned::contains))) {
+            && (roles.isEmpty() || roles.stream().anyMatch(this.user.roles()::contains))) {
             matching = List.of(this.user);
         } else {
             matching = List.of();

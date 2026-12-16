@@ -137,7 +137,7 @@ final class RqsHttpTest {
                 String.format("%s@example.org", UUID.randomUUID())
             ).fetchSingle("id", Long.class)
         );
-        this.actor.roles().grant(Roles.RoleEnum.ADMIN);
+        this.actor.grant(Roles.RoleEnum.ADMIN);
     }
 
     @AfterEach
@@ -627,7 +627,7 @@ final class RqsHttpTest {
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
-            caller.roles().grant(Roles.RoleEnum.ADMIN);
+            caller.grant(Roles.RoleEnum.ADMIN);
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final MockHttpServletRequest request = new MockHttpServletRequest(

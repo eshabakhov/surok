@@ -972,9 +972,9 @@ final class SbsHttpTest {
             Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR,
             Roles.RoleEnum.TEACHER, Roles.RoleEnum.STUDENT
         ).contains(role)) {
-            new UrsPostgres(this.ctx, school).roles(user).grant(role);
+            new UrsPostgres(this.ctx, school).identification(user.uid()).grant(role);
         } else {
-            user.roles().grant(role);
+            user.grant(role);
         }
         final UrAcAuth principal = new UrAcAuth(user);
         final MockHttpSession session = new MockHttpSession();

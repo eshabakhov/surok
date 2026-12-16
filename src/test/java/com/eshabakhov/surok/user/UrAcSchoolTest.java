@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource;
  *
  * @since 0.0.1
  */
-final class RlsSchoolTest {
+final class UrAcSchoolTest {
 
     @ParameterizedTest
     @EnumSource(
@@ -26,7 +26,10 @@ final class RlsSchoolTest {
     void rejectsRolesThatCannotBeAssignedWithinASchool(final Roles.RoleEnum role) {
         Assertions.assertThrows(
             RoleAssignmentException.class,
-            () -> new RlsSchool(DSL.using(SQLDialect.POSTGRES), 29L, 43L).grant(role),
+            () -> new UrAcSchool(
+                new UrAcPostgres(DSL.using(SQLDialect.POSTGRES), 43L),
+                DSL.using(SQLDialect.POSTGRES), 29L
+            ).grant(role),
             "A non-school role reached school membership persistence"
         );
     }

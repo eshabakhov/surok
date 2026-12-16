@@ -136,9 +136,9 @@ final class AuthHttpTest {
         final UrAccount user = new UrsPostgres(this.ctx, identifier)
             .register("visitor", "ValidPassword1!", "visitor@example.com");
         if (school) {
-            new UrsPostgres(this.ctx, identifier).roles(user).grant(role);
+            new UrsPostgres(this.ctx, identifier).identification(user.uid()).grant(role);
         } else if (role == Roles.RoleEnum.ADMIN) {
-            user.roles().grant(role);
+            user.grant(role);
         }
         this.mvc.perform(
             MockMvcRequestBuilders.get("/").accept(MediaType.TEXT_HTML).with(
@@ -183,7 +183,7 @@ final class AuthHttpTest {
         final UrAccount admin = new UrsPostgres(this.ctx).register(
             "administrator", "ValidPassword1!", "administrator@example.com"
         );
-        admin.roles().grant(Roles.RoleEnum.ADMIN);
+        admin.grant(Roles.RoleEnum.ADMIN);
         new UrsPostgres(this.ctx).register(
             "regular", "ValidPassword1!", "regular@example.com"
         );

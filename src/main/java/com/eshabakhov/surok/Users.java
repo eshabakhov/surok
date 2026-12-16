@@ -54,14 +54,6 @@ public interface Users extends Accounts, Printable {
     Iterable<UrCandidate> search(String query);
 
     /**
-     * Roles of a user in this collection.
-     *
-     * @param user User whose roles are requested
-     * @return Scoped roles
-     */
-    Roles roles(UrAccount user);
-
-    /**
      * Select a page of school accounts by local role and case-insensitive login substring.
      *
      * @param roles School roles (empty includes all)

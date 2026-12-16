@@ -172,7 +172,7 @@ final class SecurityConfigTest {
         final School school = new SlsPostgres(ctx, user).create(
             new SlInputName(new SlInput(), "Школа текущего пользователя")
         );
-        school.users().roles(school.users().add(user)).grant(Roles.RoleEnum.DIRECTOR);
+        school.users().add(user, Roles.RoleEnum.DIRECTOR);
         MatcherAssert.assertThat(
             "The authenticated user could not navigate to the school's buildings",
             new ObjectMapper().readTree(
@@ -200,11 +200,9 @@ final class SecurityConfigTest {
             String.format("%s@example.org", UUID.randomUUID())
         );
         ctx.execute("DELETE FROM user_role WHERE user_id = ?", user.uid());
-        final long school = new SlsPostgres(ctx).create(
+        new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Школа документации")
-        ).uid();
-        new UrsPostgres(ctx, school).add(user);
-        new UrsPostgres(ctx, school).roles(user).grant(role);
+        ).users().add(user, role);
         final JsonNode paths = new ObjectMapper().readTree(
             mvc.perform(
                 MockMvcRequestBuilders.get("/api-docs").with(
@@ -252,13 +250,11 @@ final class SecurityConfigTest {
         final School managed = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Гимназия руководителя")
         );
-        managed.users().add(user);
-        managed.users().roles(user).grant(role);
+        managed.users().add(user).grant(role);
         final School viewed = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Лицей ученика")
         );
-        viewed.users().add(user);
-        viewed.users().roles(user).grant(Roles.RoleEnum.STUDENT);
+        viewed.users().add(user).grant(Roles.RoleEnum.STUDENT);
         MatcherAssert.assertThat(
             "Swagger ignored modification rights in an earlier school",
             new ObjectMapper().readTree(
@@ -289,13 +285,13 @@ final class SecurityConfigTest {
             UUID.randomUUID().toString(), "SchoolPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        final long role = user.roles().grant(Roles.RoleEnum.ADMIN).uid();
+        final long role = user.grant(Roles.RoleEnum.ADMIN).uid();
         final UrAcAuth principal = new UrAcAuth(user);
         final UsernamePasswordAuthenticationToken token =
             UsernamePasswordAuthenticationToken.authenticated(
                 principal, "", principal.getAuthorities()
             );
-        user.roles().revoke(role);
+        user.revoke(role);
         MatcherAssert.assertThat(
             "Swagger retained administrator operations after role revocation",
             new ObjectMapper().readTree(
@@ -697,7 +693,7 @@ final class SecurityConfigTest {
         final UrAccount user = new UrsPostgres(ctx).register(
             name, "ValidPassword1!", String.format("%s@example.com", name)
         );
-        user.roles().grant(Roles.RoleEnum.ADMIN);
+        user.grant(Roles.RoleEnum.ADMIN);
         return user;
     }
 }

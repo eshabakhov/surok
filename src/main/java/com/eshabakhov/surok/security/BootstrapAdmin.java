@@ -62,7 +62,7 @@ public final class BootstrapAdmin implements ApplicationRunner {
                     this.password(),
                     this.email()
                 );
-                admin.roles().grant(Roles.RoleEnum.ADMIN);
+                admin.grant(Roles.RoleEnum.ADMIN);
                 BootstrapAdmin.LOG.info(
                     "Bootstrap admin created for username '{}' and email '{}'",
                     this.username(),

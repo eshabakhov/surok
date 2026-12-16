@@ -35,6 +35,6 @@ public final class UrMembership implements Printable {
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
         return media.with("school", this.school).with("schedules", this.school.schedules())
-            .with("roles", this.school.users().roles(this.user));
+            .with("roles", this.school.users().identification(this.user.uid()).roles());
     }
 }

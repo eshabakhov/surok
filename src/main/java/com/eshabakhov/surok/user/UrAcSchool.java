@@ -7,11 +7,12 @@ import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.Schools;
 import com.eshabakhov.surok.UrAccount;
-import java.util.List;
+import com.eshabakhov.surok.sql.ClasspathSql;
+import org.jooq.DSLContext;
+import org.jooq.Record;
 
 /**
- * An account as listed in a school's role selection.
- * Its printed positions belong to that school and its authorization belongs to the account.
+ * An account whose role assignments belong to one school.
  *
  * @since 0.0.1
  */
@@ -20,25 +21,23 @@ final class UrAcSchool implements UrAccount {
     /** Registered account. */
     private final UrAccount origin;
 
-    /** Login in the selection. */
-    private final String username;
+    /** Database for local assignments. */
+    private final DSLContext ctx;
 
-    /** Positions in the selected school. */
-    private final List<? extends Role> positions;
+    /** School identifier. */
+    private final long school;
 
     /**
-     * New account from a school listing.
+     * New school membership.
      *
-     * @param origin Registered account
-     * @param username Login
-     * @param positions School roles in the listing
+     * @param origin Global account
+     * @param ctx Database
+     * @param school School identifier
      */
-    UrAcSchool(
-        final UrAccount origin, final String username, final List<? extends Role> positions
-    ) {
+    UrAcSchool(final UrAccount origin, final DSLContext ctx, final long school) {
         this.origin = origin;
-        this.username = username;
-        this.positions = positions;
+        this.ctx = ctx;
+        this.school = school;
     }
 
     @Override
@@ -48,9 +47,32 @@ final class UrAcSchool implements UrAccount {
     }
 
     @Override
-    public UrAccount permit(final String operation, final School school) throws Exception {
-        this.origin.permit(operation, school);
+    public UrAccount permit(final String operation, final School target) throws Exception {
+        this.origin.permit(operation, target);
         return this;
+    }
+
+    @Override
+    public Role grant(final Roles.RoleEnum role) throws Exception {
+        if (!new RlsPositions().contains(role)) {
+            throw new RoleAssignmentException("Only school roles can be assigned within a school");
+        }
+        final Record created = this.ctx.resultQuery(
+            new ClasspathSql("school-user/role/create.sql").text(),
+            this.school, this.uid(), role.name()
+        ).fetchOne();
+        if (created == null) {
+            throw new RoleGrantException("User is not a member of the school");
+        }
+        return new RlSchool(this.ctx, created.get("id", Long.class));
+    }
+
+    @Override
+    public void revoke(final long identity) {
+        this.ctx.resultQuery(
+            new ClasspathSql("school-user/role/remove.sql").text(),
+            identity, this.school, this.uid()
+        ).execute();
     }
 
     @Override
@@ -65,7 +87,7 @@ final class UrAcSchool implements UrAccount {
 
     @Override
     public Roles roles() {
-        return this.origin.roles();
+        return new RlsSchool(this.ctx, this.school, this.uid());
     }
 
     @Override
@@ -75,7 +97,6 @@ final class UrAcSchool implements UrAccount {
 
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
-        return media.attribute("id", this.uid()).with("username", this.username)
-            .items("role", this.positions);
+        return this.origin.print(media);
     }
 }

@@ -79,18 +79,7 @@ public final class UrsPostgres implements Users {
         if (added == null) {
             throw new UserNotFoundException("User or school not found");
         }
-        return user;
-    }
-
-    @Override
-    public Roles roles(final UrAccount user) {
-        final Roles selected;
-        if (this.sid == null) {
-            selected = user.roles();
-        } else {
-            selected = new RlsSchool(this.ctx, this.sid, user.uid());
-        }
-        return selected;
+        return this.account(user.uid());
     }
 
     @Override
@@ -106,8 +95,8 @@ public final class UrsPostgres implements Users {
         return new UrsSelected(
             this,
             rows.stream().filter(row -> row.get("id") != null).<UrAccount>map(
-                row -> new UrAcSchool(
-                    new UrAcPostgres(this.ctx, row.get("id", Long.class)),
+                row -> new UrAcListed(
+                    this.account(row.get("id", Long.class)),
                     row.get("username", String.class),
                     Arrays.stream(row.get("roles", String[].class))
                         .map(Roles.RoleEnum::valueOf).map(RlNamed::new).toList()
@@ -127,7 +116,7 @@ public final class UrsPostgres implements Users {
         } else {
             users = this.ctx.resultQuery(
                 new ClasspathSql("school-user/list.sql").text(), this.sid
-            ).fetch(row -> new UrAcPostgres(this.ctx, row.get("id", Long.class)));
+            ).fetch(row -> this.account(row.get("id", Long.class)));
         }
         return users;
     }
@@ -153,11 +142,9 @@ public final class UrsPostgres implements Users {
                 }
                 final UrAccount user = new UrAcPostgres(ttx, inserted.get("id", Long.class));
                 if (this.sid != null) {
-                    final Users members = new UrsPostgres(ttx, this.sid);
-                    members.add(user);
-                    members.roles(user).grant(Roles.RoleEnum.STUDENT);
+                    new UrsPostgres(ttx, this.sid).add(user).grant(Roles.RoleEnum.STUDENT);
                 }
-                return user;
+                return this.account(user.uid());
             }
         );
     }
@@ -172,7 +159,7 @@ public final class UrsPostgres implements Users {
         if (selected == null) {
             throw new UserNotFoundException(String.format("User with login '%s' not found", login));
         }
-        final UrAccount found = new UrAcPostgres(this.ctx, selected.get("id", Long.class));
+        final UrAccount found = this.account(selected.get("id", Long.class));
         if (this.sid != null && !this.contains(found)) {
             throw new UserNotFoundException(String.format("User with login '%s' not found", login));
         }
@@ -180,7 +167,7 @@ public final class UrsPostgres implements Users {
     }
 
     @Override
-    public UrAccount identification(final Long uid) throws Exception {
+    public UrAccount identification(final Long uid) throws UserNotFoundException {
         final Record selected = this.ctx.resultQuery(
             new ClasspathSql("user/find-by-id.sql").text(),
             uid
@@ -188,7 +175,7 @@ public final class UrsPostgres implements Users {
         if (selected == null) {
             throw new UserNotFoundException(String.format("User with id '%s' not found", uid));
         }
-        final UrAccount found = new UrAcPostgres(this.ctx, selected.get("id", Long.class));
+        final UrAccount found = this.account(selected.get("id", Long.class));
         if (this.sid != null && !this.contains(found)) {
             throw new UserNotFoundException(String.format("User with id '%s' not found", uid));
         }
@@ -247,11 +234,17 @@ public final class UrsPostgres implements Users {
     @Override
     public void add(final UrAccount account, final Roles.RoleEnum position) throws Exception {
         this.ctx.transaction(
-            configuration -> {
-                final Users members = new UrsPostgres(configuration.dsl(), this.sid);
-                members.roles(members.add(account)).grant(position);
-            }
+            configuration -> new UrsPostgres(configuration.dsl(), this.sid)
+                .add(account).grant(position)
         );
+    }
+
+    private UrAccount account(final long id) {
+        UrAccount account = new UrAcPostgres(this.ctx, id);
+        if (this.sid != null) {
+            account = new UrAcSchool(account, this.ctx, this.sid);
+        }
+        return account;
     }
 
     private static void validEmail(final String email) throws UserCreationException {

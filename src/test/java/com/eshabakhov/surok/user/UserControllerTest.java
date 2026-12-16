@@ -98,10 +98,10 @@ final class UserControllerTest {
         final String query;
         if (role == Roles.RoleEnum.ADMIN) {
             query = email;
-            actor.roles().grant(role);
+            actor.grant(role);
         } else {
             query = member.account().username().substring(0, 12);
-            school.users().roles(school.users().add(actor)).grant(role);
+            school.users().add(actor).grant(role);
         }
         final String path = String.format("/schools/%d/users", school.uid());
         final UrAcAuth principal = new UrAcAuth(actor);
@@ -129,7 +129,8 @@ final class UserControllerTest {
                         .with(SecurityMockMvcRequestPostProcessors.user(principal))
                 ).andReturn().getResponse().getStatus(),
                 school.users().contains(member),
-                school.users().roles(member).list().stream()
+                school.users().contains(member)
+                    && school.users().identification(member.uid()).roles().list().stream()
                     .anyMatch(assigned -> assigned.name().equals(scenario.getString(1)))
             ),
             Matchers.contains(
@@ -156,7 +157,7 @@ final class UserControllerTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        actor.grant(Roles.RoleEnum.ADMIN);
         MatcherAssert.assertThat(
             "The roster accepted an invalid role filter",
             mvc.perform(
@@ -195,7 +196,7 @@ final class UserControllerTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        actor.grant(Roles.RoleEnum.ADMIN);
         final School school = new SlsPostgres(ctx).create(new SlInputName(new SlInput(), "Школа"));
         final String role = scenario.getString(0);
         final UrAcAuth principal = new UrAcAuth(actor);
@@ -224,7 +225,7 @@ final class UserControllerTest {
                 mapper.readTree(form.getResponse().getContentAsString()).path("message").asText(),
                 enrolled, api.getResponse().getStatus(),
                 mapper.readTree(api.getResponse().getContentAsString()).path("message").asText(),
-                school.users().roles(actor).list()
+                school.users().identification(actor.uid()).roles().list()
             ),
             Matchers.contains(
                 400, scenario.getString(1), false, 400, scenario.getString(1), List.of()
@@ -252,7 +253,7 @@ final class UserControllerTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        admin.roles().grant(Roles.RoleEnum.ADMIN);
+        admin.grant(Roles.RoleEnum.ADMIN);
         final UrAcAuth principal = new UrAcAuth(admin);
         final String path = String.format(
             "/schools/%d/users", new SlsPostgres(ctx).create(
@@ -387,7 +388,7 @@ final class UserControllerTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        actor.grant(Roles.RoleEnum.ADMIN);
         final UrAccount target = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
@@ -614,7 +615,7 @@ final class UserControllerTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.com", UUID.randomUUID())
         );
-        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        actor.grant(Roles.RoleEnum.ADMIN);
         final MvcResult result = mvc.perform(
             MockMvcRequestBuilders.post("/users/{user}/roles", target.uid())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -645,13 +646,13 @@ final class UserControllerTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.com", UUID.randomUUID())
         );
-        actor.roles().grant(Roles.RoleEnum.ADMIN);
+        actor.grant(Roles.RoleEnum.ADMIN);
         final UrAccount target = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.com", UUID.randomUUID())
         );
         for (final Role role : target.roles().list()) {
-            target.roles().revoke(role.uid());
+            target.revoke(role.uid());
         }
         final School school = actor.schools().create(
             new SlInputName(new SlInput(), "Школа для проверки ролей")
@@ -665,7 +666,7 @@ final class UserControllerTest {
             path = String.format("/schools/%d/users/%d/roles", school.uid(), target.uid());
             name = "STUDENT";
             type = "application/vnd.surok.school-role.v1+json";
-            roles = school.users().roles(target);
+            roles = school.users().identification(target.uid()).roles();
         } else {
             path = String.format("/users/%d/roles", target.uid());
             name = "ADMIN";
@@ -751,7 +752,7 @@ final class UserControllerTest {
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
-            actor.roles().grant(Roles.RoleEnum.ADMIN);
+            actor.grant(Roles.RoleEnum.ADMIN);
             final UrAccount target = new UrsPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
@@ -760,7 +761,7 @@ final class UserControllerTest {
                 new SlInputName(new SlInput(), "Школа для проверки доступа")
             );
             school.users().add(target);
-            final long assignment = school.users().roles(target)
+            final long assignment = school.users().identification(target.uid())
                 .grant(Roles.RoleEnum.STUDENT).uid();
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
@@ -823,13 +824,13 @@ final class UserControllerTest {
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
-            actor.roles().grant(Roles.RoleEnum.ADMIN);
+            actor.grant(Roles.RoleEnum.ADMIN);
             final UrAccount target = new UrsPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
             if ("UserRoles.revoke".equals(operation)) {
-                target.roles().grant(Roles.RoleEnum.ADMIN);
+                target.grant(Roles.RoleEnum.ADMIN);
             }
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
@@ -881,27 +882,26 @@ final class UserControllerTest {
             final String path;
             final String type;
             final String name;
-            final Roles roles;
+            final UrAccount holder;
             if ("global".equals(change)) {
-                actor.roles().grant(Roles.RoleEnum.ADMIN);
+                actor.grant(Roles.RoleEnum.ADMIN);
                 path = String.format("/users/%d/roles", actor.uid());
                 type = MediaType.APPLICATION_JSON_VALUE;
                 name = "ADMIN";
-                roles = actor.roles();
+                holder = actor;
             } else {
                 path = String.format("/schools/%d/users/%d/roles", school.uid(), actor.uid());
                 type = "application/vnd.surok.school-role.v1+json";
                 name = "TEACHER";
-                school.users().add(actor);
-                roles = school.users().roles(actor);
-                roles.grant(Roles.RoleEnum.DIRECTOR);
+                holder = school.users().add(actor);
+                holder.grant(Roles.RoleEnum.DIRECTOR);
             }
             final UrAcAuth principal = new UrAcAuth(actor);
             if ("membership".equals(change)) {
                 school.users().remove(actor.uid());
             } else {
-                for (final Role role : roles.list()) {
-                    roles.revoke(role.uid());
+                for (final Role role : holder.roles().list()) {
+                    holder.revoke(role.uid());
                 }
             }
             MatcherAssert.assertThat(
@@ -913,7 +913,7 @@ final class UserControllerTest {
                             .with(SecurityMockMvcRequestPostProcessors.csrf())
                             .with(SecurityMockMvcRequestPostProcessors.user(principal))
                     ).andReturn().getResponse().getStatus(),
-                    roles.contains(Roles.RoleEnum.valueOf(name))
+                    holder.roles().contains(Roles.RoleEnum.valueOf(name))
                 ),
                 Matchers.contains(HttpStatus.FORBIDDEN.value(), false)
             );
