@@ -4114,7 +4114,7 @@ paths:
       x-resource: Schools
       summary: Open the school creation form
       operationId: Schools.form
-      x-roles: []
+      x-roles: [ADMIN]
       responses:
         "200":
           description: HTML page with the school creation form.
@@ -4217,7 +4217,7 @@ paths:
       x-resource: Schools
       summary: Create school
       operationId: Schools.create
-      x-roles: []
+      x-roles: [ADMIN]
       responses:
         "201":
           description: The resource was created.

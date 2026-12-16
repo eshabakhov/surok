@@ -103,6 +103,7 @@ final class UrAcPostgresTest {
         final School school = new SlsPostgres(ctx, actor).create(
             new SlInputName(new SlInput(), "Школа проверки доступа")
         );
+        school.users().roles(school.users().add(actor)).grant(Roles.RoleEnum.DIRECTOR);
         actor.permit("Buildings.create", school).schools().school(school.uid());
         school.users().remove(actor.uid());
         Assertions.assertThrows(

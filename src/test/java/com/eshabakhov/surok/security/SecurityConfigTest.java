@@ -169,14 +169,16 @@ final class SecurityConfigTest {
             UUID.randomUUID().toString(), "SchoolPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
+        final School school = new SlsPostgres(ctx, user).create(
+            new SlInputName(new SlInput(), "Школа текущего пользователя")
+        );
+        school.users().roles(school.users().add(user)).grant(Roles.RoleEnum.DIRECTOR);
         MatcherAssert.assertThat(
             "The authenticated user could not navigate to the school's buildings",
             new ObjectMapper().readTree(
                 mvc.perform(
                     MockMvcRequestBuilders.get(
-                        "/schools/{school}/buildings", new SlsPostgres(ctx, user).create(
-                            new SlInputName(new SlInput(), "Школа текущего пользователя")
-                        ).uid()
+                        "/schools/{school}/buildings", school.uid()
                     ).accept("application/vnd.surok.buildings.v1+json").with(
                         SecurityMockMvcRequestPostProcessors.httpBasic(
                             user.account().username(), "SchoolPassword1!"
