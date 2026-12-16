@@ -7,6 +7,7 @@ import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.jooq.DSLContext;
 import org.jooq.Record;
@@ -17,6 +18,11 @@ import org.jooq.Record;
  * @since 0.0.1
  */
 public interface Roles extends Printable {
+
+    /** Roles assignable within a school. */
+    Set<RoleEnum> SCHOOL = Set.of(
+        RoleEnum.DIRECTOR, RoleEnum.DEPUTY_DIRECTOR, RoleEnum.TEACHER, RoleEnum.STUDENT
+    );
 
     @Override
     default <T> Media<T> print(final Media<T> media) throws Exception {

@@ -32,6 +32,42 @@ import org.junit.jupiter.params.provider.ValueSource;
 final class XsClasspathTest {
 
     /**
+     * Displays a selected school account with its local position.
+     *
+     * @param section Active roster section
+     * @param title Expected section title
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "'', Состав", "TEACHER, Педагоги", "STUDENT, Ученики",
+        "DIRECTOR, Директор", "DEPUTY_DIRECTOR, Завучи"
+    })
+    void displaysTheSelectedUsers(final String section, final String title) {
+        MatcherAssert.assertThat(
+            "The roster omitted the active section or its user",
+            new XsClasspath("xslt/roster.xsl", section).transform(
+                """
+                <surok><school id="17"><name>Школа</name></school><users>
+                <user id="13"><username>Сова</username><role><name>DEPUTY_DIRECTOR</name></role>
+                </user></users></surok>
+                """
+            ),
+            Matchers.allOf(
+                Matchers.containsString(String.format("<h1>%s</h1>", title)),
+                Matchers.stringContainsInOrder(
+                    "id=\"roster-search\"", "class=\"roster-navigation\""
+                ),
+                Matchers.stringContainsInOrder(
+                    ">Все</a>", ">Директор</a>", ">Завучи</a>", ">Педагоги</a>", ">Ученики</a>"
+                ),
+                Matchers.stringContainsInOrder("card-item-icon", "card-item-name", "Завуч"),
+                Matchers.containsString("href=\"/schools/17/users/13\""),
+                Matchers.containsString("Сова")
+            )
+        );
+    }
+
+    /**
      * Reads sorting from the page independently of the resource collection.
      *
      * @param stylesheet Page stylesheet

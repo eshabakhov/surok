@@ -44,6 +44,15 @@
                 </xsl:for-each>
             </div>
         </xsl:if>
+        <a class="sidebar-link" href="{$school-path}/users" title="Состав">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor"
+                 stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2"/>
+                <circle cx="10" cy="10" r="2"/>
+                <path d="M7 16a3 3 0 0 1 6 0m2-7h2m-2 4h2"/>
+            </svg>
+            <span class="sidebar-link-label">Состав</span>
+        </a>
         <a class="sidebar-link"
                        href="{$school-path}/teachers"
                        title="Учителя">

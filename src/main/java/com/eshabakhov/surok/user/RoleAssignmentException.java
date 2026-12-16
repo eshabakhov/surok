@@ -16,6 +16,16 @@ public final class RoleAssignmentException extends Exception {
      * @param message Error message
      */
     public RoleAssignmentException(final String message) {
-        super(message);
+        this(message, null);
+    }
+
+    /**
+     * Invalid role input with its original failure.
+     *
+     * @param message Error message
+     * @param cause Parsing failure
+     */
+    public RoleAssignmentException(final String message, final Throwable cause) {
+        super(message, cause);
     }
 }

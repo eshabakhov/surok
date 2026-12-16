@@ -1,0 +1,62 @@
+.roster-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.roster-toolbar .search-wrap {
+    flex: 1 1 15rem;
+    max-width: 22.5rem;
+}
+
+.roster-navigation {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+}
+
+.roster-navigation .btn {
+    padding-inline: .65rem;
+    border: 0;
+    border-radius: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.roster-navigation .btn + .btn {
+    border-inline-start: 1px solid var(--border);
+}
+
+.roster-navigation .btn:focus-visible {
+    outline-offset: -2px;
+}
+
+.member-card {
+    color: var(--fg);
+    text-decoration: none;
+}
+
+.member-card:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.member-card .card-item-period {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.member-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}

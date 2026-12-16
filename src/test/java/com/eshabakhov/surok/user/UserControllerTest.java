@@ -5,7 +5,9 @@ package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.filter.FiltersRequest;
 import com.eshabakhov.surok.media.MdXml;
+import com.eshabakhov.surok.page.PageRequest;
 import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
@@ -17,6 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -264,6 +267,42 @@ final class UserControllerTest {
     }
 
     /**
+     * The default roster filter includes a school member without an assigned role.
+     *
+     * @param mvc HTTP client
+     * @param ctx Database context
+     * @throws Exception If storage or the request fails
+     */
+    @Test
+    void includesMembersWithoutPositionsInTheDefaultRoster(
+        @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
+    ) throws Exception {
+        final School school = new SlsPostgres(ctx).create(
+            new SlInputName(new SlInput(), "Школа состава")
+        );
+        final UrAccount actor = school.users().register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.org", UUID.randomUUID())
+        );
+        school.users().add(
+            new UrsPostgres(ctx).register(
+                UUID.randomUUID().toString(), "ValidPassword1!",
+                String.format("%s@example.org", UUID.randomUUID())
+            )
+        );
+        MatcherAssert.assertThat(
+            "The default roster omitted the member without a school role",
+            mvc.perform(
+                MockMvcRequestBuilders.get("/schools/{school}/users", school.uid())
+                    .accept(MediaType.TEXT_HTML).with(
+                        SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                    )
+            ).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8),
+            Matchers.containsString("Роли не назначены")
+        );
+    }
+
+    /**
      * Denies a profile request outside the visitor's schools.
      *
      * @param mvc HTTP client
@@ -474,7 +513,7 @@ final class UserControllerTest {
         @ValueSource(
             strings = {
                 "SchoolUsers.list", "SchoolUsers.add", "SchoolUsers.attach", "SchoolUsers.remove",
-                "SchoolRoles.list", "SchoolRoles.grant", "SchoolRoles.revoke"
+                "SchoolRoles.list", "SchoolRoles.grant", "SchoolRoles.revoke", "SchoolUsers.profile"
             }
         )
         void authorizesOnlyTheRequestedOperation(
@@ -508,7 +547,12 @@ final class UserControllerTest {
             final MockHttpServletRequest request = new MockHttpServletRequest();
             request.addHeader(HttpHeaders.ACCEPT, "application/*+json");
             switch (operation) {
-                case "SchoolUsers.list" -> controller.schoolUsers(school.uid(), request, actor);
+                case "SchoolUsers.list" -> controller.schoolUsers(
+                    school.uid(), new FiltersRequest(Set.of()), new PageRequest(15, 1),
+                    request, actor
+                );
+                case "SchoolUsers.profile" ->
+                    controller.member(school.uid(), target.uid(), request, actor);
                 case "SchoolUsers.add" ->
                     controller.addSchoolUser(school.uid(), target.uid(), request, actor);
                 case "SchoolUsers.attach" -> controller.attachSchoolUser(
