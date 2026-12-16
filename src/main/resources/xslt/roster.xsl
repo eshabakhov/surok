@@ -7,11 +7,13 @@
     <xsl:variable name="base" select="concat($school-path, '/users')"/>
     <xsl:template match="/">
         <xsl:choose>
+            <xsl:when test="$view='create' and /surok/results='true'"><xsl:call-template name="candidates"/></xsl:when>
             <xsl:when test="/surok/fragment='true'"><xsl:call-template name="results"/></xsl:when>
             <xsl:otherwise><xsl:call-template name="page"/></xsl:otherwise>
         </xsl:choose>
     </xsl:template>
     <xsl:template name="scripts">
+        <xsl:if test="$view='create'"><script type="module" src="/js/school/enrollment.js"></script></xsl:if>
         <xsl:if test="$view!='profile' and $view!='create'">
             <script type="module" src="/js/school/roster.js"></script>
         </xsl:if>
@@ -19,6 +21,7 @@
     <xsl:variable name="heading">
         <xsl:choose>
             <xsl:when test="$view='profile'"><xsl:value-of select="/surok/member/username"/></xsl:when>
+            <xsl:when test="$view='create'">Добавить в состав</xsl:when>
             <xsl:when test="$view='TEACHER'">Педагоги</xsl:when>
             <xsl:when test="$view='STUDENT'">Ученики</xsl:when>
             <xsl:when test="$view='DIRECTOR'">Директор</xsl:when>
@@ -36,12 +39,72 @@
             <xsl:when test="$view='profile'">
                 <xsl:apply-templates select="/surok/member" mode="profile"/>
             </xsl:when>
+            <xsl:when test="$view='create'"><xsl:call-template name="enrollment"/></xsl:when>
             <xsl:otherwise><xsl:call-template name="roster"/></xsl:otherwise>
         </xsl:choose>
+    </xsl:template>
+    <xsl:template name="enrollment">
+        <div class="page-title-row school-form-heading"><h1><xsl:value-of select="$heading"/></h1></div>
+        <div class="school-form-wrap">
+            <form id="enrollment-search" method="get" action="{$base}/create" class="school-form">
+                <label class="school-form-field" for="roster-search-login">Логин или полный адрес электронной почты
+                    <input id="roster-search-login" name="q" type="search" required="required"
+                           autofocus="autofocus" value="{/surok/search}"/>
+                </label>
+                <div class="school-form-actions">
+                    <a href="{$base}" class="btn-outline-action">К составу</a>
+                    <noscript><button class="btn-primary" type="submit">Найти</button></noscript>
+                </div>
+            </form>
+            <p id="enrollment-error" class="error-message" role="alert" hidden="hidden"></p>
+            <xsl:call-template name="candidates"/>
+        </div>
+    </xsl:template>
+    <xsl:template name="candidates">
+        <div id="enrollment-results" aria-live="polite">
+            <xsl:for-each select="/surok/candidate">
+                <div class="enrollment-row">
+                    <span><xsl:value-of select="username"/></span>
+                    <xsl:choose>
+                        <xsl:when test="@enrolled='true'">
+                            <button type="button" class="btn btn-outline-custom" data-remove="{$base}/{@id}"
+                                    aria-label="Исключить {username} из состава" title="Исключить из состава">−</button>
+                        </xsl:when>
+                        <xsl:otherwise>
+                            <form method="post" action="{$base}" data-member="{$base}/{@id}">
+                                <xsl:call-template name="csrf-input"/>
+                                <input type="hidden" name="login" value="{username}"/>
+                                <select name="role" required="required" aria-label="Роль в школе для {username}">
+                                    <option value="">Выберите роль</option>
+                                    <option value="DIRECTOR">Директор</option>
+                                    <option value="DEPUTY_DIRECTOR">Завуч</option>
+                                    <option value="TEACHER">Педагог</option>
+                                    <option value="STUDENT">Ученик</option>
+                                </select>
+                                <button type="submit" class="btn btn-primary" aria-label="Добавить {username} в состав"
+                                        title="Добавить в состав">+</button>
+                            </form>
+                        </xsl:otherwise>
+                    </xsl:choose>
+                </div>
+            </xsl:for-each>
+            <xsl:if test="not(/surok/candidate) and (/surok/search != '' or /surok/unknown = 'true')">
+                <p class="empty-state" role="status">Учётная запись не найдена. Проверьте логин или электронную почту.</p>
+            </xsl:if>
+        </div>
     </xsl:template>
     <xsl:template name="roster">
         <div class="page-title-row">
             <h1><xsl:value-of select="$heading"/></h1>
+            <xsl:if test="/surok/enroll = 'true'">
+                <a class="btn btn-primary" href="{$base}/create">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none"
+                         stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    <xsl:text>Добавить в состав</xsl:text>
+                </a>
+            </xsl:if>
         </div>
         <div class="roster-toolbar">
             <div class="search-wrap">

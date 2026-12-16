@@ -407,14 +407,54 @@ public final class UrsHttp {
                                 new XsClasspath("xslt/roster.xsl", Objects.toString(name, ""))
                             )
                         ).with("school", selected).with("navigation", selected.schedules())
-                            .with("fragment", UrsHttp.FRAGMENT.equals(type.toString()))
-                            .with("search", search).with("users", members).print();
+                            .with("fragment", UrsHttp.FRAGMENT.equals(type.toString())).with(
+                                "enroll", type.equals(MediaType.TEXT_HTML)
+                                && this.operations.operation("SchoolUsers.form")
+                                    .permission(actor, selected).allows()
+                            ).with("search", search).with("users", members).print();
                     }
                     case null, default -> throw new ResponseStatusException(
                         HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
                     );
                 }
             );
+    }
+
+    /**
+     * Find registered accounts for the school enrollment form.
+     *
+     * @param school School identifier
+     * @param query Login fragment or email address
+     * @param request HTTP request
+     * @param actor Acting account
+     * @return School enrollment page
+     * @throws Exception If the form cannot be rendered
+     */
+    @GetMapping(value = "/schools/{school}/users/create", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> form(
+        @PathVariable final long school,
+        @RequestParam(name = "q", defaultValue = "") final String query,
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+    ) throws Exception {
+        final School selected = this.operations.operation("SchoolUsers.form")
+            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .schools().school(school);
+        final String search = query.strip();
+        return ResponseEntity.ok().contentType(
+            new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
+        ).body(
+            new SrWeb(
+                actor, new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+            ).print(
+                new MdXslt(
+                    new MdXml("surok").attribute("path", request.getRequestURI()),
+                    new XsClasspath("xslt/roster.xsl", "create")
+                )
+            ).with("school", selected).with("navigation", selected.schedules())
+                .with("search", search).with("unknown", request.getParameter("unknown") != null)
+                .with("results", request.getParameter("results") != null)
+                .items("candidate", selected.users().search(search)).print()
+        );
     }
 
     /**
@@ -516,6 +556,41 @@ public final class UrsHttp {
                 .schools().school(school).users(),
             new UrsPostgres(this.ctx).identification(user), school
         );
+    }
+
+    /**
+     * Adds an existing account with a position through the school roster form.
+     *
+     * @param school School identifier
+     * @param login Username or email
+     * @param role Requested school position
+     * @param actor Acting account
+     * @return School profile or roster with a lookup error
+     * @throws Exception If assignment fails
+     */
+    @PostMapping(
+        value = "/schools/{school}/users", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+        produces = MediaType.TEXT_HTML_VALUE
+    )
+    public ResponseEntity<Void> enroll(
+        @PathVariable final long school, @RequestParam final String login,
+        @RequestParam final String role, @AuthenticationPrincipal final UrAccount actor
+    ) throws Exception {
+        final School selected = this.operations.operation("SchoolUsers.attach")
+            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .schools().school(school);
+        final Users members = this.operations.operation("SchoolRoles.grant")
+            .permission(actor, selected).permit(selected).users();
+        final String path = String.format("/schools/%d/users", school);
+        String location;
+        try {
+            final UrAccount account = new UrsPostgres(this.ctx).identification(login.strip());
+            members.add(account, UrsHttp.role(role));
+            location = String.format("%s/%d", path, account.uid());
+        } catch (final UserNotFoundException missing) {
+            location = String.format("%s/create?unknown", path);
+        }
+        return ResponseEntity.status(HttpStatus.SEE_OTHER).location(URI.create(location)).build();
     }
 
     /**
