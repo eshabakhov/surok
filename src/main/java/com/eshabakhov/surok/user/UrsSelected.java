@@ -68,6 +68,16 @@ final class UrsSelected implements Users {
     }
 
     @Override
+    public void add(final UrAccount account, final Roles.RoleEnum position) throws Exception {
+        this.origin.add(account, position);
+    }
+
+    @Override
+    public Iterable<UrCandidate> search(final String query) {
+        return this.origin.search(query);
+    }
+
+    @Override
     public Roles roles(final UrAccount user) {
         return this.origin.roles(user);
     }
