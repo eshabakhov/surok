@@ -38,8 +38,7 @@ final class OpYamlTest {
     @CsvSource({
         "/users, POST, true", "/users/login, GET, true",
         "/users/register, GET, true", "/users/profile, GET, false",
-        "/schools, GET, false",
-        "/schools, POST, false", "/federal/subjects, GET, false"
+        "/schools, GET, false", "/federal/subjects, GET, false"
     })
     void separatesAuthenticationFromRoleRequirements(
         final String path, final RequestMethod method, final boolean anonymous
@@ -54,6 +53,25 @@ final class OpYamlTest {
                     new UrAcRole(91L, Roles.RoleEnum.DIRECTOR), new SlsFake(List.of())
                 ).allows()
             ), Matchers.contains(anonymous, true)
+        );
+    }
+
+    /**
+     * School creation is restricted to the global administrator.
+     *
+     * @throws Exception If the document cannot be read
+     */
+    @Test
+    void restrictsSchoolCreationToAdministrators() throws Exception {
+        final Operation operation = new OaYaml().operations().operation("Schools.create");
+        MatcherAssert.assertThat(
+            "School creation did not respect the global administrator role",
+            List.of(
+                operation.permission(new UrAnonymous()).allows(),
+                operation.permission(new UrAcRole(Roles.RoleEnum.DIRECTOR)).allows(),
+                operation.permission(new UrAcRole(Roles.RoleEnum.ADMIN)).allows()
+            ),
+            Matchers.contains(false, false, true)
         );
     }
 

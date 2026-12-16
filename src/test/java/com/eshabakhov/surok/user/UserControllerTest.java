@@ -555,7 +555,9 @@ final class UserControllerTest {
                 path = String.format("/schools/%d/users/%d/roles", school.uid(), actor.uid());
                 type = "application/vnd.surok.school-role.v1+json";
                 name = "TEACHER";
+                school.users().add(actor);
                 roles = school.users().roles(actor);
+                roles.grant(Roles.RoleEnum.DIRECTOR);
             }
             final UrAcAuth principal = new UrAcAuth(actor);
             if ("membership".equals(change)) {

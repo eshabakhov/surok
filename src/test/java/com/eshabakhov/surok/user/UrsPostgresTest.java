@@ -189,24 +189,24 @@ final class UrsPostgresTest {
     }
 
     /**
-     * Creating a school through a user makes that user its director.
+     * Creating a school as administrator leaves its roster empty.
      *
      * @param ctx Database context
      * @throws Exception If creation fails
      */
     @Test
-    void appointsSchoolCreatorAsDirector(@Autowired final DSLContext ctx) throws Exception {
+    void createsAnEmptyRosterForTheAdministrator(@Autowired final DSLContext ctx) throws Exception {
         final UrAccount creator = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.com", UUID.randomUUID())
         );
-        Assertions.assertTrue(
-            new UrsPostgres(
-                ctx, creator.schools().create(
-                    new SlInputName(new SlInput(), "Школа создателя")
-                ).uid()
-            ).roles(creator).contains(Roles.RoleEnum.DIRECTOR),
-            "Creator was not assigned director in the new school"
+        creator.roles().grant(Roles.RoleEnum.ADMIN);
+        MatcherAssert.assertThat(
+            "Creating the school added an unsolicited member",
+            creator.schools().create(
+                new SlInputName(new SlInput(), "Школа создателя")
+            ).users().iterate(),
+            Matchers.emptyIterable()
         );
     }
 

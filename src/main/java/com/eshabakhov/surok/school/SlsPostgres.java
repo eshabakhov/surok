@@ -10,14 +10,12 @@ import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.Schools;
 import com.eshabakhov.surok.Sorts;
 import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.Users;
 import com.eshabakhov.surok.page.ResponsePage;
 import com.eshabakhov.surok.school.filter.FlsCdSchool;
 import com.eshabakhov.surok.school.input.MdSlInput;
 import com.eshabakhov.surok.school.sort.StsJqSchool;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrsPostgres;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Record;
@@ -74,26 +72,14 @@ public final class SlsPostgres implements Schools {
 
     @Override
     public School create(final SchoolInput input) throws Exception {
-        final String name = input.print(new MdSlInput()).print().get("name");
-        return this.ctx.transactionResult(
-            config -> {
-                final Record created = DSL.using(config).resultQuery(
-                    new ClasspathSql("school/create.sql").text(),
-                    name,
-                    false
-                ).fetchOne();
-                if (created == null) {
-                    throw new SchoolFailedCreateException();
-                }
-                final School school = new SlPostgres(this.ctx, created.get("id", Long.class));
-                if (this.actor != null) {
-                    final Users members = new UrsPostgres(DSL.using(config), school.uid());
-                    members.add(this.actor);
-                    members.roles(this.actor).grant(Roles.RoleEnum.DIRECTOR);
-                }
-                return school;
-            }
-        );
+        final Record created = this.ctx.resultQuery(
+            new ClasspathSql("school/create.sql").text(),
+            input.print(new MdSlInput()).print().get("name"), false
+        ).fetchOne();
+        if (created == null) {
+            throw new SchoolFailedCreateException();
+        }
+        return new SlPostgres(this.ctx, created.get("id", Long.class));
     }
 
     @Override

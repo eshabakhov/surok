@@ -203,9 +203,10 @@ final class SlsPostgresTest {
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        final School school = actor.schools().create(
+        final School school = this.collection().create(
             new SlInputName(new SlInput(), "Школа в коллекции")
         );
+        school.users().add(actor);
         actor.schools().remove(school.uid());
         MatcherAssert.assertThat(
             "The scoped repository did not remove its school",

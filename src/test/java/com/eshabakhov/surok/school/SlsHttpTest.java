@@ -4,8 +4,6 @@
 package com.eshabakhov.surok.school;
 
 import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.school.input.SlInput;
-import com.eshabakhov.surok.school.input.SlInputName;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
@@ -31,7 +29,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -40,6 +37,7 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -444,12 +442,17 @@ final class SlsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().is(status.value()));
     }
 
-    /** Verifies staff cannot access another school. */
-    @Test
-    void deniesReadingAnotherSchool() throws Exception {
+    /**
+     * Verifies access restrictions for a director.
+     *
+     * @param path Restricted school page
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"/schools/4", "/schools/create"})
+    void deniesRestrictedSchoolPagesToDirector(final String path) throws Exception {
         this.prepare();
         this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/4").with(
+            MockMvcRequestBuilders.get(path).with(
                 SecurityMockMvcRequestPostProcessors.user(this.principal(Roles.RoleEnum.DIRECTOR))
             )
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
@@ -710,29 +713,29 @@ final class SlsHttpTest {
     @Test
     void recognizesNewDirectorWithinAnExistingSession() throws Exception {
         this.prepare();
-        final UrAccount creator = new UrsPostgres(this.ctx).register(
+        final UrAccount director = new UrsPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        final UrAcAuth principal = new UrAcAuth(creator);
-        final UsernamePasswordAuthenticationToken session =
-            new UsernamePasswordAuthenticationToken(
-                principal, null, principal.getAuthorities()
-            );
-        final long school = creator.schools().create(
-            new SlInputName(new SlInput(), "Новая школа")
-        ).uid();
-        MatcherAssert.assertThat(creator.schools().contains(school), Matchers.is(true));
+        final RequestPostProcessor session = SecurityMockMvcRequestPostProcessors.user(
+            new UrAcAuth(director)
+        );
+        new UrsPostgres(this.ctx, 3L).add(director);
+        this.mvc.perform(
+            MockMvcRequestBuilders.post("/schools/3/users/{user}/roles", director.uid())
+                .contentType("application/vnd.surok.school-role.v1+json")
+                .content("{\"role\":\"DIRECTOR\"}")
+                .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
+                    SecurityMockMvcRequestPostProcessors.user(this.principal(Roles.RoleEnum.ADMIN))
+                )
+        ).andExpect(MockMvcResultMatchers.status().isCreated());
         this.mvc.perform(
             MockMvcRequestBuilders.put(
-                String.format(
-                    "/schools/%d/users/%d", school,
-                    new UrsPostgres(this.ctx).register(
-                        UUID.randomUUID().toString(), "ValidPassword1!",
-                        String.format("%s@example.org", UUID.randomUUID())
-                    ).uid()
-                )
-            ).with(SecurityMockMvcRequestPostProcessors.authentication(session))
+                "/schools/3/users/{user}", new UrsPostgres(this.ctx).register(
+                    UUID.randomUUID().toString(), "ValidPassword1!",
+                    String.format("%s@example.org", UUID.randomUUID())
+                ).uid()
+            ).with(session)
                 .with(SecurityMockMvcRequestPostProcessors.csrf())
                 .accept("application/vnd.surok.school-user.v1+json")
         ).andExpect(MockMvcResultMatchers.status().isCreated());
