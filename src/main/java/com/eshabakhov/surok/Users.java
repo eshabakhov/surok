@@ -4,6 +4,7 @@
 package com.eshabakhov.surok;
 
 import com.eshabakhov.surok.user.Roles;
+import java.util.Set;
 
 /**
  * Users collection abstraction.
@@ -41,6 +42,16 @@ public interface Users extends Printable {
      * @return Scoped roles
      */
     Roles roles(UrAccount user);
+
+    /**
+     * Select a page of school accounts by local role and case-insensitive login substring.
+     *
+     * @param roles School roles (empty includes all)
+     * @param login Login substring
+     * @param page Requested page
+     * @return Selected accounts and pagination metadata
+     */
+    Users selection(Set<Roles.RoleEnum> roles, String login, Page page);
 
     /**
      * Users in this collection.
