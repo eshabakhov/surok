@@ -12,13 +12,13 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * One page of school accounts. Membership operations use the complete collection.
+ * One page of accounts from a global or school collection.
  *
  * @since 0.0.1
  */
 final class UrsSelected implements Users {
 
-    /** Complete school membership. */
+    /** Complete account collection. */
     private final Users origin;
 
     /** Selected accounts. */
@@ -73,7 +73,7 @@ final class UrsSelected implements Users {
     }
 
     @Override
-    public Iterable<UrCandidate> search(final String query) {
+    public Iterable<UrAccount> search(final String query) {
         return this.origin.search(query);
     }
 

@@ -34,11 +34,6 @@ public final class RlsMatrix implements Roles {
     }
 
     @Override
-    public boolean contains(final RoleEnum role) {
-        return this.list().stream().anyMatch(assigned -> role.name().equals(assigned.name()));
-    }
-
-    @Override
     public List<Role> list() {
         return List.of(RoleEnum.values()).stream().<Role>map(
             role -> new RlMatrix(new RlNamed(role), this.operation, this.locale)

@@ -75,30 +75,11 @@ final class XsTeachersTest {
             Matchers.allOf(
                 Matchers.containsString("href=\"/schools/3/schedules/9\""),
                 Matchers.containsString("Учебный год"),
-                Matchers.containsString("href=\"/schools/3/teachers\""),
+                Matchers.containsString("href=\"/schools/3/users\""),
+                Matchers.not(Matchers.containsString("/schools/3/teachers")),
                 Matchers.containsString("href=\"/schools/3/buildings\""),
                 Matchers.not(Matchers.containsString("/buildings/7"))
             )
-        );
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"list", "create"})
-    void leavesCollectionRowsOutOfSelectedNavigation(final String view) {
-        final String page = XsTeachersTest.page(view);
-        MatcherAssert.assertThat(
-            page.substring(page.indexOf("<aside"), page.indexOf("</aside>")),
-            Matchers.not(Matchers.containsString("/teachers/7"))
-        );
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"details", "edit"})
-    void selectsTeacherInNavigation(final String view) {
-        final String page = XsTeachersTest.page(view);
-        MatcherAssert.assertThat(
-            page.substring(page.indexOf("<aside"), page.indexOf("</aside>")),
-            Matchers.containsString("href=\"/schools/3/teachers/7\"")
         );
     }
 

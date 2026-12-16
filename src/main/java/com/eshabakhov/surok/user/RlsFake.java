@@ -37,11 +37,6 @@ public final class RlsFake implements Roles {
     }
 
     @Override
-    public boolean contains(final RoleEnum role) {
-        return this.items.stream().anyMatch(assigned -> role.name().equals(assigned.name()));
-    }
-
-    @Override
     public List<Role> list() {
         return this.items;
     }

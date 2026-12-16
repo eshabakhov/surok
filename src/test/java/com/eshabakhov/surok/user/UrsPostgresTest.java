@@ -4,10 +4,13 @@
 package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.Users;
+import com.eshabakhov.surok.page.PageRequest;
 import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -54,6 +57,54 @@ final class UrsPostgresTest {
                 String.format("%s@example.org", UUID.randomUUID())
             ).roles().list(),
             Matchers.empty()
+        );
+    }
+
+    /**
+     * Enrollment search returns the registered account even for an existing school member.
+     *
+     * @param ctx Database context
+     * @throws Exception If the account cannot be enrolled or found
+     */
+    @Test
+    void searchesGlobalAccountsFromSchoolMembership(@Autowired final DSLContext ctx)
+        throws Exception {
+        final String login = UUID.randomUUID().toString();
+        final UrAccount admin = new UrsPostgres(ctx).register(
+            login, "ValidPassword1!", String.format("%s@example.org", login)
+        );
+        admin.grant(Roles.RoleEnum.ADMIN);
+        final Users members = new SlsPostgres(ctx).create(
+            new SlInputName(new SlInput(), "Школа")
+        ).users();
+        members.add(admin, Roles.RoleEnum.TEACHER);
+        MatcherAssert.assertThat(
+            "The enrollment search returned school positions instead of global roles",
+            members.search(login).iterator().next().roles().list().stream().map(Role::name)
+                .toList(),
+            Matchers.contains(Roles.RoleEnum.ADMIN.name())
+        );
+    }
+
+    /**
+     * Pages global accounts matching the supplied login fragment.
+     *
+     * @param ctx Database
+     * @throws Exception If the accounts cannot be registered
+     */
+    @Test
+    void pagesGlobalAccountsByLogin(@Autowired final DSLContext ctx) throws Exception {
+        final Users accounts = new UrsPostgres(ctx);
+        final String prefix = UUID.randomUUID().toString();
+        for (final String suffix : List.of("b", "a")) {
+            final String login = String.format("%s-%s", prefix, suffix);
+            accounts.register(login, "ValidPassword1!", String.format("%s@example.org", login));
+        }
+        MatcherAssert.assertThat(
+            "The global search returned the wrong account on its second page",
+            accounts.selection(Set.of(), prefix, new PageRequest(1, 2))
+                .iterate().iterator().next().account().username(),
+            Matchers.is(String.format("%s-b", prefix))
         );
     }
 

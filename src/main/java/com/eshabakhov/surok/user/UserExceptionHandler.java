@@ -47,12 +47,7 @@ public final class UserExceptionHandler {
      * @return Error response
      * @checkstyle NonStaticMethodCheck (2 lines)
      */
-    @ExceptionHandler(
-        {
-            RegistrationException.class,
-            UserCreationException.class
-        }
-    )
+    @ExceptionHandler(UserCreationException.class)
     public ResponseEntity<Object> badRequest(final Exception exception) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .contentType(MediaType.APPLICATION_JSON).body(

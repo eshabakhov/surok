@@ -4,6 +4,7 @@
 package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.Media;
+import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.UrAccount;
 import java.util.stream.StreamSupport;
 
@@ -14,7 +15,7 @@ import java.util.stream.StreamSupport;
  *
  * @since 0.0.1
  */
-public final class MbsUser implements Memberships {
+public final class MbsUser implements Printable {
 
     /** Account whose memberships are represented. */
     private final UrAccount user;

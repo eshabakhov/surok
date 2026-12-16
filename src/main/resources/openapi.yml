@@ -2430,6 +2430,125 @@ paths:
           description: The resource was removed. This response has no body.
         "404":
           $ref: "#/components/responses/NotFound"
+  /admin/users/{user}:
+    get:
+      tags: [Users]
+      x-resource: Users
+      operationId: Users.profile
+      summary: View a registered user's profile as administrator
+      x-roles: [ADMIN]
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: Selected account identifier.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Selected account with its school memberships.
+          content:
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              example: '<h1>ivan</h1>'
+        "403":
+          description: Administrator access required.
+        "404":
+          description: The account was not found.
+  /admin/users/create:
+    get:
+      tags: [Users]
+      x-resource: Users
+      operationId: Users.form
+      summary: Open the administrator account creation form
+      x-roles: [ADMIN]
+      responses:
+        "200":
+          description: Administrator account creation form.
+          content:
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              example: '<form method="post" action="/admin/users"></form>'
+        "403":
+          description: Administrator access required.
+  /admin/users:
+    get:
+      tags: [Users]
+      x-resource: Users
+      operationId: Users.selection
+      summary: List registered users as administrator
+      x-roles: [ADMIN]
+      parameters:
+        - name: filter
+          in: query
+          description: Case-insensitive login substring for the account list and its fragment.
+          schema:
+            type: string
+          example: 'name:ivan'
+        - name: limit
+          in: query
+          description: Accounts per page of the account list.
+          schema:
+            type: integer
+            default: 15
+            minimum: 1
+        - name: offset
+          in: query
+          description: One-based page number of the account list.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+      responses:
+        "200":
+          description: Administrator account list or its paginated search results.
+          content:
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              example: '<h1>Пользователи</h1>'
+            text/vnd.surok.users-fragment+html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              example: '<div id="users-results"></div>'
+        "403":
+          description: Administrator access required.
+    post:
+      tags: [Users]
+      x-resource: Users
+      operationId: Users.create
+      summary: Create a user account as administrator
+      description: Creates an account without school membership or assigned roles.
+      x-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/RegistrationForm"
+            examples:
+              example:
+                $ref: "#/components/examples/RegistrationForm"
+      responses:
+        "303":
+          description: Account created. Redirects to the administrator account list.
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /admin/users?created
+        "400":
+          description: The submitted form with a validation error.
+          content:
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              example: '<p role="alert">Пароли не совпадают</p>'
+        "403":
+          description: Administrator access required.
   /users/register:
     get:
       tags:

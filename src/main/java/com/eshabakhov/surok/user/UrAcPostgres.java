@@ -58,7 +58,7 @@ public final class UrAcPostgres implements UrAccount {
             role.name()
         ).fetchOne();
         if (selected == null) {
-            throw new RoleNotFoundException(
+            throw new RoleGrantException(
                 String.format("Role %s not found", role.name())
             );
         }
@@ -70,7 +70,7 @@ public final class UrAcPostgres implements UrAccount {
         if (created == null) {
             throw new RoleGrantException("Failed to grant role");
         }
-        return new Role.RlPostgres(this.ctx, created.get("id", Long.class));
+        return new RlAssigned(created.get("id", Long.class), role.name());
     }
 
     @Override

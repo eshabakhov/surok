@@ -62,6 +62,9 @@ public final class UrsHttp {
     /** HTML fragment used by roster search and pagination. */
     private static final String FRAGMENT = "text/vnd.surok.school-users-fragment+html";
 
+    /** HTML fragment for the administrator account list. */
+    private static final String ADMIN_FRAGMENT = "text/vnd.surok.users-fragment+html";
+
     /** Shared operation declarations. */
     private final Operations operations;
 
@@ -102,6 +105,7 @@ public final class UrsHttp {
     public ResponseEntity<String> authenticationPage(
         final HttpServletRequest request, @AuthenticationPrincipal final User actor
     ) throws Exception {
+        new AcHttp(request).type();
         final String view;
         final String operation;
         if (request.getRequestURI().endsWith("/register")) {
@@ -114,9 +118,10 @@ public final class UrsHttp {
         return ResponseEntity.ok().contentType(
             new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
         ).body(
-            this.operations.operation(operation)
-                .permission(actor).permit(UrsHttp.authentication(request, view))
-                .with("registration", new UrDraft("", "")).print()
+            UrsHttp.authentication(
+                request, view, this.operations.operation(operation).permission(actor)
+                    .permit(new UrSignup()), ""
+            )
         );
     }
 
@@ -138,24 +143,156 @@ public final class UrsHttp {
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request, @AuthenticationPrincipal final User actor
     ) throws Exception {
-        final MdXslt page = UrsHttp.authentication(request, "register");
+        final UrSignup form = new UrSignup(parameters);
+        new AcHttp(request).type();
         ResponseEntity<String> response;
         try {
             this.operations.operation("Registration.create").permission(actor)
-                .permit(new UrSignup(this.ctx, parameters)).register();
+                .permit(form).register(new UrsPostgres(this.ctx));
             response = ResponseEntity.status(HttpStatus.FOUND)
                 .location(URI.create("/users/login?registered")).build();
-        } catch (final RegistrationException | UserCreationException exception) {
+        } catch (final UserCreationException exception) {
             response = ResponseEntity.badRequest().contentType(
                 new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
             ).body(
-                page.with("message", exception.getMessage()).with(
-                    "registration", new UrDraft(
-                        Objects.toString(parameters.getFirst("username"), ""),
-                        Objects.toString(parameters.getFirst("email"), "")
-                    )
-                ).print()
+                UrsHttp.authentication(request, "register", form, exception.getMessage())
             );
+        }
+        return response;
+    }
+
+    /**
+     * List registered users for the administrator.
+     *
+     * @param filters Login search
+     * @param page Requested page
+     * @param request HTTP request
+     * @param actor Acting administrator
+     * @return Account list or its search results
+     * @throws Exception If access or rendering fails
+     */
+    @GetMapping(
+        value = "/admin/users", produces = {MediaType.TEXT_HTML_VALUE, UrsHttp.ADMIN_FRAGMENT}
+    )
+    public ResponseEntity<String> adminUsers(
+        final Filters filters, final Page page, final HttpServletRequest request,
+        @AuthenticationPrincipal final UrAccount actor
+    ) throws Exception {
+        final MediaType type = new AcHttp(
+            request, List.of(MediaType.TEXT_HTML, MediaType.valueOf(UrsHttp.ADMIN_FRAGMENT))
+        ).type();
+        final Users users = this.operations.operation("Users.selection").permission(actor)
+            .permit(new UrsPostgres(this.ctx));
+        if (page.limit() < 1 || page.offset() < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page");
+        }
+        final String search = filters.filters().stream()
+            .filter(filter -> "name".equals(filter.name()))
+            .map(Filter::value).findFirst().orElse("");
+        return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8))
+            .varyBy(HttpHeaders.ACCEPT).body(
+                new SrWeb(
+                    actor, new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                ).print(
+                    new MdXslt(
+                        new MdXml("surok").attribute("path", request.getRequestURI()),
+                        new XsClasspath("xslt/admin-users.xsl", "list")
+                    )
+                ).with("users", users.selection(Set.of(), search, page)).with("search", search)
+                    .with("fragment", type.equals(MediaType.valueOf(UrsHttp.ADMIN_FRAGMENT)))
+                    .with("created", request.getParameter("created") != null).print()
+            );
+    }
+
+    /**
+     * Show the selected account and its school memberships to an administrator.
+     *
+     * @param user Selected account identifier
+     * @param request HTTP request
+     * @param actor Acting administrator
+     * @return Account profile
+     * @throws Exception If access or rendering fails
+     */
+    @GetMapping(value = "/admin/users/{user}", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> adminProfile(
+        @PathVariable final long user, final HttpServletRequest request,
+        @AuthenticationPrincipal final UrAccount actor
+    ) throws Exception {
+        new AcHttp(request).type();
+        final Users users = this.operations.operation("Users.profile").permission(actor)
+            .permit(new UrsPostgres(this.ctx));
+        final UrAccount account;
+        try {
+            account = users.identification(user);
+        } catch (final UserNotFoundException missing) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found", missing);
+        }
+        return ResponseEntity.ok().contentType(
+            new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
+        ).body(
+            new SrWeb(
+                actor, new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+            ).print(
+                new MdXslt(
+                    new MdXml("surok").attribute("path", request.getRequestURI()),
+                    new XsClasspath("xslt/admin-users.xsl", "profile")
+                )
+            ).with("member", account).with("memberships", new MbsUser(account)).print()
+        );
+    }
+
+    /**
+     * Open the administrator's account creation form.
+     *
+     * @param request HTTP request
+     * @param actor Acting administrator
+     * @return Account form
+     * @throws Exception If access or rendering fails
+     */
+    @GetMapping(value = "/admin/users/create", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<String> adminForm(
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+    ) throws Exception {
+        new AcHttp(request).type();
+        return ResponseEntity.ok().contentType(
+            new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
+        ).body(
+            UrsHttp.adminPage(
+                request, this.operations.operation("Users.form").permission(actor).permit(actor),
+                new UrSignup(), ""
+            )
+        );
+    }
+
+    /**
+     * Create an independent account from the administrator's form.
+     *
+     * @param parameters Submitted account fields
+     * @param request HTTP request
+     * @param actor Acting administrator
+     * @return Redirect after creation or the submitted form with a validation error
+     * @throws Exception If access or storage fails
+     */
+    @PostMapping(
+        value = "/admin/users", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+        produces = MediaType.TEXT_HTML_VALUE
+    )
+    public ResponseEntity<String> adminCreate(
+        @RequestParam final MultiValueMap<String, String> parameters,
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+    ) throws Exception {
+        new AcHttp(request).type();
+        final UrSignup form = new UrSignup(parameters);
+        ResponseEntity<String> response;
+        try {
+            this.operations.operation("Users.create").permission(actor)
+                .permit(form).register(new UrsPostgres(this.ctx));
+            response = ResponseEntity.status(HttpStatus.SEE_OTHER)
+                .location(URI.create("/admin/users?created")).build();
+        } catch (final UserCreationException exception) {
+            response = ResponseEntity.badRequest().contentType(
+                new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
+            ).body(UrsHttp.adminPage(request, actor, form, exception.getMessage()));
         }
         return response;
     }
@@ -178,18 +315,18 @@ public final class UrsHttp {
     ) throws Exception {
         final JsonNode username = request.get("username");
         if (username == null || username.asText().isBlank()) {
-            throw new RegistrationException("Username is required");
+            throw new UserCreationException("Username is required");
         }
         final JsonNode password = request.get("password");
         if (password == null || password.asText().isBlank()) {
-            throw new RegistrationException("Password is required");
+            throw new UserCreationException("Password is required");
         }
         final JsonNode email = request.get("email");
         if (email == null || email.asText().isBlank()) {
-            throw new RegistrationException("Email is required");
+            throw new UserCreationException("Email is required");
         }
         if (request.has("school")) {
-            throw new RegistrationException("School membership is managed separately");
+            throw new UserCreationException("School membership is managed separately");
         }
         final UrAccount created = this.operations.operation("Registration.create").permission(actor)
             .permit(new UrsPostgres(this.ctx)).register(
@@ -740,9 +877,23 @@ public final class UrsHttp {
         }
     }
 
-    private static MdXslt authentication(final HttpServletRequest request, final String view)
-        throws Exception {
-        new AcHttp(request).type();
+    private static String adminPage(
+        final HttpServletRequest request, final UrAccount actor,
+        final UrSignup form, final String message
+    ) throws Exception {
+        return new SrWeb(
+            actor, new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+        ).print(
+            new MdXslt(
+                new MdXml("surok").attribute("path", request.getRequestURI()),
+                new XsClasspath("xslt/admin-users.xsl", "create")
+            )
+        ).with("registration", form).with("message", message).print();
+    }
+
+    private static String authentication(
+        final HttpServletRequest request, final String view, final UrSignup form, final String error
+    ) throws Exception {
         return new MdXslt(
             new MdXml("surok").attribute("path", request.getRequestURI()),
             new XsClasspath("xslt/authentication.xsl", view)
@@ -750,7 +901,8 @@ public final class UrsHttp {
             "csrf", new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
         ).with("error", request.getParameter("error"))
             .with("logout", request.getParameterMap().containsKey("logout"))
-            .with("registered", request.getParameterMap().containsKey("registered"));
+            .with("registered", request.getParameterMap().containsKey("registered"))
+            .with("registration", form).with("message", error).print();
     }
 
     private static ResponseEntity<?> add(

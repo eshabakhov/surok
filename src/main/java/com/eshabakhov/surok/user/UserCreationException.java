@@ -16,6 +16,16 @@ public final class UserCreationException extends Exception {
      * @param message Error message
      */
     public UserCreationException(final String message) {
-        super(message);
+        this(message, null);
+    }
+
+    /**
+     * New exception retaining the original failure.
+     *
+     * @param message Error message
+     * @param cause Original failure
+     */
+    public UserCreationException(final String message, final Throwable cause) {
+        super(message, cause);
     }
 }

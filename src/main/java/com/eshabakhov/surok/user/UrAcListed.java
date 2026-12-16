@@ -10,8 +10,8 @@ import com.eshabakhov.surok.UrAccount;
 import java.util.List;
 
 /**
- * An account as listed in a school's role selection.
- * Its printed positions belong to that school and its authorization belongs to the account.
+ * An account in a global or school listing.
+ * The listing supplies role names in the same scope as the account.
  *
  * @since 0.0.1
  */
@@ -23,15 +23,15 @@ final class UrAcListed implements UrAccount {
     /** Login in the selection. */
     private final String username;
 
-    /** Positions in the selected school. */
+    /** Roles in the selected collection. */
     private final List<? extends Role> positions;
 
     /**
-     * New account from a school listing.
+     * New account from a listing.
      *
      * @param origin Registered account
      * @param username Login
-     * @param positions School roles in the listing
+     * @param positions Roles in the listing
      */
     UrAcListed(
         final UrAccount origin, final String username, final List<? extends Role> positions
