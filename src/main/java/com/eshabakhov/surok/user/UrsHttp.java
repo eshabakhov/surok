@@ -3,6 +3,9 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Filter;
+import com.eshabakhov.surok.Filters;
+import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.User;
@@ -25,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -54,6 +58,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @SuppressWarnings("PMD.TooManyMethods")
 public final class UrsHttp {
+
+    /** HTML fragment used by roster search and pagination. */
+    private static final String FRAGMENT = "text/vnd.surok.school-users-fragment+html";
 
     /** Shared operation declarations. */
     private final Operations operations;
@@ -300,7 +307,7 @@ public final class UrsHttp {
      */
     @GetMapping(value = "/users/profile", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> profile(
-        @AuthenticationPrincipal final UrAcAuth user,
+        @AuthenticationPrincipal final UrAccount user,
         final HttpServletRequest request
     ) throws Exception {
         final MediaType type = new AcHttp(request).type();
@@ -330,6 +337,8 @@ public final class UrsHttp {
      * Lists a school's members.
      *
      * @param school School identifier
+     * @param filters Search filters
+     * @param page Requested page
      * @param request HTTP request
      * @param actor Acting user
      * @return Members
@@ -339,33 +348,73 @@ public final class UrsHttp {
         value = "/schools/{school}/users",
         produces = {
             "application/vnd.surok.school-users.v1+json",
-            "application/vnd.surok.school-users.v1+xml"
+            "application/vnd.surok.school-users.v1+xml",
+            MediaType.TEXT_HTML_VALUE, UrsHttp.FRAGMENT
         }
     )
     public ResponseEntity<?> schoolUsers(
-        @PathVariable final long school, final HttpServletRequest request,
+        @PathVariable final long school, final Filters filters, final Page page,
+        final HttpServletRequest request,
         @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request, List.of(
                 MediaType.parseMediaType("application/vnd.surok.school-users.v1+json"),
-                MediaType.parseMediaType("application/vnd.surok.school-users.v1+xml")
+                MediaType.parseMediaType("application/vnd.surok.school-users.v1+xml"),
+                MediaType.TEXT_HTML, MediaType.valueOf(UrsHttp.FRAGMENT)
             )
         ).type();
-        final Users users = this.operations.operation("SchoolUsers.list")
+        final School selected = this.operations.operation("SchoolUsers.list")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-            .schools().school(school).users();
-        return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
-            switch (type.toString()) {
-                case "application/vnd.surok.school-users.v1+json" ->
-                    users.print(new MdJson()).print();
-                case "application/vnd.surok.school-users.v1+xml" ->
-                    users.print(new MdXml("users")).print();
-                case null, default -> throw new ResponseStatusException(
-                    HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
-                );
-            }
-        );
+            .schools().school(school);
+        return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8))
+            .varyBy(HttpHeaders.ACCEPT).body(
+                switch (type.toString()) {
+                    case "application/vnd.surok.school-users.v1+json" ->
+                        selected.users().print(new MdJson()).print();
+                    case "application/vnd.surok.school-users.v1+xml" ->
+                        selected.users().print(new MdXml("users")).print();
+                    case MediaType.TEXT_HTML_VALUE, UrsHttp.FRAGMENT -> {
+                        if (page.limit() < 1 || page.offset() < 1) {
+                            throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST, "Invalid page"
+                            );
+                        }
+                        final String search = filters.filters().stream()
+                            .filter(filter -> "name".equals(filter.name()))
+                            .map(Filter::value).findFirst().orElse("");
+                        final String name = request.getParameter("role");
+                        final Users members;
+                        if (name == null) {
+                            members = selected.users().selection(Set.of(), search, page);
+                        } else {
+                            final Roles.RoleEnum role = UrsHttp.role(name);
+                            if (!Roles.SCHOOL.contains(role)) {
+                                throw new ResponseStatusException(
+                                    HttpStatus.BAD_REQUEST, "Expected a school role"
+                                );
+                            }
+                            members = selected.users().selection(Set.of(role), search, page);
+                        }
+                        yield new SrWeb(
+                            actor,
+                            new CsToken(
+                                (CsrfToken) request.getAttribute(CsrfToken.class.getName())
+                            )
+                        ).print(
+                            new MdXslt(
+                                new MdXml("surok").attribute("path", request.getRequestURI()),
+                                new XsClasspath("xslt/roster.xsl", Objects.toString(name, ""))
+                            )
+                        ).with("school", selected).with("navigation", selected.schedules())
+                            .with("fragment", UrsHttp.FRAGMENT.equals(type.toString()))
+                            .with("search", search).with("users", members).print();
+                    }
+                    case null, default -> throw new ResponseStatusException(
+                        HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
+                    );
+                }
+            );
     }
 
     /**
@@ -581,13 +630,7 @@ public final class UrsHttp {
             throw new RoleAssignmentException("Role is required");
         }
         final Role granted = members.roles(members.identification(user)).grant(
-            switch (name.asText()) {
-                case "DIRECTOR" -> Roles.RoleEnum.DIRECTOR;
-                case "DEPUTY_DIRECTOR" -> Roles.RoleEnum.DEPUTY_DIRECTOR;
-                case "TEACHER" -> Roles.RoleEnum.TEACHER;
-                case "STUDENT" -> Roles.RoleEnum.STUDENT;
-                case null, default -> throw new RoleAssignmentException("Unknown school role");
-            }
+            UrsHttp.role(name.asText())
         );
         return ResponseEntity.created(
             URI.create(String.format("/schools/%d/users/%d/roles/%d", school, user, granted.uid()))
@@ -614,6 +657,14 @@ public final class UrsHttp {
             .schools().school(school).users();
         members.roles(members.identification(user)).revoke(role);
         return ResponseEntity.noContent().build();
+    }
+
+    private static Roles.RoleEnum role(final String name) throws RoleAssignmentException {
+        try {
+            return Roles.RoleEnum.valueOf(name);
+        } catch (final IllegalArgumentException unknown) {
+            throw new RoleAssignmentException("Unknown school role", unknown);
+        }
     }
 
     private static MdXslt authentication(final HttpServletRequest request, final String view)

@@ -4,6 +4,8 @@
 package com.eshabakhov.surok.school;
 
 import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.media.MdXml;
+import com.eshabakhov.surok.page.PageRequest;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
@@ -13,6 +15,7 @@ import com.eshabakhov.surok.user.UrAcPostgres;
 import com.eshabakhov.surok.user.UrsPostgres;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -675,6 +678,118 @@ final class SlsHttpTest {
                     "{\"items\":[{\"id\":%d,\"username\":\"%s\",\"admin\":false}]}",
                     student.uid(), student.account().username()
                 ), JsonCompareMode.STRICT
+            )
+        );
+    }
+
+    /** Matching both administrative positions yields one account with both local roles. */
+    @Test
+    void listsAnAdministratorOnceForBothSchoolPositions() throws Exception {
+        this.prepare();
+        final UrAcAuth director = this.principal(Roles.RoleEnum.DIRECTOR);
+        final UrsPostgres members = new UrsPostgres(this.ctx, 3L);
+        members.roles(director).grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
+        this.principal(Roles.RoleEnum.TEACHER);
+        MatcherAssert.assertThat(
+            "The administration selection lost or repeated a school position",
+            members.selection(
+                Set.of(Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR), "",
+                new PageRequest(15, 1)
+            ).print(new MdXml("users")).print(),
+            Matchers.allOf(
+                Matchers.containsString("<name>DIRECTOR</name>"),
+                Matchers.containsString("DEPUTY_DIRECTOR</name>"),
+                Matchers.not(Matchers.containsString("</user><user"))
+            )
+        );
+    }
+
+    /** Search and school roles determine the total before the second page is selected. */
+    @Test
+    void pagesMatchingSchoolAccountsInTheRosterFragment() throws Exception {
+        this.prepare();
+        final UrAcAuth director = this.principal(Roles.RoleEnum.DIRECTOR);
+        final UrsPostgres members = new UrsPostgres(this.ctx, 3L);
+        for (final String login : List.of("Zulu", "Alpha", "Bravo")) {
+            members.register(
+                String.format("Группа-%s-%s", login, UUID.randomUUID()), "ValidPassword1!",
+                String.format("%s@example.org", UUID.randomUUID())
+            );
+        }
+        this.principal(Roles.RoleEnum.STUDENT);
+        this.mvc.perform(
+            MockMvcRequestBuilders.get("/schools/3/users").param("role", "STUDENT")
+                .param("filter", "name:ГРУППА-").param("limit", "1").param("offset", "2")
+                .accept("text/vnd.surok.school-users-fragment+html")
+                .with(SecurityMockMvcRequestPostProcessors.user(director))
+        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
+            MockMvcResultMatchers.content().string(
+                Matchers.allOf(
+                    Matchers.containsString("Группа-Bravo"),
+                    Matchers.containsString("pagination-next"),
+                    Matchers.not(Matchers.containsString("Группа-Alpha")),
+                    Matchers.not(Matchers.containsString("Группа-Zulu")),
+                    Matchers.not(Matchers.containsString("<html"))
+                )
+            )
+        );
+    }
+
+    /** A school profile shows every local position and excludes positions in other schools. */
+    @Test
+    void displaysOnlyTheTargetMembersLocalPositions() throws Exception {
+        this.prepare();
+        final UrAcAuth actor = this.principal(Roles.RoleEnum.STUDENT);
+        final UrAcAuth member = this.principal(Roles.RoleEnum.TEACHER);
+        new UrsPostgres(this.ctx, 3L).roles(member).grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
+        final UrsPostgres other = new UrsPostgres(this.ctx, 4L);
+        other.roles(other.add(member)).grant(Roles.RoleEnum.DIRECTOR);
+        this.mvc.perform(
+            MockMvcRequestBuilders.get("/schools/3/users/{id}", member.uid())
+                .accept(MediaType.TEXT_HTML).with(SecurityMockMvcRequestPostProcessors.user(actor))
+        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
+            MockMvcResultMatchers.content().string(
+                Matchers.allOf(
+                    Matchers.containsString(member.account().username()),
+                    Matchers.containsString("Педагог"), Matchers.containsString("Завуч"),
+                    Matchers.not(Matchers.containsString(">Директор<"))
+                )
+            )
+        );
+    }
+
+    /** Even a global administrator cannot open a nonmember through a school's member URL. */
+    @Test
+    void rejectsSchoolProfilesForAccountsOutsideThatSchool() throws Exception {
+        this.prepare();
+        this.mvc.perform(
+            MockMvcRequestBuilders.get(
+                "/schools/4/users/{id}", this.principal(Roles.RoleEnum.STUDENT).uid()
+            ).accept(MediaType.TEXT_HTML).with(
+                SecurityMockMvcRequestPostProcessors.user(this.principal(Roles.RoleEnum.ADMIN))
+            )
+        ).andExpect(MockMvcResultMatchers.status().isNotFound());
+    }
+
+    /** The roster selects teaching roles within the requested school. */
+    @Test
+    void displaysTeachersAssignedToTheSelectedSchool() throws Exception {
+        this.prepare();
+        final UrAcAuth director = this.principal(Roles.RoleEnum.DIRECTOR);
+        final UrAcAuth teacher = this.principal(Roles.RoleEnum.TEACHER);
+        final UrAcAuth student = this.principal(Roles.RoleEnum.STUDENT);
+        final UrsPostgres other = new UrsPostgres(this.ctx, 4L);
+        other.roles(other.add(student)).grant(Roles.RoleEnum.TEACHER);
+        this.mvc.perform(
+            MockMvcRequestBuilders.get("/schools/3/users").param("role", "TEACHER")
+                .accept(MediaType.TEXT_HTML)
+                .with(SecurityMockMvcRequestPostProcessors.user(director))
+        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
+            MockMvcResultMatchers.content().string(
+                Matchers.allOf(
+                    Matchers.containsString(teacher.account().username()),
+                    Matchers.not(Matchers.containsString(student.account().username()))
+                )
             )
         );
     }

@@ -25,7 +25,7 @@ final class RlsSchoolTest {
     )
     void rejectsRolesThatCannotBeAssignedWithinASchool(final Roles.RoleEnum role) {
         Assertions.assertThrows(
-            RoleGrantException.class,
+            RoleAssignmentException.class,
             () -> new RlsSchool(DSL.using(SQLDialect.POSTGRES), 29L, 43L).grant(role),
             "A non-school role reached school membership persistence"
         );

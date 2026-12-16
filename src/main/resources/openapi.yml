@@ -2469,10 +2469,46 @@ paths:
             minimum: 1
           description: School identifier.
           example: 12
+        - name: role
+          in: query
+          description: >-
+            School position for the HTML roster and its fragment.
+            Omit for all members, including those without a role.
+          schema:
+            type: string
+            enum: [DIRECTOR, DEPUTY_DIRECTOR, TEACHER, STUDENT]
+        - name: filter
+          in: query
+          description: Case-insensitive login substring for the HTML roster and its fragment.
+          schema:
+            type: string
+          example: 'name:ivan'
+        - name: limit
+          in: query
+          description: Accounts per page of the HTML roster.
+          schema:
+            type: integer
+            default: 15
+            minimum: 1
+        - name: offset
+          in: query
+          description: One-based page number of the HTML roster.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
       responses:
         "200":
           description: Members of the school.
           content:
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              example: '<!DOCTYPE html><html lang="ru"><body><h1>Состав</h1></body></html>'
+            text/vnd.surok.school-users-fragment+html:
+              schema:
+                $ref: "#/components/schemas/HtmlPage"
+              example: '<div id="roster-results"></div>'
             application/vnd.surok.school-users.v1+json:
               schema:
                 $ref: "#/components/schemas/SchoolMemberList"

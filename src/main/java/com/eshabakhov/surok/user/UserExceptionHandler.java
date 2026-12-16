@@ -30,7 +30,18 @@ public final class UserExceptionHandler {
     }
 
     /**
-     * Handle user registration failures.
+     * Return the original role error even when it is nested in a transaction failure.
+     *
+     * @param exception Assignment failure
+     * @return Error response
+     */
+    @ExceptionHandler(RoleAssignmentException.class)
+    public ResponseEntity<Object> handleRoleAssignment(final RoleAssignmentException exception) {
+        return this.badRequest(exception);
+    }
+
+    /**
+     * Format an invalid user request as a JSON error.
      *
      * @param exception Failure
      * @return Error response
@@ -39,11 +50,10 @@ public final class UserExceptionHandler {
     @ExceptionHandler(
         {
             RegistrationException.class,
-            RoleAssignmentException.class,
             UserCreationException.class
         }
     )
-    public ResponseEntity<Object> handleRegistrationException(final Exception exception) {
+    public ResponseEntity<Object> badRequest(final Exception exception) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .contentType(MediaType.APPLICATION_JSON).body(
                 new SimpleError(exception.getMessage()).print(new MdJson()).print()
