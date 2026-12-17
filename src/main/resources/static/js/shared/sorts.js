@@ -13,7 +13,6 @@ export const sorts = (origin, fields) => {
         }
     });
     return Object.freeze({
-        direction: name => selected.get(name) || '',
         cycled: name => {
             const changed = new Map(selected);
             if (!changed.has(name)) {

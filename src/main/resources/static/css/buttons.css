@@ -2,9 +2,6 @@
 button,
 .btn,
 .btn-edit, .btn-back,
-.btn-schedules, .btn-cabinets, .btn-classes,
-.btn-subjects,
-.btn-curriculums,
 .logout-btn {
     all: unset;
     box-sizing: border-box;
@@ -175,27 +172,6 @@ button:focus-visible, .btn:focus-visible {
 
 .btn-outline-action:hover {
     background: var(--muted);
-}
-
-/* ── Nav buttons (school details page) ── */
-.btn-schedules, .btn-cabinets, .btn-classes,
-.btn-subjects,
-.btn-curriculums {
-    background: var(--muted);
-    color: var(--fg);
-    border-color: var(--border);
-    width: 100%;
-    justify-content: flex-start;
-    padding: .625rem 1rem;
-    font-size: .875rem;
-}
-
-.btn-schedules:hover, .btn-cabinets:hover, .btn-classes:hover,
-.btn-subjects:hover,
-.btn-curriculums:hover {
-    background: var(--accent);
-    box-shadow: var(--shadow-sm);
-    transform: none;
 }
 
 /* ── Back / edit (details pages) ── */
