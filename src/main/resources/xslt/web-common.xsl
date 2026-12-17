@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+    <xsl:import href="maintenance.xsl"/>
     <xsl:param name="version"/>
     <xsl:template name="page-description">Surok - система управления школьными расписаниями</xsl:template>
     <xsl:template name="canonical">
@@ -28,7 +29,10 @@
     <xsl:template name="page">
         <html lang="ru">
             <head><xsl:call-template name="document-head"/></head>
-            <body><xsl:call-template name="page-body"/></body>
+            <body>
+                <xsl:call-template name="maintenance-notice"/>
+                <xsl:call-template name="page-body"/>
+            </body>
         </html>
     </xsl:template>
 

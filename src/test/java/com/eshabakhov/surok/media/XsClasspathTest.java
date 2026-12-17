@@ -32,6 +32,45 @@ import org.junit.jupiter.params.provider.ValueSource;
 final class XsClasspathTest {
 
     /**
+     * Public and signed-in page layouts place escaped maintenance text above their content.
+     *
+     * @param sheet Stylesheet name
+     * @param view Page view
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "home, home", "authentication, login", "authentication, register",
+        "schools, list", "profile, profile", "error, error"
+    })
+    void displaysMaintenanceOnFullPages(final String sheet, final String view) {
+        MatcherAssert.assertThat(
+            "The maintenance notice was missing, misplaced or interpreted as markup",
+            new XsClasspath(
+                String.format("xslt/%s.xsl", sheet), view, "Работы <b>20:00</b> & 21:00 МСК"
+            ).transform("<surok/>"),
+            Matchers.stringContainsInOrder(
+                "<body>", "class=\"maintenance-notice\"",
+                "Работы &lt;b&gt;20:00&lt;/b&gt; &amp; 21:00 МСК", "<main"
+            )
+        );
+    }
+
+    /**
+     * Empty notices and partial responses have no banner or banner stylesheet.
+     *
+     * @param view School list view
+     * @param notice Configured notice
+     */
+    @ParameterizedTest
+    @CsvSource({"list, ''", "list, '   '", "list-fragment, Работы"})
+    void omitsMaintenanceMarkup(final String view, final String notice) {
+        MatcherAssert.assertThat(
+            new XsClasspath("xslt/schools.xsl", view, notice).transform("<surok/>"),
+            Matchers.not(Matchers.containsString("maintenance"))
+        );
+    }
+
+    /**
      * An initial search is quiet and a completed empty lookup explains its result.
      *
      * @param query Search term
