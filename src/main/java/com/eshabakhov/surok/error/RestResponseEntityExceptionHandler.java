@@ -36,10 +36,6 @@ import com.eshabakhov.surok.school.schoolclass.SchoolClassAlreadyExistsException
 import com.eshabakhov.surok.school.schoolclass.SchoolClassFailedCreateException;
 import com.eshabakhov.surok.school.schoolclass.SchoolClassNotFoundException;
 import com.eshabakhov.surok.school.schoolclass.input.SchoolClassInputException;
-import com.eshabakhov.surok.school.teacher.TeacherAlreadyExistsException;
-import com.eshabakhov.surok.school.teacher.TeacherFailedCreateException;
-import com.eshabakhov.surok.school.teacher.TeacherNotFoundException;
-import com.eshabakhov.surok.school.teacher.input.TeacherInputException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -111,7 +107,6 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
             ScheduleInputException.class,
             SchoolClassInputException.class,
             SubjectInputException.class,
-            TeacherInputException.class,
             CurriculumInputException.class,
             LoadInputException.class,
             RequirementInputException.class
@@ -154,8 +149,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
             LoadNotFoundException.class,
             LoadDraftNotFoundException.class,
             ScheduleNotFoundException.class,
-            SubjectNotFoundException.class,
-            TeacherNotFoundException.class
+            SubjectNotFoundException.class
         }
     )
     public static ResponseEntity<String> handleNotFoundException(final HttpServletRequest request) {
@@ -190,8 +184,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
             CabinetAlreadyExistsException.class,
             ScheduleAlreadyExistsException.class,
             SchoolClassAlreadyExistsException.class,
-            SubjectAlreadyExistsException.class,
-            TeacherAlreadyExistsException.class
+            SubjectAlreadyExistsException.class
         }
     )
     public static ResponseEntity<String> handleConflictException(
@@ -213,8 +206,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
             SchoolFailedCreateException.class,
             SchoolClassFailedCreateException.class,
             ScheduleFailedCreateException.class,
-            SubjectFailedCreateException.class,
-            TeacherFailedCreateException.class
+            SubjectFailedCreateException.class
         }
     )
     public static ResponseEntity<String> handleServerException(final HttpServletRequest request) {

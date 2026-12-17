@@ -66,23 +66,6 @@
             ]]>
         </sql>
     </changeSet>
-    <changeSet id="surok-tables/v1/01-06-2025/5" author="Shabakhov_Eset">
-        <sql>
-            <![CDATA[
-            CREATE TABLE public.teacher(
-               id bigserial PRIMARY KEY,
-               school_id bigint NOT NULL,
-               name varchar NOT NULL,
-               is_deleted boolean DEFAULT FALSE,
-               CONSTRAINT fk_school_teacher_id
-                   FOREIGN KEY (school_id)
-                       REFERENCES public.school(id)
-                       ON DELETE RESTRICT
-                       ON UPDATE CASCADE
-            );
-            ]]>
-        </sql>
-    </changeSet>
     <changeSet id="surok-tables/v1/01-06-2025/6" author="Shabakhov_Eset">
         <sql>
             <![CDATA[

@@ -15,7 +15,7 @@
 [![License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE.txt)
 
 **Surok** is a Java web application for planning school schedules. It manages
-school buildings, classrooms, classes, subjects, teachers, and class workloads,
+school buildings, classrooms, classes, subjects, school rosters, and class workloads,
 and includes a catalog of federal curricula.
 
 Install [Git] and [Docker Desktop] with Linux containers, or Docker Engine with

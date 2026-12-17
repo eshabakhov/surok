@@ -42,16 +42,19 @@
     <xsl:template name="positions">
         <xsl:for-each select="role">
             <span class="badge badge-secondary">
-                <xsl:choose>
-                    <xsl:when test="name='ADMIN'">Администратор</xsl:when>
-                    <xsl:when test="name='DIRECTOR'">Директор</xsl:when>
-                    <xsl:when test="name='DEPUTY_DIRECTOR'">Завуч</xsl:when>
-                    <xsl:when test="name='TEACHER'">Педагог</xsl:when>
-                    <xsl:when test="name='STUDENT'">Ученик</xsl:when>
-                    <xsl:otherwise><xsl:value-of select="name"/></xsl:otherwise>
-                </xsl:choose>
+                <xsl:call-template name="position-label"/>
             </span>
         </xsl:for-each>
         <xsl:if test="not(role)">Роли не назначены</xsl:if>
+    </xsl:template>
+    <xsl:template name="position-label">
+        <xsl:choose>
+            <xsl:when test="name='ADMIN'">Администратор</xsl:when>
+            <xsl:when test="name='DIRECTOR'">Директор</xsl:when>
+            <xsl:when test="name='DEPUTY_DIRECTOR'">Завуч</xsl:when>
+            <xsl:when test="name='TEACHER'">Педагог</xsl:when>
+            <xsl:when test="name='STUDENT'">Ученик</xsl:when>
+            <xsl:otherwise><xsl:value-of select="name"/></xsl:otherwise>
+        </xsl:choose>
     </xsl:template>
 </xsl:stylesheet>

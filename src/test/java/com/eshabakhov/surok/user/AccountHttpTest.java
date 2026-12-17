@@ -3,7 +3,10 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.UrAccount;
+import java.util.List;
 import java.util.UUID;
+import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.AfterEach;
@@ -59,6 +62,54 @@ final class AccountHttpTest {
     AccountHttpTest(final DSLContext ctx, final MockMvc mvc) {
         this.ctx = ctx;
         this.mvc = mvc;
+    }
+
+    /**
+     * A manager can revoke one local position through the member profile.
+     *
+     * @param role Manager role
+     * @throws Exception If assignment or the request fails
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "DIRECTOR"})
+    void managesIndividualPositionsFromTheProfile(final String role) throws Exception {
+        final UrAcAuth manager = this.user(null);
+        if ("ADMIN".equals(role)) {
+            manager.grant(Roles.RoleEnum.ADMIN);
+        } else {
+            new UrsPostgres(this.ctx, 1L).add(manager, Roles.RoleEnum.DIRECTOR);
+        }
+        final UrAcAuth member = this.user(1L);
+        final UrAccount local = new UrsPostgres(this.ctx, 1L).identification(member.uid());
+        final long assignment = local.grant(Roles.RoleEnum.DEPUTY_DIRECTOR).uid();
+        final UrAccount other = new UrsPostgres(this.ctx, 2L).add(member);
+        other.grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
+        final String path = String.format("/schools/1/users/%d", member.uid());
+        final String removal = String.format("%s/roles/%d", path, assignment);
+        this.mvc.perform(
+            MockMvcRequestBuilders.get(path).accept(MediaType.TEXT_HTML)
+                .with(SecurityMockMvcRequestPostProcessors.user(manager))
+        ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
+            MockMvcResultMatchers.content().string(
+                Matchers.allOf(
+                    Matchers.containsString(String.format("data-revoke=\"%s\"", removal)),
+                    Matchers.containsString("data-role=\"TEACHER\""),
+                    Matchers.not(Matchers.containsString("data-role=\"STUDENT\""))
+                )
+            )
+        );
+        this.mvc.perform(
+            MockMvcRequestBuilders.delete(removal).with(SecurityMockMvcRequestPostProcessors.csrf())
+                .with(SecurityMockMvcRequestPostProcessors.user(manager))
+        ).andExpect(MockMvcResultMatchers.status().isNoContent());
+        MatcherAssert.assertThat(
+            "Revocation affected unrelated positions or retained the revoked assignment",
+            List.of(
+                local.roles().contains(Roles.RoleEnum.STUDENT),
+                local.roles().contains(Roles.RoleEnum.DEPUTY_DIRECTOR),
+                other.roles().contains(Roles.RoleEnum.DEPUTY_DIRECTOR)
+            ), Matchers.contains(true, false, true)
+        );
     }
 
     @BeforeEach

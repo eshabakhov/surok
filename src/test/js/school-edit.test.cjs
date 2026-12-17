@@ -8,7 +8,7 @@ const page = ({ kind = 'school', failure } = {}) => {
     const requests = [];
     const visits = [];
     const names = {
-        school: 'Лицей № 42', teacher: 'Анна Петрова',
+        school: 'Лицей № 42',
         schedule: 'Расписание на весну', building: 'Северный корпус',
         cabinet: 'Кабинет 204', subject: 'Робототехника'
     };
@@ -20,7 +20,7 @@ const page = ({ kind = 'school', failure } = {}) => {
     let listener;
     let protect;
     const segments = {
-        school: '', teacher: '/teachers/31', schedule: '/schedules/31',
+        school: '', schedule: '/schedules/31',
         'school-class': '/classes/31', building: '/buildings/31',
         cabinet: '/buildings/9/cabinets/31', subject: '/subjects/31'
     };
@@ -98,31 +98,6 @@ test('A validation error leaves the edited name available for another attempt', 
             school.message.textContent, school.visits],
         ['  ', false, false, 'Название не может быть пустым', []],
         'The edit form lost the input or failed to show the validation error'
-    );
-});
-
-test('The teacher form sends versioned JSON PUT with CSRF and opens the teacher', () => {
-    const teacher = page({ kind: 'teacher' });
-    const intercepted = teacher.submit();
-    const request = teacher.requests[0];
-    const uri = 'https://school.test/schools/12/teachers/31';
-    const media = 'application/vnd.surok.teacher-v1+json';
-    assert.deepEqual(
-        [intercepted, request.method, request.url, request.contentType, request.headers.Accept,
-            request.headers['X-XSRF-TOKEN'], JSON.parse(request.data), teacher.visits],
-        [true, 'PUT', uri, media, media, 'masked-token', { name: 'Анна Петрова' }, [uri]],
-        'The teacher edit form did not use the protected canonical update'
-    );
-});
-
-test('A duplicate teacher name is reported without clearing the input', () => {
-    const teacher = page({ kind: 'teacher', failure: { status: 409 } });
-    teacher.submit();
-    assert.deepEqual(
-        [teacher.input.value, teacher.button.disabled, teacher.message.hidden,
-            teacher.message.textContent, teacher.visits],
-        ['Анна Петрова', false, false, 'Учитель с таким именем уже существует', []],
-        'The teacher edit form lost the input or failed to show the conflict'
     );
 });
 

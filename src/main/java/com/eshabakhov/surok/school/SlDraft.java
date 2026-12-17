@@ -10,7 +10,6 @@ import com.eshabakhov.surok.federal.subject.Subjects;
 import com.eshabakhov.surok.school.building.Buildings;
 import com.eshabakhov.surok.school.schedule.Schedules;
 import com.eshabakhov.surok.school.schoolclass.SchoolClasses;
-import com.eshabakhov.surok.school.teacher.Teachers;
 
 /**
  * Unsaved school supplying the fields of a creation form.
@@ -50,11 +49,6 @@ public final class SlDraft implements School {
     @Override
     public Buildings buildings() {
         throw new IllegalStateException("An unsaved school has no buildings");
-    }
-
-    @Override
-    public Teachers teachers() {
-        throw new IllegalStateException("An unsaved school has no teachers");
     }
 
     @Override

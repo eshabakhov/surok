@@ -10,7 +10,6 @@ import com.eshabakhov.surok.federal.subject.Subjects;
 import com.eshabakhov.surok.school.building.Buildings;
 import com.eshabakhov.surok.school.schedule.Schedules;
 import com.eshabakhov.surok.school.schoolclass.SchoolClasses;
-import com.eshabakhov.surok.school.teacher.Teachers;
 
 /**
  * Versioned school fields, for example {@code new SlV1(school).print(media)}.
@@ -49,11 +48,6 @@ public final class SlV1 implements School {
     @Override
     public Buildings buildings() {
         return this.origin.buildings();
-    }
-
-    @Override
-    public Teachers teachers() {
-        return this.origin.teachers();
     }
 
     @Override

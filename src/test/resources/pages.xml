@@ -23,8 +23,6 @@
     <schoolClass id="1"><grade>5</grade><name>5А</name><size>25</size></schoolClass>
     <subjects limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><subject id="1"><origin>FEDERAL</origin><name>Математика</name></subject><subject id="2"><origin>SCHOOL</origin><name>Робототехника</name></subject></subjects>
     <subject id="1"><origin>FEDERAL</origin><name>Математика</name></subject>
-    <teachers limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><teacher id="1"><name>Учитель</name></teacher></teachers>
-    <teacher id="1"><name>Учитель</name></teacher>
     <schedules limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><schedule id="1"><name>Учебный год</name><year>2026</year></schedule></schedules>
     <schedule id="1"><name>Учебный год</name></schedule>
     <loads limit="10" offset="1" total="1" totalPages="1" hasPrev="false" hasNext="false"><load id="1"><schoolClass id="1"><grade>5</grade><name>5А</name><litera>А</litera></schoolClass><subject id="1"><origin>FEDERAL</origin><name>Математика</name></subject><hours>5</hours></load></loads>

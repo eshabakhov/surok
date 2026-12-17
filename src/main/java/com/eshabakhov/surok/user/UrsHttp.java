@@ -647,7 +647,13 @@ public final class UrsHttp {
                             new XsClasspath("xslt/roster.xsl", "profile")
                         )
                     ).with("school", selected).with("navigation", selected.schedules())
-                        .with("member", profile).print();
+                        .with("member", profile).with("positions", new RlsPositions()).with(
+                            "grant", this.operations.operation("SchoolRoles.grant")
+                                .permission(actor, selected).allows()
+                        ).with(
+                            "revoke", this.operations.operation("SchoolRoles.revoke")
+                                .permission(actor, selected).allows()
+                        ).print();
                     case "application/vnd.surok.school-user.v1+json" ->
                         profile.print(new MdJson()).print();
                     case "application/vnd.surok.school-user.v1+xml" ->

@@ -754,7 +754,8 @@ final class SlsHttpTest {
                 Matchers.allOf(
                     Matchers.containsString(member.account().username()),
                     Matchers.containsString("Педагог"), Matchers.containsString("Завуч"),
-                    Matchers.not(Matchers.containsString(">Директор<"))
+                    Matchers.not(Matchers.containsString(">Директор<")),
+                    Matchers.not(Matchers.containsString("Управление ролями"))
                 )
             )
         );
@@ -875,7 +876,7 @@ final class SlsHttpTest {
      * @param path Page suffix
      */
     @ParameterizedTest
-    @ValueSource(strings = {"/teachers", "/subjects", "/classes", "/schedules"})
+    @ValueSource(strings = {"/subjects", "/classes", "/schedules"})
     void preservesNestedSchoolPages(final String path) throws Exception {
         this.prepare();
         this.mvc.perform(

@@ -14,6 +14,9 @@
         </xsl:choose>
     </xsl:template>
     <xsl:template name="scripts">
+        <xsl:if test="$view='profile' and (/surok/grant='true' or /surok/revoke='true')">
+            <script type="module" src="/js/school/member-roles.js"></script>
+        </xsl:if>
         <xsl:if test="$view='create'"><script type="module" src="/js/school/enrollment.js"></script></xsl:if>
         <xsl:if test="$view!='profile' and $view!='create'">
             <script type="module" src="/js/school/roster.js"></script>
@@ -173,6 +176,31 @@
                 <span class="info-value member-roles"><xsl:call-template name="positions"/></span>
             </div>
         </div>
+        <xsl:if test="/surok/grant='true' or /surok/revoke='true'">
+            <div class="school-form-wrap">
+                <h2>Управление ролями</h2>
+                <xsl:for-each select="/surok/positions/role">
+                    <xsl:variable name="assigned" select="/surok/member/role[name=current()/name]"/>
+                    <xsl:variable name="roles" select="concat($base, '/', /surok/member/@id, '/roles')"/>
+                    <xsl:if test="($assigned and /surok/revoke='true') or (not($assigned) and /surok/grant='true')">
+                        <div class="enrollment-row">
+                            <span><xsl:call-template name="position-label"/></span>
+                            <xsl:choose>
+                                <xsl:when test="$assigned">
+                                    <button type="button" class="btn btn-outline-custom"
+                                            data-revoke="{$roles}/{$assigned/@uid}">Снять роль</button>
+                                </xsl:when>
+                                <xsl:otherwise>
+                                    <button type="button" class="btn btn-primary"
+                                            data-grant="{$roles}" data-role="{name}">Назначить роль</button>
+                                </xsl:otherwise>
+                            </xsl:choose>
+                        </div>
+                    </xsl:if>
+                </xsl:for-each>
+                <p id="role-error" class="error-message" role="alert" hidden="hidden"></p>
+            </div>
+        </xsl:if>
     </xsl:template>
     <xsl:template name="roster-link">
         <xsl:param name="role"/>

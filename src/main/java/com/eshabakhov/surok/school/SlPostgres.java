@@ -15,8 +15,6 @@ import com.eshabakhov.surok.school.schedule.Schedules;
 import com.eshabakhov.surok.school.schedule.SdsPostgres;
 import com.eshabakhov.surok.school.schoolclass.SchoolClasses;
 import com.eshabakhov.surok.school.schoolclass.ScsPostgres;
-import com.eshabakhov.surok.school.teacher.Teachers;
-import com.eshabakhov.surok.school.teacher.ThsPostgres;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import com.eshabakhov.surok.user.UrsPostgres;
 import lombok.EqualsAndHashCode;
@@ -78,11 +76,6 @@ public final class SlPostgres implements School {
     @Override
     public Buildings buildings() {
         return new BdsPostgres(this.ctx, this.sid);
-    }
-
-    @Override
-    public Teachers teachers() {
-        return new ThsPostgres(this.ctx, this.sid);
     }
 
     @Override
