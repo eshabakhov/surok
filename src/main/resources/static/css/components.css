@@ -155,29 +155,7 @@
     flex-shrink: 0;
 }
 
-/* ── School / schedule details cards ── */
-.school-details-card,
-.schedule-details-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-    padding: 2rem;
-    max-width: 560px;
-    margin: 2rem auto;
-    width: 100%;
-}
-
-.school-details-card h1,
-.schedule-details-card h1 {
-    font-size: 1.25rem;
-    font-weight: 600;
-    text-align: left;
-    margin-bottom: 1.25rem;
-}
-
-.school-info,
-.schedule-info {
+.school-info {
     border-radius: var(--radius);
     padding: 1rem;
     margin-bottom: 1.5rem;
@@ -557,71 +535,6 @@
     flex: 1;
 }
 
-/* ── Tabs (planning) ── */
-.planning-tabs {
-    display: flex;
-    border-bottom: 1px solid var(--border);
-    background: transparent;
-    border-radius: 0;
-    overflow: visible;
-    gap: 0;
-    margin-bottom: 1.5rem;
-}
-
-.tab-link {
-    padding: .75rem 1.125rem;
-    font-size: .875rem;
-    font-weight: 500;
-    color: var(--muted-fg);
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    border-radius: 0;
-    transition: color var(--ease), border-color var(--ease);
-}
-
-.tab-link:hover { color: var(--fg); }
-
-.tab-link.active {
-    color: var(--fg);
-    border-bottom-color: var(--primary);
-    background: transparent;
-}
-
-/* ── Tabs (schedule details) ── */
-.tabs-list {
-    display: inline-flex;
-    background: var(--muted);
-    border-radius: var(--radius);
-    padding: .25rem;
-    gap: .125rem;
-    margin-bottom: 1.5rem;
-    flex-wrap: wrap;
-}
-
-.tab-trigger {
-    padding: .4375rem 1rem;
-    font-size: .875rem;
-    font-weight: 500;
-    font-family: 'DM Sans', system-ui, sans-serif;
-    border-radius: var(--radius-sm);
-    color: var(--muted-fg);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: background var(--ease), color var(--ease);
-    white-space: nowrap;
-}
-
-.tab-trigger:hover { color: var(--fg); }
-
-.tab-trigger.active {
-    background: var(--card);
-    color: var(--fg);
-    box-shadow: var(--shadow-sm);
-}
-
 /* ── Error / feedback messages ── */
 .error-message {
     background: #fef2f2;
@@ -631,74 +544,6 @@
     padding: .875rem 1rem;
     font-size: .875rem;
     margin-bottom: 1rem;
-}
-
-/* ── School list (column layout) ── */
-.school-list {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-    margin-bottom: 1.25rem;
-}
-
-.school-list-item {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: .875rem 1rem;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    transition: box-shadow var(--ease), border-color var(--ease);
-}
-
-.school-list-item:hover {
-    box-shadow: var(--shadow-md);
-    border-color: var(--ring);
-}
-
-.school-list-item-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius);
-    background: var(--muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: var(--muted-fg);
-}
-
-.school-list-item-icon svg {
-    width: 18px;
-    height: 18px;
-}
-
-.school-list-item-body {
-    flex: 1;
-    min-width: 0;
-}
-
-.school-list-item-name {
-    font-size: .9375rem;
-    font-weight: 600;
-    color: var(--fg);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.school-list-item-id {
-    font-size: .75rem;
-    color: var(--muted-fg);
-    margin-top: .125rem;
-}
-
-.school-list-item-actions {
-    display: flex;
-    align-items: center;
-    gap: .25rem;
-    flex-shrink: 0;
 }
 
 /* ── Pagination (numbered) ── */
