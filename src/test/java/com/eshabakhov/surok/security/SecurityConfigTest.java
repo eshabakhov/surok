@@ -82,6 +82,26 @@ final class SecurityConfigTest {
         );
     }
 
+    /**
+     * Public HTML entry points honor the operator's maintenance setting.
+     *
+     * @param path Public page path
+     * @param mvc HTTP client
+     * @throws Exception If the page cannot be opened
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/users/login", "/users/register", "/swagger-ui/index.html"})
+    void servesTheConfiguredNotice(final String path, @Autowired final MockMvc mvc)
+        throws Exception {
+        MatcherAssert.assertThat(
+            "The public page ignored the maintenance setting",
+            mvc.perform(MockMvcRequestBuilders.get(path).accept(MediaType.TEXT_HTML))
+                .andExpect(MockMvcResultMatchers.status().isOk()).andReturn().getResponse()
+                .getContentAsString().contains("class=\"maintenance-notice\""),
+            Matchers.is(!System.getenv().getOrDefault("APP_MAINTENANCE_NOTICE", "").isBlank())
+        );
+    }
+
     @Test
     void exposesOnlyPublicOperationsBeforeAuthorization(@Autowired final MockMvc mvc)
         throws Exception {

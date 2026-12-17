@@ -30,6 +30,9 @@ public final class XsClasspath implements Xslt {
     /** View selected inside the stylesheet. */
     private final String view;
 
+    /** Site-wide maintenance message. */
+    private final String notice;
+
     /**
      * New classpath transformation.
      *
@@ -37,6 +40,18 @@ public final class XsClasspath implements Xslt {
      * @param view View name
      */
     public XsClasspath(final String resource, final String view) {
+        this(resource, view, System.getenv().getOrDefault("APP_MAINTENANCE_NOTICE", ""));
+    }
+
+    /**
+     * Transformation with an explicit maintenance message.
+     *
+     * @param resource Stylesheet resource
+     * @param view View name
+     * @param notice Message to display on full pages
+     */
+    XsClasspath(final String resource, final String view, final String notice) {
+        this.notice = notice;
         this.resource = resource;
         this.view = view;
     }
@@ -61,6 +76,7 @@ public final class XsClasspath implements Xslt {
                     stylesheet
                 );
                 transformer.setParameter("view", this.view);
+                transformer.setParameter("maintenance", this.notice.strip());
                 transformer.setParameter(
                     "version",
                     PropertiesLoaderUtils.loadProperties(

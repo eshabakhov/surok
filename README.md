@@ -36,6 +36,15 @@ To customize the local setup, copy [.env.example](.env.example) to `.env` and
 edit the settings you need, such as `APP_PORT` or the database credentials.
 The same file lists OAuth, administrator, and monitoring settings.
 
+To announce maintenance, set `APP_MAINTENANCE_NOTICE` in `.env` to the message
+visitors should see, for example:
+
+```dotenv
+APP_MAINTENANCE_NOTICE='Технические работы 20 декабря с 21:00 до 22:00 МСК.'
+```
+
+Leave it empty to hide the notice. Apply either change with `docker compose up -d surok`.
+
 To create the first administrator, set `BOOTSTRAP_ADMIN_ENABLED=true` and fill
 in `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, and
 `BOOTSTRAP_ADMIN_PASSWORD` in `.env`. Run `docker compose up --build`, sign in

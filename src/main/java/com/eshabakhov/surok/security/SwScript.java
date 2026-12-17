@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.security;
 
+import com.eshabakhov.surok.media.XsClasspath;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -92,6 +93,16 @@ public final class SwScript implements SwaggerIndexTransformer {
                     )
                 ).getBytes(StandardCharsets.UTF_8)
             );
+        } else if ("index.html".equals(resource.getFilename())) {
+            final String notice = new XsClasspath("xslt/maintenance.xsl", "swagger")
+                .transform("<page/>");
+            if (!notice.isBlank()) {
+                transformed = new TransformedResource(
+                    transformed, transformed.getContentAsString(StandardCharsets.UTF_8)
+                        .replace("<body>", String.format("<body>%s", notice))
+                        .getBytes(StandardCharsets.UTF_8)
+                );
+            }
         }
         return transformed;
     }
