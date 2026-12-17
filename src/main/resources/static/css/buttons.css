@@ -3,7 +3,7 @@ button,
 .btn,
 .btn-edit, .btn-back,
 .btn-schedules, .btn-cabinets, .btn-classes,
-.btn-teachers, .btn-subjects,
+.btn-subjects,
 .btn-curriculums,
 .logout-btn {
     all: unset;
@@ -179,7 +179,7 @@ button:focus-visible, .btn:focus-visible {
 
 /* ── Nav buttons (school details page) ── */
 .btn-schedules, .btn-cabinets, .btn-classes,
-.btn-teachers, .btn-subjects,
+.btn-subjects,
 .btn-curriculums {
     background: var(--muted);
     color: var(--fg);
@@ -191,7 +191,7 @@ button:focus-visible, .btn:focus-visible {
 }
 
 .btn-schedules:hover, .btn-cabinets:hover, .btn-classes:hover,
-.btn-teachers:hover, .btn-subjects:hover,
+.btn-subjects:hover,
 .btn-curriculums:hover {
     background: var(--accent);
     box-shadow: var(--shadow-sm);

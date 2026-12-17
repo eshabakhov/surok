@@ -3,7 +3,7 @@
     <xsl:import href="web-common.xsl"/>
     <xsl:output method="html" encoding="UTF-8" omit-xml-declaration="yes" doctype-system="about:legacy-compat"/>
     <xsl:template match="/"><xsl:call-template name="page"/></xsl:template>
-    <xsl:template name="page-description">Surok - онлайн-сервис для составления школьных расписаний, управления учебными планами, учителями и кабинетами.</xsl:template>
+    <xsl:template name="page-description">Surok - онлайн-сервис для составления школьных расписаний, управления учебными планами, составом школы и кабинетами.</xsl:template>
     <xsl:template name="canonical"><link rel="canonical" href="https://surok.com"/></xsl:template>
     <xsl:template name="base-styles"><link rel="stylesheet" href="/css/tokens.css"/></xsl:template>
     <xsl:template name="styles">
@@ -62,9 +62,9 @@
                         <circle cx="12" cy="7" r="4"/>
                         <path d="M5.5 21a6.5 6.5 0 0 1 13 0"/>
                     </svg>
-                    Учителя
+                    Состав школы
                 </h3>
-                <p>Ведите справочник преподавателей школы</p>
+                <p>Назначайте роли педагогам, ученикам и администрации</p>
             </div>
             <div class="feature">
                 <h3 class="feature-title">

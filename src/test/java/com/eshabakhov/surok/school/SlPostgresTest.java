@@ -7,7 +7,6 @@ import com.eshabakhov.surok.federal.subject.SbsPostgres;
 import com.eshabakhov.surok.school.building.BdsPostgres;
 import com.eshabakhov.surok.school.schedule.SdsPostgres;
 import com.eshabakhov.surok.school.schoolclass.ScsPostgres;
-import com.eshabakhov.surok.school.teacher.ThsPostgres;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -78,29 +77,6 @@ final class SlPostgresTest {
                 this.ctx,
                 1L
             ).buildings()
-        );
-    }
-
-    @Test
-    void fetchTeachers() {
-        this.ctx.resultQuery(
-            """
-                INSERT INTO public.school (id, name, is_deleted)
-                VALUES (?, ?, ?)
-                """,
-            1L,
-            "Tea school",
-            false
-        ).execute();
-        Assertions.assertEquals(
-            new ThsPostgres(
-                this.ctx,
-                1L
-            ),
-            new SlPostgres(
-                this.ctx,
-                1L
-            ).teachers()
         );
     }
 

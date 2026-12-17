@@ -406,7 +406,6 @@ final class OaHttpTest {
      */
     @ParameterizedTest
     @CsvSource({
-        "teachers, teacher, teachers",
         "schedules, schedule, schedules",
         "classes, school-class, school-classes",
         "buildings, building, buildings",
@@ -457,7 +456,6 @@ final class OaHttpTest {
      */
     @ParameterizedTest
     @CsvSource({
-        "teachers, teacher, teacher, true",
         "schedules, schedule, schedule, true",
         "classes, clazz, school-class, true",
         "buildings, building, building, false",

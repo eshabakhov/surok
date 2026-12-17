@@ -8,13 +8,12 @@ import com.eshabakhov.surok.school.SchoolInput;
 import com.eshabakhov.surok.school.building.Buildings;
 import com.eshabakhov.surok.school.schedule.Schedules;
 import com.eshabakhov.surok.school.schoolclass.SchoolClasses;
-import com.eshabakhov.surok.school.teacher.Teachers;
 
 /**
  * School domain entity interface.
  *
  * <p>Represents a school entity with its properties and associated
- * collections of domain objects like cabinets, teachers, classes,
+ * collections of domain objects like cabinets, classes,
  * subjects and schedules.</p>
  *
  * @since 0.0.1
@@ -50,13 +49,6 @@ public interface School extends Printable {
      * @return Buildings collection
      */
     Buildings buildings();
-
-    /**
-     * Returns collection of school's teachers.
-     *
-     * @return Teachers collection
-     */
-    Teachers teachers();
 
     /**
      * Returns collection of school's classes.

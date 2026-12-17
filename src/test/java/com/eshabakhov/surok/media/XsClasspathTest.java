@@ -124,7 +124,7 @@ final class XsClasspathTest {
     @ParameterizedTest
     @CsvSource({
         "schools, schools, name", "buildings, buildings, name", "cabinets, cabinets, name",
-        "school-classes, school-classes, name", "teachers, teachers, name",
+        "school-classes, school-classes, name",
         "schedules, schedules, name", "subjects, subjects, name",
         "federal-curriculums, federal-curriculums, title",
         "federal-curriculum-requirements, requirements, grade"
@@ -158,7 +158,7 @@ final class XsClasspathTest {
     @ParameterizedTest
     @CsvSource({
         "schools, name", "buildings, name", "cabinets, name", "school-classes, name",
-        "teachers, name", "schedules, name", "subjects, name", "federal-curriculums, title"
+        "schedules, name", "subjects, name", "federal-curriculums, title"
     })
     void readsFiltersFromThePage(final String stylesheet, final String field) throws Exception {
         MatcherAssert.assertThat(
@@ -185,7 +185,7 @@ final class XsClasspathTest {
     @ParameterizedTest
     @ValueSource(
         strings = {
-            "school", "buildings", "cabinets", "school-classes", "teachers",
+            "school", "buildings", "cabinets", "school-classes",
             "subjects", "schedules", "class-loads", "load-draft"
         }
     )
@@ -523,7 +523,7 @@ final class XsClasspathTest {
      */
     @ParameterizedTest
     @CsvSource({
-        "school, schools, name", "cabinet, cabinets, name", "teacher, teachers, name",
+        "school, schools, name", "cabinet, cabinets, name",
         "schedule, schedules, name", "subject, subjects, name",
         "schoolClass, school-classes, litera", "curriculum, federal-curriculums, title"
     })

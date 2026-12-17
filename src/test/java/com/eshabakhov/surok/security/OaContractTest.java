@@ -102,7 +102,6 @@ final class OaContractTest {
         "SchoolList, schools, school",
         "BuildingList, buildings, building",
         "CabinetList, cabinets, cabinet",
-        "TeacherList, teachers, teacher",
         "ScheduleList, schedules, schedule",
         "SchoolClassList, classes, schoolClass",
         "SubjectList, subjects, subject",
