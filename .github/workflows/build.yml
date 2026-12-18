@@ -36,6 +36,16 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose --profile production config --quiet
+          docker compose --profile monitoring config --quiet
+
+      - name: Validate monitoring configuration
+        run: |
+          docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus \
+            check config /etc/prometheus/prometheus.yml
+          docker compose run --rm --no-deps --entrypoint /bin/promtool \
+            -v "$PWD/monitoring:/rules:ro" prometheus test rules /rules/alerts.test.yml
+          docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager \
+            check-config /etc/alertmanager/alertmanager.yml
 
       - name: Test, check quality and build JAR
         run: ./mvnw -ntp --batch-mode clean verify -Pqulice

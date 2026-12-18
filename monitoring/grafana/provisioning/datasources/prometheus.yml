@@ -1,0 +1,9 @@
+apiVersion: 1
+
+datasources:
+  - name: Surok Prometheus
+    uid: surok-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090/prometheus
+    editable: false

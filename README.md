@@ -70,6 +70,51 @@ user's school. JSON and XML representations are selectable in Swagger UI.
 Run `docker compose down` to stop the local stack. Database data is preserved
 in a Docker volume.
 
+## Monitoring
+
+Run the following command on a host with Docker Compose to start Surok,
+Prometheus, Grafana, and Alertmanager.
+
+```sh
+docker compose --profile monitoring up -d --build --wait --wait-timeout 300
+```
+
+Prometheus
+scrapes Surok every 15 seconds and retains metrics for seven days. The services
+store their data in named Docker volumes.
+
+- Open Prometheus at `http://localhost:9090/prometheus/targets` and check that
+  the `surok` target is UP.
+- Open Grafana at `http://localhost:3000/grafana/` and select **Surok overview**.
+  The initial login is `admin` with the password set in
+  `GF_SECURITY_ADMIN_PASSWORD` before first startup. The local default is `admin`.
+- Open Alertmanager at `http://localhost:9093/`. It shows
+  `SurokMetricsUnavailable` after two minutes of failed scrapes.
+
+These ports bind to loopback. Use SSH port forwarding for remote access or use
+the production HAProxy routes. To publish Grafana through HAProxy, set
+`GRAFANA_ROOT_URL` to the HTTPS URL ending in `/grafana/`. Set the
+`MONITORING_BASIC_AUTH_USERNAME` and `MONITORING_BASIC_AUTH_PASSWORD` for the
+Prometheus route. Choose a Grafana admin password before first startup.
+
+Alertmanager displays alerts in its UI. For external delivery, copy
+`monitoring/alertmanager.yml` to `alertmanager.local.yml` and set
+`ALERTMANAGER_CONFIG=./alertmanager.local.yml` in `.env`. Add your destination
+to the `local` receiver. For a webhook, use your endpoint in the following
+receiver configuration.
+
+```yaml
+receivers:
+  - name: local
+    webhook_configs:
+      - url: https://alerts.example.org/surok
+        send_resolved: true
+```
+
+Apply the configuration with
+`docker compose --profile monitoring up -d --force-recreate alertmanager`.
+The local configuration file is ignored by Git.
+
 ## Deployment
 
 The [Build workflow](.github/workflows/build.yml) checks pull requests and

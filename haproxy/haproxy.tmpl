@@ -24,6 +24,7 @@ frontend http
     acl metrics_path path_beg /actuator/prometheus
 
     http-request deny if metrics_path
+    http-request auth realm Monitoring if prometheus_path !{ http_auth(monitoring_users) }
     http-request set-header X-Forwarded-Proto https
 
     http-response set-header X-Content-Type-Options nosniff

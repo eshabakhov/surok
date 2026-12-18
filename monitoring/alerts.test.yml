@@ -1,0 +1,25 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{job="surok", instance="surok:9500"}'
+        values: '0+0x9 1'
+    alert_rule_test:
+      - eval_time: 1m45s
+        alertname: SurokMetricsUnavailable
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: SurokMetricsUnavailable
+        exp_alerts:
+          - exp_labels:
+              instance: surok:9500
+              job: surok
+              severity: critical
+            exp_annotations:
+              summary: Prometheus has been unable to scrape Surok for two minutes
+      - eval_time: 2m30s
+        alertname: SurokMetricsUnavailable
+        exp_alerts: []
