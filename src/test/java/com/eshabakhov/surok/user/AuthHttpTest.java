@@ -7,6 +7,7 @@ import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
+import jakarta.servlet.http.Cookie;
 import java.util.List;
 import java.util.Map;
 import org.hamcrest.MatcherAssert;
@@ -22,7 +23,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -187,17 +187,15 @@ final class AuthHttpTest {
         new UrsPostgres(this.ctx).register(
             "regular", "ValidPassword1!", "regular@example.com"
         );
-        final MockHttpSession initial = new MockHttpSession();
-        this.mvc.perform(
+        final Cookie initial = this.mvc.perform(
             MockMvcRequestBuilders.post("/login").param("username", "administrator")
                 .param("password", "ValidPassword1!")
-                .session(initial)
                 .with(SecurityMockMvcRequestPostProcessors.csrf())
-        ).andExpect(MockMvcResultMatchers.status().isFound());
+        ).andExpect(MockMvcResultMatchers.status().isFound()).andReturn()
+            .getResponse().getCookie("SUROK_SESSION");
         this.mvc.perform(
-            MockMvcRequestBuilders.post("/logout")
-                .accept(MediaType.TEXT_HTML)
-                .session(initial)
+            MockMvcRequestBuilders.post("/logout").accept(MediaType.TEXT_HTML)
+                .cookie(initial)
                 .with(SecurityMockMvcRequestPostProcessors.csrf())
         ).andExpect(MockMvcResultMatchers.status().isFound());
         this.mvc.perform(
@@ -209,6 +207,9 @@ final class AuthHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isFound()).andExpect(
             MockMvcResultMatchers.redirectedUrlPattern("**/users/login")
         );
+        this.mvc.perform(
+            MockMvcRequestBuilders.get("/schools").cookie(initial).accept(MediaType.TEXT_HTML)
+        ).andExpect(MockMvcResultMatchers.redirectedUrlPattern("**/users/login"));
         final MvcResult second = this.mvc.perform(
             MockMvcRequestBuilders.post("/login").param("username", "regular")
                 .param("password", "ValidPassword1!")
@@ -218,7 +219,7 @@ final class AuthHttpTest {
             "An old Basic authorization replaced the new browser session",
             this.mvc.perform(
                 MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML)
-                    .session((MockHttpSession) second.getRequest().getSession(false)).with(
+                    .cookie(second.getResponse().getCookie("SUROK_SESSION")).with(
                         SecurityMockMvcRequestPostProcessors.httpBasic(
                             "administrator", "ValidPassword1!"
                         )
@@ -235,8 +236,8 @@ final class AuthHttpTest {
                 new SlsPostgres(this.ctx).create(
                     new SlInputName(new SlInput(), "Школа администратора")
                 ).uid()
-            ).accept("application/vnd.surok.buildings.v1+json").session(
-                (MockHttpSession) second.getRequest().getSession(false)
+            ).accept("application/vnd.surok.buildings.v1+json").cookie(
+                second.getResponse().getCookie("SUROK_SESSION")
             ).with(
                 SecurityMockMvcRequestPostProcessors.httpBasic(
                     "administrator", "ValidPassword1!"

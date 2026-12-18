@@ -22,7 +22,6 @@ import com.eshabakhov.surok.school.schedule.input.ScheduleInputException;
 import com.eshabakhov.surok.school.schedule.input.SdInput;
 import com.eshabakhov.surok.school.schedule.input.SdInputHttp;
 import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -40,6 +39,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -121,7 +121,7 @@ public class SdsHttp {
         final Page page,
         final Sorts sorts,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request,
@@ -190,7 +190,7 @@ public class SdsHttp {
     @GetMapping(value = "/create", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> form(
         @PathVariable final long school, final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final School selected = this.operations.operation("Schedules.form")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
@@ -236,7 +236,7 @@ public class SdsHttp {
         @PathVariable final long school,
         @PathVariable final long schedule,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "schedule-v1").type();
         final String operation;
@@ -305,7 +305,7 @@ public class SdsHttp {
         @PathVariable final long school,
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "schedule-v1").type();
         final School target = this.operations.operation("Schedules.create")
@@ -346,7 +346,7 @@ public class SdsHttp {
         @PathVariable final long school,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "schedule-v1").type();
         final String base = String.format("/schools/%d/schedules", school);
@@ -383,7 +383,7 @@ public class SdsHttp {
         @PathVariable final long schedule,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "schedule-v1").type();
         final Schedule revised = this.operations.operation("Schedules.revise")
@@ -409,7 +409,7 @@ public class SdsHttp {
     public ResponseEntity<Void> remove(
         @PathVariable final long school,
         @PathVariable final long schedule,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         this.operations.operation("Schedules.remove")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)

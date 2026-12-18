@@ -146,7 +146,7 @@ final class AccountHttpTest {
         final String path = String.format("/admin/users/%d", student.uid());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/admin/users")
-                .param("filter", String.format("name:%s", student.getUsername()))
+                .param("filter", String.format("name:%s", student.getName()))
                 .accept("text/vnd.surok.users-fragment+html")
                 .with(SecurityMockMvcRequestPostProcessors.user(admin))
         ).andExpect(MockMvcResultMatchers.content().string(Matchers.containsString(path)));
@@ -156,7 +156,7 @@ final class AccountHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(
                 Matchers.allOf(
-                    Matchers.containsString(student.getUsername()),
+                    Matchers.containsString(student.getName()),
                     Matchers.containsString("Своя школа"),
                     Matchers.containsString("Ученик"),
                     Matchers.not(Matchers.containsString("Чужая школа"))

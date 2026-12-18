@@ -14,7 +14,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Base64;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -40,6 +39,9 @@ final class SessionRestartIT {
     @Container
     private static final PostgreSQLContainer<?> DATABASE = new PostgreSQLContainer<>("postgres:16");
 
+    /** Protected response when a browser login is invalid. */
+    private static final Set<Integer> DENIED = Set.of(302, 401, 403);
+
     @Test
     @SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
     void preservesActiveSessionsAndRejectsExpiredAndLoggedOutSessions() throws Exception {
@@ -63,6 +65,9 @@ final class SessionRestartIT {
         try {
             active.awaitStartup(first);
             active.login(password);
+            final String replaced = active.session();
+            active.login(password);
+            Assertions.assertTrue(SessionRestartIT.DENIED.contains(active.replay(replaced)));
             expired.login(password);
             ended.login(password);
             cookie = ended.session();
@@ -70,33 +75,30 @@ final class SessionRestartIT {
         } finally {
             first.destroyForcibly().waitFor();
         }
-        final String deadline = "SELECT expiry_time FROM spring_session WHERE session_id=?";
-        final String identity = active.identity();
-        final Long original = store.queryForObject(deadline, Long.class, identity);
+        final String deadline = """
+            SELECT expires_at::text FROM web_session WHERE token_hash=sha256(convert_to(?, 'UTF8'))
+            """;
+        final String identity = active.session();
+        final String original = store.queryForObject(deadline, String.class, identity);
         Assertions.assertEquals(
             1, store.update(
-                "UPDATE spring_session SET last_access_time=0, expiry_time=0 WHERE session_id=?",
-                expired.identity()
+                """
+                UPDATE web_session SET expires_at=now()
+                WHERE token_hash=sha256(convert_to(?, 'UTF8'))
+                """, expired.session()
             )
         );
         final Process second = app.start();
         try {
             active.awaitStartup(second);
-            Assertions.assertEquals(original, store.queryForObject(deadline, Long.class, identity));
+            Assertions.assertEquals(
+                original, store.queryForObject(deadline, String.class, identity)
+            );
             Assertions.assertEquals(200, active.get("/schools").statusCode());
-            final Set<Integer> denied = Set.of(302, 401, 403);
-            Assertions.assertTrue(denied.contains(expired.get("/schools").statusCode()));
-            try (HttpClient replay = HttpClient.newHttpClient()) {
-                Assertions.assertTrue(
-                    denied.contains(
-                        replay.send(
-                            active.request("/schools")
-                                .header("Cookie", String.format("SESSION=%s", cookie)).build(),
-                            HttpResponse.BodyHandlers.discarding()
-                        ).statusCode()
-                    )
-                );
-            }
+            Assertions.assertTrue(
+                SessionRestartIT.DENIED.contains(expired.get("/schools").statusCode())
+            );
+            Assertions.assertTrue(SessionRestartIT.DENIED.contains(active.replay(cookie)));
             Assertions.assertEquals(200, active.get("/permissions").statusCode());
             store.update(
                 """
@@ -107,9 +109,11 @@ final class SessionRestartIT {
             );
             Assertions.assertEquals(403, active.get("/permissions").statusCode());
             store.update("UPDATE public.\"user\" SET deleted=now() WHERE username=?", "restart");
-            Assertions.assertTrue(denied.contains(active.get("/schools").statusCode()));
+            Assertions.assertTrue(
+                SessionRestartIT.DENIED.contains(active.get("/schools").statusCode())
+            );
             store.update("UPDATE public.\"user\" SET deleted=NULL WHERE username=?", "restart");
-            Assertions.assertTrue(denied.contains(active.get("/schools").statusCode()));
+            Assertions.assertTrue(SessionRestartIT.DENIED.contains(active.replay(identity)));
         } finally {
             second.destroyForcibly().waitFor();
         }
@@ -187,6 +191,16 @@ final class SessionRestartIT {
             ).statusCode();
         }
 
+        int replay(final String token) throws IOException, InterruptedException {
+            try (HttpClient client = HttpClient.newHttpClient()) {
+                return client.send(
+                    this.request("/schools")
+                        .header("Cookie", String.format("SUROK_SESSION=%s", token)).build(),
+                    HttpResponse.BodyHandlers.discarding()
+                ).statusCode();
+            }
+        }
+
         void login(final String password) throws IOException, InterruptedException {
             Assertions.assertEquals(
                 302, this.post(
@@ -213,12 +227,9 @@ final class SessionRestartIT {
 
         String session() {
             return this.cookies.getCookieStore().getCookies().stream()
-                .filter(cookie -> "SESSION".equals(cookie.getName())).findFirst().orElseThrow()
+                .filter(cookie -> "SUROK_SESSION".equals(cookie.getName()))
+                .findFirst().orElseThrow()
                 .getValue();
-        }
-
-        String identity() {
-            return new String(Base64.getDecoder().decode(this.session()), StandardCharsets.UTF_8);
         }
 
         private HttpRequest.Builder request(final String path) {

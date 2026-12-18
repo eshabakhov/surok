@@ -18,7 +18,6 @@ import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -36,6 +35,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -103,7 +103,7 @@ public final class UrsHttp {
      */
     @GetMapping(value = {"/users/login", "/users/register"}, produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> authenticationPage(
-        final HttpServletRequest request, @CurrentUser final User actor
+        final HttpServletRequest request, @AuthenticationPrincipal final User actor
     ) throws Exception {
         new AcHttp(request).type();
         final String view;
@@ -141,7 +141,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<String> registerForm(
         @RequestParam final MultiValueMap<String, String> parameters,
-        final HttpServletRequest request, @CurrentUser final User actor
+        final HttpServletRequest request, @AuthenticationPrincipal final User actor
     ) throws Exception {
         final UrSignup form = new UrSignup(parameters);
         new AcHttp(request).type();
@@ -176,7 +176,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<String> adminUsers(
         final Filters filters, final Page page, final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request, List.of(MediaType.TEXT_HTML, MediaType.valueOf(UrsHttp.ADMIN_FRAGMENT))
@@ -216,7 +216,7 @@ public final class UrsHttp {
     @GetMapping(value = "/admin/users/{user}", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> adminProfile(
         @PathVariable final long user, final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         new AcHttp(request).type();
         final Users users = this.operations.operation("Users.profile").permission(actor)
@@ -251,7 +251,7 @@ public final class UrsHttp {
      */
     @GetMapping(value = "/admin/users/create", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> adminForm(
-        final HttpServletRequest request, @CurrentUser final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         new AcHttp(request).type();
         return ResponseEntity.ok().contentType(
@@ -279,7 +279,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<String> adminCreate(
         @RequestParam final MultiValueMap<String, String> parameters,
-        final HttpServletRequest request, @CurrentUser final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         new AcHttp(request).type();
         final UrSignup form = new UrSignup(parameters);
@@ -311,7 +311,7 @@ public final class UrsHttp {
         produces = MediaType.APPLICATION_JSON_VALUE
     )
     public ResponseEntity<JsonNode> register(
-        @RequestBody final JsonNode request, @CurrentUser final User actor
+        @RequestBody final JsonNode request, @AuthenticationPrincipal final User actor
     ) throws Exception {
         final JsonNode username = request.get("username");
         if (username == null || username.asText().isBlank()) {
@@ -347,7 +347,7 @@ public final class UrsHttp {
      */
     @DeleteMapping("/users/{user}")
     public ResponseEntity<Void> remove(
-        @PathVariable final long user, @CurrentUser final UrAccount actor
+        @PathVariable final long user, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         this.operations.operation("Users.remove").permission(actor)
             .permit(new UrsPostgres(this.ctx)).remove(user);
@@ -367,7 +367,7 @@ public final class UrsHttp {
     public ResponseEntity<JsonNode> assignRole(
         @PathVariable final long user,
         @RequestBody final JsonNode request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final UrAccount target = this.operations.operation("UserRoles.grant").permission(actor)
             .permit(new UrsPostgres(this.ctx)).identification(user);
@@ -403,7 +403,7 @@ public final class UrsHttp {
      */
     @GetMapping("/users/{user}/roles")
     public ResponseEntity<JsonNode> listRoles(
-        @PathVariable final long user, @CurrentUser final UrAccount actor
+        @PathVariable final long user, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         return ResponseEntity.ok(
             this.operations.operation("UserRoles.list").permission(actor)
@@ -425,7 +425,7 @@ public final class UrsHttp {
     public ResponseEntity<Void> removeRole(
         @PathVariable final long user,
         @PathVariable final long role,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         this.operations.operation("UserRoles.revoke").permission(actor)
             .permit(new UrsPostgres(this.ctx)).identification(user).revoke(role);
@@ -442,7 +442,7 @@ public final class UrsHttp {
      */
     @GetMapping(value = "/users/profile", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> profile(
-        @CurrentUser final UrAccount user,
+        @AuthenticationPrincipal final UrAccount user,
         final HttpServletRequest request
     ) throws Exception {
         final MediaType type = new AcHttp(request).type();
@@ -490,7 +490,7 @@ public final class UrsHttp {
     public ResponseEntity<?> schoolUsers(
         @PathVariable final long school, final Filters filters, final Page page,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request, List.of(
@@ -569,7 +569,7 @@ public final class UrsHttp {
     public ResponseEntity<String> form(
         @PathVariable final long school,
         @RequestParam(name = "q", defaultValue = "") final String query,
-        final HttpServletRequest request, @CurrentUser final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final School selected = this.operations.operation("SchoolUsers.form")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
@@ -611,7 +611,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<?> member(
         @PathVariable final long school, @PathVariable final long user,
-        final HttpServletRequest request, @CurrentUser final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request, List.of(
@@ -684,7 +684,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<?> addSchoolUser(
         @PathVariable final long school, @PathVariable final long user,
-        final HttpServletRequest request, @CurrentUser final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         return UrsHttp.add(
             new AcHttp(
@@ -715,7 +715,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<Void> enroll(
         @PathVariable final long school, @RequestParam final String login,
-        @RequestParam final String role, @CurrentUser final UrAccount actor
+        @RequestParam final String role, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final School selected = this.operations.operation("SchoolUsers.attach")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
@@ -754,7 +754,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<?> attachSchoolUser(
         @PathVariable final long school, @RequestBody final JsonNode document,
-        final HttpServletRequest request, @CurrentUser final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request, List.of(
@@ -786,7 +786,7 @@ public final class UrsHttp {
     @DeleteMapping("/schools/{school}/users/{user}")
     public ResponseEntity<Void> removeSchoolUser(
         @PathVariable final long school, @PathVariable final long user,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         this.operations.operation("SchoolUsers.remove")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
@@ -809,7 +809,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<JsonNode> schoolRoles(
         @PathVariable final long school, @PathVariable final long user,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         return ResponseEntity.ok(
             this.operations.operation("SchoolRoles.list")
@@ -836,7 +836,7 @@ public final class UrsHttp {
     )
     public ResponseEntity<JsonNode> grantSchoolRole(
         @PathVariable final long school, @PathVariable final long user,
-        @RequestBody final JsonNode document, @CurrentUser final UrAccount actor
+        @RequestBody final JsonNode document, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final Users members = this.operations.operation("SchoolRoles.grant")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
@@ -866,7 +866,7 @@ public final class UrsHttp {
     @DeleteMapping("/schools/{school}/users/{user}/roles/{role}")
     public ResponseEntity<Void> revokeSchoolRole(
         @PathVariable final long school, @PathVariable final long user,
-        @PathVariable final long role, @CurrentUser final UrAccount actor
+        @PathVariable final long role, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final Users members = this.operations.operation("SchoolRoles.revoke")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)

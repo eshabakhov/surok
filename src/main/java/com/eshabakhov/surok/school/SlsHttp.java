@@ -20,7 +20,6 @@ import com.eshabakhov.surok.school.input.SchoolInputException;
 import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputHttp;
 import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -35,6 +34,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -113,7 +113,7 @@ public class SlsHttp {
     public ResponseEntity<?> selection(
         final Filters filters, final Page page, final Sorts sorts,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount user
+        @AuthenticationPrincipal final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(
             request,
@@ -163,7 +163,7 @@ public class SlsHttp {
      */
     @GetMapping(value = "/create", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> form(
-        final HttpServletRequest request, @CurrentUser final UrAccount user
+        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount user
     ) throws Exception {
         return ResponseEntity.ok().contentType(
             new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
@@ -192,7 +192,7 @@ public class SlsHttp {
     )
     public ResponseEntity<?> school(
         @PathVariable final long school, final HttpServletRequest request,
-        @CurrentUser final UrAccount user
+        @AuthenticationPrincipal final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "school-v1").type();
         final String operation;
@@ -243,7 +243,7 @@ public class SlsHttp {
     public ResponseEntity<?> create(
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount user
+        @AuthenticationPrincipal final UrAccount user
     ) throws Exception {
         return this.save(
             request, new SlInputHttp(parameters), 0L, true,
@@ -265,7 +265,7 @@ public class SlsHttp {
     )
     public ResponseEntity<?> create(
         @RequestBody final JsonNode json, final HttpServletRequest request,
-        @CurrentUser final UrAccount user
+        @AuthenticationPrincipal final UrAccount user
     ) throws Exception {
         return this.save(
             request, new SlInputHttp(json), 0L, true,
@@ -290,7 +290,7 @@ public class SlsHttp {
     public ResponseEntity<?> revise(
         @PathVariable final long school, @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount user
+        @AuthenticationPrincipal final UrAccount user
     ) throws Exception {
         return this.save(
             request, new SlInputHttp(json), school, false,
@@ -310,7 +310,7 @@ public class SlsHttp {
     @DeleteMapping("/{school}")
     public ResponseEntity<Void> remove(
         @PathVariable final long school,
-        @CurrentUser final UrAccount user
+        @AuthenticationPrincipal final UrAccount user
     ) throws Exception {
         this.operations.operation("Schools.remove")
             .permission(user, new SlPostgres(this.ctx, school)).permit(user)

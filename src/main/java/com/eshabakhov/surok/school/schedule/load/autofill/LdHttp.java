@@ -18,7 +18,6 @@ import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -32,6 +31,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -112,7 +112,7 @@ public class LdHttp {
         @PathVariable("school") final long school,
         @PathVariable("schedule") final long schedule,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request,
@@ -195,7 +195,7 @@ public class LdHttp {
         @PathVariable("schedule") final long schedule,
         final HttpServletRequest request,
         @RequestBody final JsonNode document,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(this.types)).type();
         final LoadDraft draft = this.operations.operation("LoadDraft.save")
@@ -254,7 +254,7 @@ public class LdHttp {
         @PathVariable("schedule") final long schedule,
         final HttpServletRequest request,
         @RequestBody final JsonNode document,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(this.types)).type();
         final LoadDraft draft = this.operations.operation("LoadDraft.revise")
@@ -297,7 +297,7 @@ public class LdHttp {
         @PathVariable("school") final long school,
         @PathVariable("schedule") final long schedule,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(this.types)).type();
         final LoadDraft draft = this.operations.operation("LoadDraft.apply")

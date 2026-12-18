@@ -1,0 +1,139 @@
+/*
+ * © 2025-2026 Eset Shabakhov. Surok
+ */
+package com.eshabakhov.surok.security;
+
+import com.eshabakhov.surok.user.UrAcAuth;
+import com.eshabakhov.surok.user.WebSessions;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import org.jooq.DSLContext;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.logout.LogoutHandler;
+import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.WebUtils;
+
+/**
+ * Exchange a browser cookie for the domain actor for this request.
+ *
+ * @since 0.0.1
+ */
+final class BrowserLogin extends OncePerRequestFilter implements AuthenticationSuccessHandler,
+    LogoutHandler {
+
+    /** Browser cookie name. */
+    private static final String COOKIE = "SUROK_SESSION";
+
+    /** Browser sessions. */
+    private final WebSessions sessions;
+
+    /** Domain actors. */
+    private final DatabaseUserDetailsService accounts;
+
+    /** Require HTTPS for the login cookie. */
+    private final boolean secure;
+
+    BrowserLogin(
+        final DSLContext database, final ServerProperties server,
+        final DatabaseUserDetailsService accounts
+    ) {
+        this(
+            new WebSessions(database, server.getServlet().getSession().getTimeout()),
+            accounts, Boolean.TRUE.equals(server.getServlet().getSession().getCookie().getSecure())
+        );
+    }
+
+    private BrowserLogin(
+        final WebSessions sessions, final DatabaseUserDetailsService accounts, final boolean secure
+    ) {
+        this.sessions = sessions;
+        this.accounts = accounts;
+        this.secure = secure;
+    }
+
+    @Override
+    public void onAuthenticationSuccess(
+        final HttpServletRequest request, final HttpServletResponse response,
+        final Authentication auth
+    ) throws IOException {
+        response.addCookie(
+            this.cookie(
+                request, this.sessions.open(
+                    ((UrAcAuth) auth.getPrincipal()).uid(), BrowserLogin.token(request),
+                    auth instanceof UsernamePasswordAuthenticationToken
+                )
+            )
+        );
+        response.sendRedirect("/schools");
+    }
+
+    @Override
+    public void logout(
+        final HttpServletRequest request, final HttpServletResponse response,
+        final Authentication auth
+    ) {
+        final String token = BrowserLogin.token(request);
+        if (!token.isEmpty()) {
+            this.sessions.close(token);
+            response.addCookie(this.cookie(request, ""));
+        }
+    }
+
+    @Override
+    public void doFilterInternal(
+        final HttpServletRequest request, final HttpServletResponse response,
+        final FilterChain chain
+    ) throws IOException, ServletException {
+        final String token = BrowserLogin.token(request);
+        if (!token.isEmpty() && SecurityContextHolder.getContext().getAuthentication() == null) {
+            final Long user = this.sessions.resume(token);
+            if (user == null) {
+                response.addCookie(this.cookie(request, ""));
+            } else {
+                final SecurityContext context = SecurityContextHolder.createEmptyContext();
+                context.setAuthentication(
+                    UsernamePasswordAuthenticationToken.authenticated(
+                        this.accounts.account(user), null, List.of()
+                    )
+                );
+                SecurityContextHolder.setContext(context);
+            }
+        }
+        chain.doFilter(request, response);
+    }
+
+    private Cookie cookie(final HttpServletRequest request, final String value) {
+        final Cookie cookie = new Cookie(BrowserLogin.COOKIE, value);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(this.secure || request.isSecure());
+        cookie.setAttribute("SameSite", "Lax");
+        String path = request.getContextPath();
+        if (path.isEmpty()) {
+            path = "/";
+        }
+        cookie.setPath(path);
+        if (value.isEmpty()) {
+            cookie.setMaxAge(0);
+        }
+        return cookie;
+    }
+
+    private static String token(final HttpServletRequest request) {
+        final Cookie cookie = WebUtils.getCookie(request, BrowserLogin.COOKIE);
+        String value = "";
+        if (cookie != null) {
+            value = cookie.getValue();
+        }
+        return value;
+    }
+}

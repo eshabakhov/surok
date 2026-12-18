@@ -7,8 +7,10 @@ import com.eshabakhov.surok.user.UrAnonymous;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -16,6 +18,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -60,16 +63,13 @@ public class SecurityConfig {
     /** User details service. */
     private final DatabaseUserDetailsService userdetails;
 
-    /** Login success handler. */
-    private final LoginSuccessHandler success;
+    /** Website login cookie. */
+    private final BrowserLogin login;
 
     /** Login failure handler. */
     private final LoginFailureHandler failure;
 
-    /** OAuth2 login success handler. */
-    private final OAuthSuccessHandler oauthhandler;
-
-    /** OAuth2 user service that resolves the local Yandex account. */
+    /** OAuth2 user service that resolves Yandex principal to UrAcAuth. */
     private final YandexOAuth2UserService oauthservice;
 
     /** Whether API docs are enabled. */
@@ -88,23 +88,22 @@ public class SecurityConfig {
      * New security configuration.
      *
      * @param userdetails User details service
-     * @param success Login success handler
+     * @param database Database for browser sessions
      * @param failure Login failure handler
-     * @param oauthhandler OAuth success handler
+     * @param server Cookie and inactivity settings
      * @param oauthservice OAuth user service
      * @since 0.0.1
      */
     public SecurityConfig(
         final DatabaseUserDetailsService userdetails,
-        final LoginSuccessHandler success,
+        final DSLContext database,
         final LoginFailureHandler failure,
-        final OAuthSuccessHandler oauthhandler,
+        final ServerProperties server,
         final YandexOAuth2UserService oauthservice
     ) {
         this.userdetails = userdetails;
-        this.success = success;
+        this.login = new BrowserLogin(database, server, userdetails);
         this.failure = failure;
-        this.oauthhandler = oauthhandler;
         this.oauthservice = oauthservice;
     }
 
@@ -220,11 +219,15 @@ public class SecurityConfig {
         );
         data.setIgnoredMediaTypes(Set.of(MediaType.ALL));
         return http
-            .httpBasic(AbstractHttpConfigurer::disable)
-            .anonymous(access -> access.principal(new UrAnonymous()))
-            .addFilterAt(basic, BasicAuthenticationFilter.class).addFilterAfter(
-                new ActiveAccountFilter(this.userdetails), BasicAuthenticationFilter.class
+            .httpBasic(AbstractHttpConfigurer::disable).securityContext(
+                context -> context.securityContextRepository(
+                    new RequestAttributeSecurityContextRepository()
+                )
             )
+            .requestCache(AbstractHttpConfigurer::disable)
+            .anonymous(access -> access.principal(new UrAnonymous()))
+            .addFilterBefore(this.login, BasicAuthenticationFilter.class)
+            .addFilterAt(basic, BasicAuthenticationFilter.class)
             .cors(Customizer.withDefaults()).csrf(
                 csrf -> csrf
                     .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -256,7 +259,7 @@ public class SecurityConfig {
                 form -> form
                     .loginPage("/users/login")
                     .loginProcessingUrl("/login")
-                    .successHandler(this.success)
+                    .successHandler(this.login)
                     .failureHandler(this.failure)
                     .permitAll()
             ).oauth2Login(
@@ -264,10 +267,10 @@ public class SecurityConfig {
                     .loginPage("/users/login").userInfoEndpoint(
                         endpoint -> endpoint.userService(this.oauthservice)
                     )
-                    .successHandler(this.oauthhandler)
+                    .successHandler(this.login)
             ).logout(
                 logout -> logout
-                    .logoutUrl("/logout")
+                    .logoutUrl("/logout").addLogoutHandler(this.login)
                     .logoutSuccessUrl("/users/login?logout")
             ).exceptionHandling(
                 exceptions -> exceptions.defaultAuthenticationEntryPointFor(
@@ -316,8 +319,7 @@ public class SecurityConfig {
     private AuthenticationManager authentication(
         final HttpSecurity http, final PasswordEncoder encoder
     ) {
-        final AccountAuthenticationProvider provider =
-            new AccountAuthenticationProvider(this.userdetails);
+        final DaoAuthenticationProvider provider = new DaoAuthenticationProvider(this.userdetails);
         provider.setPasswordEncoder(encoder);
         provider.setHideUserNotFoundExceptions(false);
         final AuthenticationManager manager = new ProviderManager(provider);

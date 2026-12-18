@@ -6,5 +6,4 @@
     <include file="create-types-changelog.xml" relativeToChangelogFile="true"/>
     <include file="create-tables-changelog.xml" relativeToChangelogFile="true"/>
     <include file="load-drafts-changelog.xml" relativeToChangelogFile="true"/>
-    <include file="http-sessions-changelog.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

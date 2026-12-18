@@ -7,8 +7,8 @@ import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
+import com.eshabakhov.surok.security.SessionCookie;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
 import com.eshabakhov.surok.user.UrsPostgres;
 import java.util.ArrayList;
@@ -29,11 +29,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -123,7 +119,7 @@ final class ClsHttpTest {
     void printsOnlyRequestedPageAndSchedule() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/schedules/100/loads/")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.class-loads.v1+json")
                 .param("limit", "1").param("offset", "2")
         ).andExpect(MockMvcResultMatchers.status().isOk())
@@ -134,7 +130,7 @@ final class ClsHttpTest {
             .andExpect(MockMvcResultMatchers.jsonPath("$.offset").value(2));
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/schedules/100/loads")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.class-loads.v1+xml")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.xpath("count(/loads/load)").number(2.0));
@@ -144,7 +140,7 @@ final class ClsHttpTest {
     void negotiatesEntityFormats() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/schedules/100/loads/50")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.class-load-v1+json")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.schoolClass.id").value(10))
@@ -152,7 +148,7 @@ final class ClsHttpTest {
             .andExpect(MockMvcResultMatchers.jsonPath("$.hours").value(5));
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/schedules/100/loads/50")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.class-load-v1+xml")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.xpath("/load/schoolClass/name").string("2А"));
@@ -167,7 +163,7 @@ final class ClsHttpTest {
     void rendersXsltPages(final String suffix) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/schools/1/schedules/100/loads%s", suffix))
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(Matchers.not(Matchers.emptyString()))
         );
@@ -178,7 +174,7 @@ final class ClsHttpTest {
     void scopesSchedules(final long schedule) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/schools/1/schedules/%d/loads", schedule))
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
@@ -192,7 +188,7 @@ final class ClsHttpTest {
         this.mvc.perform(
             MockMvcRequestBuilders.get(
                 String.format("/api/schools/1/schedules/100/loads%s", suffix)
-            ).session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+            ).cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
@@ -204,7 +200,7 @@ final class ClsHttpTest {
             this.mvc.perform(
                 MockMvcRequestBuilders.get(
                     String.format("/schools/1/schedules/100/loads%s", suffix)
-                ).session(this.session(Roles.RoleEnum.ADMIN, 1L))
+                ).cookie(this.session(Roles.RoleEnum.ADMIN, 1L))
             ).andReturn().getResponse().getStatus(),
             Matchers.is(404)
         );
@@ -221,7 +217,7 @@ final class ClsHttpTest {
                     MockMvcRequestBuilders.request(
                         HttpMethod.valueOf(method),
                         String.format("/schools/1/schedules/100/loads%s", suffix)
-                    ).session(this.session(Roles.RoleEnum.ADMIN, 1L))
+                    ).cookie(this.session(Roles.RoleEnum.ADMIN, 1L))
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType("application/vnd.surok.class-load-v1+json")
                         .accept("application/vnd.surok.class-load-v1+json")
@@ -248,7 +244,7 @@ final class ClsHttpTest {
                 this.mvc.perform(
                     MockMvcRequestBuilders.post(
                         String.format("/schools/1/schedules/100/loads%s", suffix)
-                    ).session(this.session(Roles.RoleEnum.ADMIN, 1L))
+                    ).cookie(this.session(Roles.RoleEnum.ADMIN, 1L))
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("schoolClassId", "10").param("subjectId", "31")
@@ -269,7 +265,7 @@ final class ClsHttpTest {
             this.mvc.perform(
                 MockMvcRequestBuilders.get(
                     String.format("/schools/1/schedules/100/loads/%d", identifier)
-                ).session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                ).cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
             ).andReturn().getResponse().getStatus(),
             Matchers.is(404)
         );
@@ -283,7 +279,7 @@ final class ClsHttpTest {
             "The load endpoint ignored school access permissions",
             this.mvc.perform(
                 MockMvcRequestBuilders.get("/schools/2/schedules/200/loads")
-                    .session(this.session(role, 1L))
+                    .cookie(this.session(role, 1L))
             ).andReturn().getResponse().getStatus(),
             Matchers.is(status)
         );
@@ -296,13 +292,13 @@ final class ClsHttpTest {
             "The applied loads endpoint returned an unsupported representation",
             this.mvc.perform(
                 MockMvcRequestBuilders.get("/schools/1/schedules/100/loads")
-                    .session(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
+                    .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
             ).andReturn().getResponse().getStatus(),
             Matchers.is(406)
         );
     }
 
-    private MockHttpSession session(final Roles.RoleEnum role, final Long school)
+    private SessionCookie session(final Roles.RoleEnum role, final Long school)
         throws Exception {
         final UrAccount user = new UrAcPostgres(
             this.ctx,
@@ -326,15 +322,7 @@ final class ClsHttpTest {
         } else {
             user.grant(role);
         }
-        final UrAcAuth principal = new UrAcAuth(user);
-        final MockHttpSession session = new MockHttpSession();
-        session.setAttribute(
-            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new SecurityContextImpl(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())
-            )
-        );
-        return session;
+        return new SessionCookie(this.ctx, user.uid());
     }
 
     @DynamicPropertySource

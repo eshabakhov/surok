@@ -9,8 +9,8 @@ import com.eshabakhov.surok.school.schedule.load.ClassLoadPostgres;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
+import com.eshabakhov.surok.security.SessionCookie;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
 import com.eshabakhov.surok.user.UrsPostgres;
 import java.util.ArrayList;
@@ -32,10 +32,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -127,7 +123,7 @@ final class ScsHttpTest {
         }
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-classes.v1+json")
                 .param(parameter, value).param("limit", "1")
         ).andExpect(MockMvcResultMatchers.status().isOk())
@@ -142,7 +138,7 @@ final class ScsHttpTest {
         throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-classes.v1+json")
                 .param("sort", String.format("name:%s", direction))
         ).andExpect(MockMvcResultMatchers.status().isOk())
@@ -154,7 +150,7 @@ final class ScsHttpTest {
     void printsVersionedEntity() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes/10")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-class-v1+json")
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().json(
@@ -163,14 +159,14 @@ final class ScsHttpTest {
         );
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes/10")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-class-v1+xml")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.xpath("/schoolClass/grade").string("2"))
             .andExpect(MockMvcResultMatchers.xpath("/schoolClass/litera").string("А"));
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-classes.v1+xml")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.xpath("count(/classes/schoolClass)").number(2.0));
@@ -181,7 +177,7 @@ final class ScsHttpTest {
     void rendersXsltPages(final String suffix) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/schools/1/classes%s", suffix))
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(Matchers.not(Matchers.emptyString()))
         );
@@ -193,7 +189,7 @@ final class ScsHttpTest {
         for (final String suffix : List.of("", "/create", "/10", "/10/edit")) {
             this.mvc.perform(
                 MockMvcRequestBuilders.get(String.format("/schools/1/classes%s", suffix))
-                    .session(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
+                    .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
             ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
         }
     }
@@ -220,15 +216,15 @@ final class ScsHttpTest {
     /** Verifies both fields can be updated using the edit page's CSRF token. */
     @Test
     void revisesBothFieldsThroughTheEditPagesCsrfHeader() throws Exception {
-        final MockHttpSession session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
+        final SessionCookie session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/classes/10/edit").session(session)
+            MockMvcRequestBuilders.get("/schools/1/classes/10/edit").cookie(session)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
         this.mvc.perform(
-            MockMvcRequestBuilders.put("/schools/1/classes/10").session(session)
+            MockMvcRequestBuilders.put("/schools/1/classes/10").cookie(session)
                 .cookie(form.getResponse().getCookies())
                 .header(token.getHeaderName(), token.getToken())
                 .contentType("application/vnd.surok.school-class-v1+json")
@@ -237,7 +233,7 @@ final class ScsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isOk());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes/10")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-class-v1+json")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.name").value("3В"));
     }
@@ -253,7 +249,7 @@ final class ScsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isConflict());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes/10")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-class-v1+json")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.name").value("2А"));
     }
@@ -286,7 +282,7 @@ final class ScsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isBadRequest());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes/10")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-class-v1+json")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.name").value("2А"));
     }
@@ -307,15 +303,15 @@ final class ScsHttpTest {
     /** Verifies the native form creates a class at the canonical collection URL. */
     @Test
     void createsAClassThroughTheProtectedForm() throws Exception {
-        final MockHttpSession session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
+        final SessionCookie session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/classes/create").session(session)
+            MockMvcRequestBuilders.get("/schools/1/classes/create").cookie(session)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
         this.mvc.perform(
-            MockMvcRequestBuilders.post("/schools/1/classes").session(session)
+            MockMvcRequestBuilders.post("/schools/1/classes").cookie(session)
                 .cookie(form.getResponse().getCookies())
                 .param(token.getParameterName(), token.getToken())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -359,7 +355,7 @@ final class ScsHttpTest {
     void rejectsLegacyClassListRoutes(final String suffix) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/schools/1/classes%s", suffix))
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L)).accept(MediaType.TEXT_HTML)
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).accept(MediaType.TEXT_HTML)
         ).andExpect(MockMvcResultMatchers.status().is4xxClientError());
     }
 
@@ -368,7 +364,7 @@ final class ScsHttpTest {
     void rejectsCollectionJsonAtTheClassCreationForm() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes/create")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.school-classes.v1+json")
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
     }
@@ -379,7 +375,7 @@ final class ScsHttpTest {
         final String type = "text/vnd.surok.school-classes-fragment+html";
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L)).accept(type)
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).accept(type)
                 .param("filter", "name:2А").param("limit", "1")
         ).andExpectAll(
             MockMvcResultMatchers.status().isOk(),
@@ -432,7 +428,7 @@ final class ScsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.school-classes.v1+json")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.total").value(2))
             .andExpect(MockMvcResultMatchers.jsonPath("$.items[0].name").value("2А"));
@@ -443,7 +439,7 @@ final class ScsHttpTest {
     void rejectsUnavailableClasses(final long identifier) throws Exception {
         final String path = String.format("/schools/1/classes/%d", identifier);
         this.mvc.perform(
-            MockMvcRequestBuilders.get(path).session(this.session(Roles.RoleEnum.STUDENT, 1L))
+            MockMvcRequestBuilders.get(path).cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
         this.mvc.perform(
             this.authorized(MockMvcRequestBuilders.put(path), Roles.RoleEnum.DIRECTOR)
@@ -465,7 +461,7 @@ final class ScsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/2/classes/20")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 
@@ -484,7 +480,7 @@ final class ScsHttpTest {
     void protectsMutationsWithCsrf() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.post("/schools/1/classes")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("grade", "3").param("litera", "А")
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
@@ -495,7 +491,7 @@ final class ScsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isNoContent());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/classes/10")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
@@ -504,7 +500,7 @@ final class ScsHttpTest {
         this.insertLoad();
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/schedules/100/loads")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(
                 Matchers.allOf(
@@ -518,7 +514,7 @@ final class ScsHttpTest {
         );
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/schedules/100")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(
                 Matchers.containsString("class=\"stat-value\">2</div>")
@@ -536,7 +532,7 @@ final class ScsHttpTest {
     void removesOldApiAliases(final String suffix) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/api/schools/1/classes%s", suffix))
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
@@ -550,7 +546,7 @@ final class ScsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isNoContent());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/schedules/100/loads")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(
                 Matchers.allOf(
@@ -590,18 +586,18 @@ final class ScsHttpTest {
     private MockHttpServletRequestBuilder authorized(
         final MockHttpServletRequestBuilder request, final Roles.RoleEnum role
     ) throws Exception {
-        final MockHttpSession session = this.session(role, 1L);
+        final SessionCookie session = this.session(role, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/users/profile").session(session)
+            MockMvcRequestBuilders.get("/users/profile").cookie(session)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
-        return request.session(session).cookie(form.getResponse().getCookies())
+        return request.cookie(session).cookie(form.getResponse().getCookies())
             .header(token.getHeaderName(), token.getToken());
     }
 
-    private MockHttpSession session(final Roles.RoleEnum role, final Long school)
+    private SessionCookie session(final Roles.RoleEnum role, final Long school)
         throws Exception {
         final UrAccount user = new UrAcPostgres(
             this.ctx,
@@ -625,15 +621,7 @@ final class ScsHttpTest {
         } else {
             user.grant(role);
         }
-        final UrAcAuth principal = new UrAcAuth(user);
-        final MockHttpSession session = new MockHttpSession();
-        session.setAttribute(
-            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new SecurityContextImpl(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())
-            )
-        );
-        return session;
+        return new SessionCookie(this.ctx, user.uid());
     }
 
     @DynamicPropertySource

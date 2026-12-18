@@ -7,8 +7,8 @@ import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
+import com.eshabakhov.surok.security.SessionCookie;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
 import com.eshabakhov.surok.user.UrsPostgres;
 import java.nio.charset.StandardCharsets;
@@ -35,10 +35,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -140,15 +136,15 @@ final class CrsHttpTest {
         throws Exception {
         this.ctx.execute("UPDATE federal_curriculum SET description = ? WHERE id = 1", description);
         final String path = "/federal/curriculums/1";
-        final MockHttpSession session = this.session();
+        final SessionCookie session = this.session();
         this.mvc.perform(
-            MockMvcRequestBuilders.get(path).session(session)
+            MockMvcRequestBuilders.get(path).cookie(session)
                 .accept("application/vnd.surok.federal-curriculum-v2+json")
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.jsonPath("$.description").hasJsonPath()
         ).andExpect(MockMvcResultMatchers.jsonPath("$.description").value(description));
         this.mvc.perform(
-            MockMvcRequestBuilders.get(path).session(session)
+            MockMvcRequestBuilders.get(path).cookie(session)
                 .accept("application/vnd.surok.federal-curriculum-v2+xml")
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.xpath("/curriculum/description").string("")
@@ -182,7 +178,7 @@ final class CrsHttpTest {
             "The curriculum representation omitted the Russian education level",
             this.mvc.perform(
                 MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                    .session(this.session()).header("Accept", type)
+                    .cookie(this.session()).header("Accept", type)
             ).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8),
             Matchers.containsString(expected)
         );
@@ -210,7 +206,7 @@ final class CrsHttpTest {
             "The curriculum representation omitted the Russian study week",
             this.mvc.perform(
                 MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                    .session(this.session()).header("Accept", type)
+                    .cookie(this.session()).header("Accept", type)
             ).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8),
             Matchers.containsString(expected)
         );
@@ -235,7 +231,7 @@ final class CrsHttpTest {
         final String expected = String.format("application/vnd.surok.%s+%s", resource, format);
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                .session(this.session())
+                .cookie(this.session())
                 .header("Accept", String.format("text/html;q=0.1,%s;q=0.9", expected))
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().contentTypeCompatibleWith(expected)
@@ -250,7 +246,7 @@ final class CrsHttpTest {
     void negotiatesResultsFragments(final String path, final String accept) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                .session(this.session()).accept(accept)
+                .cookie(this.session()).accept(accept)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().contentTypeCompatibleWith(accept)
         ).andExpect(
@@ -267,7 +263,7 @@ final class CrsHttpTest {
     void rejectsLegacyFragmentRoutes(final String path) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                .session(this.session()).accept(MediaType.TEXT_HTML)
+                .cookie(this.session()).accept(MediaType.TEXT_HTML)
         ).andExpect(MockMvcResultMatchers.status().is4xxClientError());
     }
 
@@ -276,7 +272,7 @@ final class CrsHttpTest {
     void offersCurriculumFormsOnlyAsHtml(final String path) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                .session(this.session()).accept("application/vnd.surok.federal-curriculum-v2+json")
+                .cookie(this.session()).accept("application/vnd.surok.federal-curriculum-v2+json")
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
     }
 
@@ -313,7 +309,7 @@ final class CrsHttpTest {
         )) {
             final MockHttpServletRequestBuilder request = MockMvcRequestBuilders.get(
                 String.format("/federal/curriculums%s", path)
-            ).session(this.session());
+            ).cookie(this.session());
             if (header != null) {
                 request.header("Accept", header);
             }
@@ -328,7 +324,7 @@ final class CrsHttpTest {
     void defaultsRequirementToJson(final String header) throws Exception {
         final MockHttpServletRequestBuilder request = MockMvcRequestBuilders.get(
             "/federal/curriculums/1/requirements/7"
-        ).session(this.session());
+        ).cookie(this.session());
         if (header != null) {
             request.header("Accept", header);
         }
@@ -345,7 +341,7 @@ final class CrsHttpTest {
         for (final String path : List.of("", "/1", "/1/requirements", "/1/requirements/7")) {
             this.mvc.perform(
                 MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                    .session(this.session()).header("Accept", header)
+                    .cookie(this.session()).header("Accept", header)
             ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
         }
     }
@@ -457,7 +453,7 @@ final class CrsHttpTest {
             "An authenticated reader could not browse the federal standard",
             this.mvc.perform(
                 MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                    .session(this.session(Roles.RoleEnum.STUDENT)).accept(MediaType.TEXT_HTML)
+                    .cookie(this.session(Roles.RoleEnum.STUDENT)).accept(MediaType.TEXT_HTML)
             ).andReturn().getResponse().getStatus(),
             Matchers.is(200)
         );
@@ -470,7 +466,7 @@ final class CrsHttpTest {
             "A reader could open an administrative curriculum form",
             this.mvc.perform(
                 MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                    .session(this.session(Roles.RoleEnum.STUDENT)).accept(MediaType.TEXT_HTML)
+                    .cookie(this.session(Roles.RoleEnum.STUDENT)).accept(MediaType.TEXT_HTML)
             ).andReturn().getResponse().getStatus(),
             Matchers.is(403)
         );
@@ -553,7 +549,7 @@ final class CrsHttpTest {
             "An authenticated reader could not retrieve a versioned federal representation",
             this.mvc.perform(
                 MockMvcRequestBuilders.get(String.format("/federal/curriculums%s", path))
-                    .session(this.session(Roles.RoleEnum.STUDENT))
+                    .cookie(this.session(Roles.RoleEnum.STUDENT))
                     .accept(String.format("application/vnd.surok.%s+json", resource))
             ).andReturn().getResponse().getStatus(),
             Matchers.is(200)
@@ -685,7 +681,7 @@ final class CrsHttpTest {
                 this.mvc.perform(
                     MockMvcRequestBuilders.get(
                         "/federal/curriculums/1/requirements"
-                    ).session(this.session()).header("Accept", accept)
+                    ).cookie(this.session()).header("Accept", accept)
                 ).andReturn().getResponse().getContentAsString()
             ).results().map(
                 select -> Pattern.compile("<option[^>]*value=\"([0-9]+)\"")
@@ -726,15 +722,15 @@ final class CrsHttpTest {
     private MockHttpServletRequestBuilder authorized(
         final String path, final Roles.RoleEnum role, final HttpMethod method
     ) throws Exception {
-        final MockHttpSession session = this.session(role);
+        final SessionCookie session = this.session(role);
         final MvcResult page = this.mvc.perform(
-            MockMvcRequestBuilders.get("/federal/subjects").session(session)
+            MockMvcRequestBuilders.get("/federal/subjects").cookie(session)
         ).andReturn();
         final CsrfToken token = (CsrfToken) page.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
         return MockMvcRequestBuilders.request(method, String.format("/federal/curriculums%s", path))
-            .session(session).cookie(page.getResponse().getCookies())
+            .cookie(session).cookie(page.getResponse().getCookies())
             .header(token.getHeaderName(), token.getToken())
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
             .param("grade", "6")
@@ -757,22 +753,22 @@ final class CrsHttpTest {
     private MockHttpServletRequestBuilder authorized(
         final MockHttpServletRequestBuilder request, final Roles.RoleEnum role
     ) throws Exception {
-        final MockHttpSession session = this.session(role);
+        final SessionCookie session = this.session(role);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/federal/subjects").session(session)
+            MockMvcRequestBuilders.get("/federal/subjects").cookie(session)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
-        return request.session(session).cookie(form.getResponse().getCookies())
+        return request.cookie(session).cookie(form.getResponse().getCookies())
             .header(token.getHeaderName(), token.getToken());
     }
 
-    private MockHttpSession session() throws Exception {
+    private SessionCookie session() throws Exception {
         return this.session(Roles.RoleEnum.ADMIN);
     }
 
-    private MockHttpSession session(final Roles.RoleEnum role) throws Exception {
+    private SessionCookie session(final Roles.RoleEnum role) throws Exception {
         final UrAccount user = new UrAcPostgres(
             this.ctx,
             this.ctx.resultQuery(
@@ -787,15 +783,7 @@ final class CrsHttpTest {
         if (role != Roles.RoleEnum.STUDENT) {
             user.grant(role);
         }
-        final UrAcAuth principal = new UrAcAuth(user);
-        final MockHttpSession session = new MockHttpSession();
-        session.setAttribute(
-            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new SecurityContextImpl(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())
-            )
-        );
-        return session;
+        return new SessionCookie(this.ctx, user.uid());
     }
 
     @DynamicPropertySource

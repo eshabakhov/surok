@@ -7,8 +7,8 @@ import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
+import com.eshabakhov.surok.security.SessionCookie;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
 import com.eshabakhov.surok.user.UrsPostgres;
 import java.util.ArrayList;
@@ -31,10 +31,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -125,7 +121,7 @@ final class CbsHttpTest {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
                 .accept("application/vnd.surok.cabinets.v1+json")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .param("name_ct", "room").param("limit", "1").param("offset", "2")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.items.length()").value(1))
@@ -140,7 +136,7 @@ final class CbsHttpTest {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30")
                 .accept("application/vnd.surok.cabinet-v1+json")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.content().json("{\"id\":30,\"name\":\"Room\"}"));
     }
@@ -150,7 +146,7 @@ final class CbsHttpTest {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/2/buildings/20/cabinets/50")
                 .accept("application/vnd.surok.cabinet-v1+json")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
     }
 
@@ -235,12 +231,12 @@ final class CbsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isUnsupportedMediaType());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinets.v1+json").param("name_ct", "Rejected")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.total").value(0));
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinet-v1+json")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Room"));
     }
@@ -274,7 +270,7 @@ final class CbsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinets.v1+json").param("name_ct", "West")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.total").value(0));
@@ -304,7 +300,7 @@ final class CbsHttpTest {
         this.mvc.perform(
             MockMvcRequestBuilders.get(
                 String.format("/schools/1/buildings/10/cabinets%s", path)
-            ).session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+            ).cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(Matchers.containsString(content))
         );
@@ -325,7 +321,7 @@ final class CbsHttpTest {
         );
         this.mvc.perform(
             MockMvcRequestBuilders.get(form).param("error", "empty")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept(MediaType.TEXT_HTML)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().string(
@@ -334,7 +330,7 @@ final class CbsHttpTest {
         );
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinets.v1+json")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.total").value(2));
     }
@@ -363,39 +359,39 @@ final class CbsHttpTest {
     /** Verifies the edit page supplies a CSRF token accepted by the JSON update. */
     @Test
     void revisesThroughTheEditPagesCsrfHeader() throws Exception {
-        final MockHttpSession session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
+        final SessionCookie session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30/edit").session(session)
+            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30/edit").cookie(session)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
         this.mvc.perform(
             MockMvcRequestBuilders.put("/schools/1/buildings/10/cabinets/30")
-                .session(session).cookie(form.getResponse().getCookies())
+                .cookie(session).cookie(form.getResponse().getCookies())
                 .header(token.getHeaderName(), token.getToken())
                 .contentType("application/vnd.surok.cabinet-v1+json")
                 .accept("application/vnd.surok.cabinet-v1+json")
                 .content("{\"name\":\" Кабинет 204 \"}")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Кабинет 204"));
         this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30").session(session)
+            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30").cookie(session)
                 .accept("application/vnd.surok.cabinet-v1+json")
         ).andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Кабинет 204"));
     }
 
     @Test
     void createsThroughProtectedForm() throws Exception {
-        final MockHttpSession session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
+        final SessionCookie session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/create").session(session)
+            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/create").cookie(session)
         ).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
         this.mvc.perform(
             MockMvcRequestBuilders.post("/schools/1/buildings/10/cabinets")
-                .session(session).cookie(form.getResponse().getCookies())
+                .cookie(session).cookie(form.getResponse().getCookies())
                 .param(token.getParameterName(), token.getToken())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("name", " Web cabinet ")
@@ -423,7 +419,7 @@ final class CbsHttpTest {
             MockMvcRequestBuilders.get(
                 "/schools/1/buildings/10/cabinets/{cabinet}", cabinet
             ).accept("application/vnd.surok.cabinet-v1+json")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
@@ -432,7 +428,7 @@ final class CbsHttpTest {
         final String type = "text/vnd.surok.cabinets-fragment+html";
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept(type).param("name", "room").param("limit", "1").param("offset", "2")
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().contentTypeCompatibleWith(type)
@@ -458,7 +454,7 @@ final class CbsHttpTest {
         final String accept = "application/vnd.surok.cabinet-v1+json";
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(accept))
             .andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Room"));
@@ -469,7 +465,7 @@ final class CbsHttpTest {
         final String accept = "application/vnd.surok.cabinet-v1+xml";
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(accept))
             .andExpect(MockMvcResultMatchers.xpath("/cabinet/name").string("Room"));
@@ -489,7 +485,7 @@ final class CbsHttpTest {
     void honorsAcceptPriorities(final String accept, final String expected) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().contentTypeCompatibleWith(expected)
         );
@@ -506,7 +502,7 @@ final class CbsHttpTest {
     void rejectsUnavailableRepresentations(final String accept) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
     }
 
@@ -517,7 +513,7 @@ final class CbsHttpTest {
             this.mvc.perform(
                 MockMvcRequestBuilders.get(
                     String.format("/schools/1/buildings/10/cabinets%s", suffix)
-                ).session(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
+                ).cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).header("Accept", accept)
             ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
         }
     }
@@ -528,7 +524,7 @@ final class CbsHttpTest {
         throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("application/vnd.surok.cabinets.v1+json")
                 .param("sort", String.format("name:%s", direction))
         ).andExpect(MockMvcResultMatchers.status().isOk())
@@ -536,7 +532,7 @@ final class CbsHttpTest {
             .andExpect(MockMvcResultMatchers.jsonPath("$.items[1].name").value(second));
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .accept("text/vnd.surok.cabinets-fragment+html")
                 .param("sort", String.format("name:%s", direction))
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
@@ -550,7 +546,7 @@ final class CbsHttpTest {
     void printsVersionedCollection() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L))
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L))
                 .header("Accept", "application/vnd.surok.cabinets.v1+json")
                 .param("filter", "name:Room").param("limit", "1")
                 .param("sort", "name:DESC")
@@ -569,7 +565,7 @@ final class CbsHttpTest {
     void rejectsLegacyCabinetListRoutes(final String suffix) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get(String.format("/schools/1/buildings/10/cabinets%s", suffix))
-                .session(this.session(Roles.RoleEnum.STUDENT, 1L)).accept(MediaType.TEXT_HTML)
+                .cookie(this.session(Roles.RoleEnum.STUDENT, 1L)).accept(MediaType.TEXT_HTML)
         ).andExpect(MockMvcResultMatchers.status().is4xxClientError());
     }
 
@@ -584,7 +580,7 @@ final class CbsHttpTest {
         throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/create")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept(accept)
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
     }
@@ -594,7 +590,7 @@ final class CbsHttpTest {
     void scopesCabinetFragmentsToTheRequestedSchool() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/20/cabinets")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("text/vnd.surok.cabinets-fragment+html")
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
     }
@@ -616,7 +612,7 @@ final class CbsHttpTest {
     void rendersXsltWithNavigationAndToken() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/create")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .header("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8")
         ).andExpect(MockMvcResultMatchers.status().isOk()).andExpect(
             MockMvcResultMatchers.content().contentTypeCompatibleWith("text/html")
@@ -646,7 +642,7 @@ final class CbsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinets.v1+json").param("name_ct", "Rejected")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.total").value(0));
@@ -670,7 +666,7 @@ final class CbsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinets.v1+json").param("name_ct", "Rejected")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.total").value(0));
@@ -693,7 +689,7 @@ final class CbsHttpTest {
         ).andExpect(MockMvcResultMatchers.status().isNotAcceptable());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinet-v1+json")
         ).andExpect(MockMvcResultMatchers.status().isOk())
             .andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Room"));
@@ -714,16 +710,16 @@ final class CbsHttpTest {
 
     @Test
     void deniesFormMutationForStudent() throws Exception {
-        final MockHttpSession session = this.session(Roles.RoleEnum.STUDENT, 1L);
+        final SessionCookie session = this.session(Roles.RoleEnum.STUDENT, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/create").session(session)
+            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/create").cookie(session)
         ).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
         this.mvc.perform(
             MockMvcRequestBuilders.post("/schools/1/buildings/10/cabinets")
-                .session(session).cookie(form.getResponse().getCookies())
+                .cookie(session).cookie(form.getResponse().getCookies())
                 .param(token.getParameterName(), token.getToken())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("name", "Forbidden")
@@ -734,7 +730,7 @@ final class CbsHttpTest {
     void requiresCsrfOnBrowserMutation() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.post("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("name", "Forbidden")
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
@@ -744,7 +740,7 @@ final class CbsHttpTest {
     void requiresCsrfOnJsonMutation() throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.post("/schools/1/buildings/10/cabinets")
-                .session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+                .cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinet-v1+json")
                 .contentType("application/vnd.surok.cabinet-v1+json")
                 .content("{\"name\":\"Forbidden\"}")
@@ -753,16 +749,16 @@ final class CbsHttpTest {
 
     @Test
     void createsXmlThroughCanonicalForm() throws Exception {
-        final MockHttpSession session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
+        final SessionCookie session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/create").session(session)
+            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/create").cookie(session)
         ).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
         this.mvc.perform(
             MockMvcRequestBuilders.post("/schools/1/buildings/10/cabinets")
-                .session(session).cookie(form.getResponse().getCookies())
+                .cookie(session).cookie(form.getResponse().getCookies())
                 .param(token.getParameterName(), token.getToken())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("name", " Актовый зал ")
@@ -776,20 +772,20 @@ final class CbsHttpTest {
 
     @Test
     void removesThroughCanonicalRouteWithCsrfHeader() throws Exception {
-        final MockHttpSession session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
+        final SessionCookie session = this.session(Roles.RoleEnum.DIRECTOR, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30/edit").session(session)
+            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30/edit").cookie(session)
         ).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
         this.mvc.perform(
             MockMvcRequestBuilders.delete("/schools/1/buildings/10/cabinets/30")
-                .session(session).cookie(form.getResponse().getCookies())
+                .cookie(session).cookie(form.getResponse().getCookies())
                 .header(token.getHeaderName(), token.getToken())
         ).andExpect(MockMvcResultMatchers.status().isNoContent());
         this.mvc.perform(
-            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30").session(session)
+            MockMvcRequestBuilders.get("/schools/1/buildings/10/cabinets/30").cookie(session)
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
     }
 
@@ -799,7 +795,7 @@ final class CbsHttpTest {
         this.mvc.perform(
             MockMvcRequestBuilders.get(
                 String.format("/api/schools/1/buildings/10/cabinets%s", suffix)
-            ).session(this.session(Roles.RoleEnum.DIRECTOR, 1L))
+            ).cookie(this.session(Roles.RoleEnum.DIRECTOR, 1L))
                 .accept("application/vnd.surok.cabinet-v1+json")
         ).andExpect(MockMvcResultMatchers.status().isNotFound());
     }
@@ -879,18 +875,18 @@ final class CbsHttpTest {
     private MockHttpServletRequestBuilder authorized(
         final MockHttpServletRequestBuilder request, final Roles.RoleEnum role
     ) throws Exception {
-        final MockHttpSession session = this.session(role, 1L);
+        final SessionCookie session = this.session(role, 1L);
         final MvcResult form = this.mvc.perform(
-            MockMvcRequestBuilders.get("/users/profile").session(session)
+            MockMvcRequestBuilders.get("/users/profile").cookie(session)
         ).andExpect(MockMvcResultMatchers.status().isOk()).andReturn();
         final CsrfToken token = (CsrfToken) form.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
-        return request.session(session).cookie(form.getResponse().getCookies())
+        return request.cookie(session).cookie(form.getResponse().getCookies())
             .header(token.getHeaderName(), token.getToken());
     }
 
-    private MockHttpSession session(final Roles.RoleEnum role, final Long school)
+    private SessionCookie session(final Roles.RoleEnum role, final Long school)
         throws Exception {
         final UrAccount user = new UrAcPostgres(
             this.ctx,
@@ -914,15 +910,7 @@ final class CbsHttpTest {
         } else {
             user.grant(role);
         }
-        final UrAcAuth principal = new UrAcAuth(user);
-        final MockHttpSession session = new MockHttpSession();
-        session.setAttribute(
-            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new SecurityContextImpl(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())
-            )
-        );
-        return session;
+        return new SessionCookie(this.ctx, user.uid());
     }
 
     @DynamicPropertySource

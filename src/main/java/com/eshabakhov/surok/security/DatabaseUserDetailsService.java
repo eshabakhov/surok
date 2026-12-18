@@ -3,12 +3,13 @@
  */
 package com.eshabakhov.surok.security;
 
-import com.eshabakhov.surok.user.AcPostgres;
 import com.eshabakhov.surok.user.UrAcAuth;
+import com.eshabakhov.surok.user.UrAcPostgres;
 import com.eshabakhov.surok.user.UrsPostgres;
 import java.io.IOException;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -53,7 +54,7 @@ public final class DatabaseUserDetailsService implements UserDetailsService {
     }
 
     @Override
-    public UrAcAuth loadUserByUsername(final String username) throws UsernameNotFoundException {
+    public UserDetails loadUserByUsername(final String username) throws UsernameNotFoundException {
         try {
             return new UrAcAuth(
                 new UrsPostgres(this.ctx).authentication(username), this.operations
@@ -65,12 +66,12 @@ public final class DatabaseUserDetailsService implements UserDetailsService {
     }
 
     /**
-     * Check the current account status for a previously authenticated identity.
+     * Reattach the account from a stored browser login to this application's database.
      *
-     * @param id Account identifier
-     * @return Whether the account is active
+     * @param id Stable account id
+     * @return Actor with current account state
      */
-    boolean active(final long id) {
-        return new AcPostgres(this.ctx, id).alive();
+    UrAcAuth account(final long id) {
+        return new UrAcAuth(new UrAcPostgres(this.ctx, id), this.operations);
     }
 }

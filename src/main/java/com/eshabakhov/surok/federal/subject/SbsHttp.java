@@ -23,7 +23,6 @@ import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -41,6 +40,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -122,7 +122,7 @@ public class SbsHttp {
         final Page page,
         final Sorts sorts,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request,
@@ -184,7 +184,7 @@ public class SbsHttp {
     public ResponseEntity<String> form(
         @PathVariable(required = false) final Long school,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(MediaType.TEXT_HTML)).type();
         final UrAccount user;
@@ -226,7 +226,7 @@ public class SbsHttp {
         @PathVariable(required = false) final Long school,
         @PathVariable final long subject,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "subject-v1").type();
         final Subjects origin;
@@ -271,7 +271,7 @@ public class SbsHttp {
         @PathVariable(required = false) final Long school,
         @PathVariable final long subject,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(MediaType.TEXT_HTML)).type();
         final Subjects origin;
@@ -316,7 +316,7 @@ public class SbsHttp {
         @PathVariable(required = false) final Long school,
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "subject-v1").type();
         final Subjects origin;
@@ -364,7 +364,7 @@ public class SbsHttp {
         @PathVariable(required = false) final Long school,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "subject-v1").type();
         final Subjects origin;
@@ -408,7 +408,7 @@ public class SbsHttp {
         @PathVariable final long subject,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "subject-v1").type();
         final Subjects origin;
@@ -446,7 +446,7 @@ public class SbsHttp {
     public ResponseEntity<Void> remove(
         @PathVariable(required = false) final Long school,
         @PathVariable final long subject, final HttpServletRequest request,
-        @CurrentUser final UrAccount actor
+        @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         new AcHttp(request, "subject-v1").type();
         final Subjects origin;

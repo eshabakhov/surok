@@ -7,8 +7,8 @@ import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.federal.curriculum.requirement.Requirement;
 import com.eshabakhov.surok.federal.curriculum.requirement.RqsPostgres;
 import com.eshabakhov.surok.federal.curriculum.requirement.input.RqInputHttp;
+import com.eshabakhov.surok.security.SessionCookie;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
 import java.util.List;
 import java.util.Map;
@@ -24,10 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -143,7 +139,7 @@ final class RqsHttpTest {
             this.mvc.perform(
                 MockMvcRequestBuilders.get(
                     "/federal/curriculums/17/requirements/{id}", this.optional(5, 0).uid()
-                ).session(this.session(Roles.RoleEnum.STUDENT)).accept(
+                ).cookie(this.session(Roles.RoleEnum.STUDENT)).accept(
                     String.format(
                         "application/vnd.surok.federal-curriculum-requirement-v1+%s", format
                     )
@@ -304,18 +300,18 @@ final class RqsHttpTest {
     private MockHttpServletRequestBuilder authorized(
         final MockHttpServletRequestBuilder request, final Roles.RoleEnum role
     ) throws Exception {
-        final MockHttpSession session = this.session(role);
+        final SessionCookie session = this.session(role);
         final MvcResult page = this.mvc.perform(
-            MockMvcRequestBuilders.get("/federal/subjects").session(session)
+            MockMvcRequestBuilders.get("/federal/subjects").cookie(session)
         ).andReturn();
         final CsrfToken token = (CsrfToken) page.getRequest().getAttribute(
             CsrfToken.class.getName()
         );
-        return request.session(session).cookie(page.getResponse().getCookies())
+        return request.cookie(session).cookie(page.getResponse().getCookies())
             .header(token.getHeaderName(), token.getToken());
     }
 
-    private MockHttpSession session(final Roles.RoleEnum role) throws Exception {
+    private SessionCookie session(final Roles.RoleEnum role) throws Exception {
         final UrAccount user = new UrAcPostgres(
             this.ctx,
             this.ctx.resultQuery(
@@ -330,15 +326,7 @@ final class RqsHttpTest {
         if (role != Roles.RoleEnum.STUDENT) {
             user.grant(role);
         }
-        final UrAcAuth principal = new UrAcAuth(user);
-        final MockHttpSession session = new MockHttpSession();
-        session.setAttribute(
-            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new SecurityContextImpl(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())
-            )
-        );
-        return session;
+        return new SessionCookie(this.ctx, user.uid());
     }
 
     @DynamicPropertySource

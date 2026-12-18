@@ -5,23 +5,20 @@ package com.eshabakhov.surok.security;
 
 import java.time.Instant;
 import org.jooq.DSLContext;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.core.serializer.support.DeserializingConverter;
-import org.springframework.core.serializer.support.SerializingConverter;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -37,7 +34,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Session serialization after a Yandex user-info response.
+ * Browser login after a Yandex user-info response.
  *
  * @since 0.0.1
  */
@@ -84,17 +81,13 @@ final class YandexSessionTest {
         final OAuth2AuthenticationToken token = new OAuth2AuthenticationToken(
             principal, principal.getAuthorities(), client.getRegistrationId()
         );
-        final MockHttpSession session = new MockHttpSession();
-        session.setAttribute(
-            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new DeserializingConverter().convert(
-                new SerializingConverter().convert(new SecurityContextImpl(token))
-            )
-        );
+        final MockHttpServletResponse response = new MockHttpServletResponse();
+        new BrowserLogin(ctx, new ServerProperties(), new DatabaseUserDetailsService(ctx))
+            .onAuthenticationSuccess(new MockHttpServletRequest(), response, token);
         mvc.perform(
-            MockMvcRequestBuilders.get("/schools").accept(MediaType.TEXT_HTML).session(session)
+            MockMvcRequestBuilders.get("/schools").accept(MediaType.TEXT_HTML)
+                .cookie(response.getCookie("SUROK_SESSION"))
         ).andExpect(MockMvcResultMatchers.status().isOk());
-        Assertions.assertInstanceOf(SessionUser.class, principal, "Unexpected OAuth principal");
         server.verify();
     }
 
