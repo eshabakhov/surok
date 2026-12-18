@@ -45,7 +45,7 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-LocalDevPass1!}
       APP_MAINTENANCE_NOTICE: ${APP_MAINTENANCE_NOTICE:-}
       APP_SECURITY_DOCS_ENABLED: ${APP_SECURITY_DOCS_ENABLED:-false}
-      APP_SECURITY_PROMETHEUS_ENABLED: ${APP_SECURITY_PROMETHEUS_ENABLED:-false}
+      APP_SECURITY_PROMETHEUS_ENABLED: ${APP_SECURITY_PROMETHEUS_ENABLED:-true}
       APP_SECURITY_SECURE_COOKIE: ${APP_SECURITY_SECURE_COOKIE:-false}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9500/actuator/health"]
@@ -73,30 +73,64 @@ services:
       - ./haproxy:/usr/local/etc/haproxy
 
   prometheus:
-    profiles: [production]
-    image: prom/prometheus
-    container_name: prometheus
+    profiles: [monitoring, production]
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    depends_on:
+      - surok
+      - alertmanager
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.retention.time=2h"
-      - "--storage.tsdb.min-block-duration=2h"
-      - "--web.external-url=${APP_BASE_URL:-https://surok.ru}/prometheus/"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.external-url=/prometheus/"
       - "--web.route-prefix=/prometheus/"
 
   grafana:
-    profiles: [production]
-    image: grafana/grafana
-    container_name: grafana
+    profiles: [monitoring, production]
+    image: grafana/grafana:13.2.3
+    restart: unless-stopped
     depends_on:
       - prometheus
-    env_file:
-      - path: .env
-        required: false
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:${GRAFANA_PORT:-3000}/grafana/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-admin}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/grafana/api/health"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
     volumes:
       - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  alertmanager:
+    profiles: [monitoring, production]
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+    volumes:
+      - ${ALERTMANAGER_CONFIG:-./monitoring/alertmanager.yml}:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+      - "--cluster.listen-address="
 
 volumes:
   postgres-data:
   grafana-data:
+  prometheus-data:
+  alertmanager-data:

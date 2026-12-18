@@ -1,0 +1,10 @@
+groups:
+  - name: surok
+    rules:
+      - alert: SurokMetricsUnavailable
+        expr: up{job="surok"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus has been unable to scrape Surok for two minutes

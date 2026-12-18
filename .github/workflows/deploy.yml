@@ -80,7 +80,7 @@ jobs:
           rsync -az docker-compose.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
           rsync -az haproxy/haproxy.tmpl haproxy/fullchain.pem \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/haproxy/"
-          rsync -az monitoring/prometheus.yml \
+          rsync -az monitoring/ \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/monitoring/"
 
       - name: Create site.pem
@@ -107,13 +107,16 @@ jobs:
           : "${DB_PASSWORD:?DB_PASSWORD is required}"
           export IMAGE="$2"
           export APP_SECURITY_SECURE_COOKIE="${APP_SECURITY_SECURE_COOKIE:-true}"
+          : "${GF_SECURITY_ADMIN_PASSWORD:?GF_SECURITY_ADMIN_PASSWORD is required}"
+          : "${MONITORING_BASIC_AUTH_USERNAME:?MONITORING_BASIC_AUTH_USERNAME is required}"
+          : "${MONITORING_BASIC_AUTH_PASSWORD:?MONITORING_BASIC_AUTH_PASSWORD is required}"
           export COMPOSE_PROFILES=production
           envsubst '${MONITORING_BASIC_AUTH_USERNAME} ${MONITORING_BASIC_AUTH_PASSWORD}' \
             < haproxy/haproxy.tmpl > haproxy/haproxy.cfg
           docker compose -f docker-compose.yml --profile production config --quiet
           docker compose -f docker-compose.yml --profile production up -d --no-build --pull always \
-            --remove-orphans --wait --wait-timeout 180 haproxy
+            --remove-orphans --wait --wait-timeout 300 haproxy
           docker compose -f docker-compose.yml --profile production exec -T haproxy \
             haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
-          docker compose -f docker-compose.yml --profile production restart haproxy
+          docker compose -f docker-compose.yml --profile production restart prometheus alertmanager grafana haproxy
           EOF
