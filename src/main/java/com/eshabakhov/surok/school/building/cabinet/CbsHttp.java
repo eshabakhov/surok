@@ -22,6 +22,7 @@ import com.eshabakhov.surok.school.building.cabinet.input.CabinetInputException;
 import com.eshabakhov.surok.school.building.cabinet.input.CbInput;
 import com.eshabakhov.surok.school.building.cabinet.input.CbInputHttp;
 import com.eshabakhov.surok.security.CsToken;
+import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -39,7 +40,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -123,7 +123,7 @@ public class CbsHttp {
         final Page page,
         final Sorts sorts,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(
             request,
@@ -194,7 +194,7 @@ public class CbsHttp {
     @GetMapping(value = "/create", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> form(
         @PathVariable final long school, @PathVariable final long building,
-        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount user
+        final HttpServletRequest request, @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(MediaType.TEXT_HTML)).type();
         final School sch = this.operations.operation("Cabinets.form")
@@ -241,7 +241,7 @@ public class CbsHttp {
         @PathVariable final long building,
         @PathVariable final long cabinet,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "cabinet-v1").type();
         final String operation;
@@ -313,7 +313,7 @@ public class CbsHttp {
         @PathVariable final long building,
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "cabinet-v1").type();
         final School target = this.operations.operation("Cabinets.create")
@@ -361,7 +361,7 @@ public class CbsHttp {
         @PathVariable final long building,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "cabinet-v1").type();
         final String base = String.format("/schools/%d/buildings/%d/cabinets", school, building);
@@ -400,7 +400,7 @@ public class CbsHttp {
         @PathVariable final long cabinet,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "cabinet-v1").type();
         final Cabinet revised = this.operations.operation("Cabinets.revise")
@@ -429,7 +429,7 @@ public class CbsHttp {
         @PathVariable final long school,
         @PathVariable final long building,
         @PathVariable final long cabinet,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         this.operations.operation("Cabinets.remove")
             .permission(user, new SlPostgres(this.ctx, school)).permit(user).schools()

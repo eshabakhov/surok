@@ -15,6 +15,7 @@ import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.school.SlPostgres;
 import com.eshabakhov.surok.school.schedule.Schedule;
 import com.eshabakhov.surok.security.CsToken;
+import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +26,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -97,7 +97,7 @@ public class ClsHttp {
         @PathVariable final long schedule,
         final Page page,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "class-loads.v1").type();
         final School sch = this.operations.operation("ClassLoads.selection")
@@ -160,7 +160,7 @@ public class ClsHttp {
         @PathVariable final long schedule,
         @PathVariable final long load,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "class-load-v1").type();
         final School sch = this.operations.operation("ClassLoads.load")

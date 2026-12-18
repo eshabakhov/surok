@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -55,7 +54,7 @@ public final class OaHttp {
     @GetMapping(value = "/api-docs", produces = MediaType.APPLICATION_JSON_VALUE)
     public byte[] json(
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws IOException {
         return this.describe(request, actor).json();
     }
@@ -71,7 +70,7 @@ public final class OaHttp {
     @GetMapping(value = "/api-docs.yaml", produces = "application/vnd.oai.openapi")
     public byte[] yaml(
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws IOException {
         return this.describe(request, actor).yaml();
     }

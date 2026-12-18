@@ -22,6 +22,7 @@ import com.eshabakhov.surok.school.schoolclass.input.ScInput;
 import com.eshabakhov.surok.school.schoolclass.input.ScInputHttp;
 import com.eshabakhov.surok.school.schoolclass.input.SchoolClassInputException;
 import com.eshabakhov.surok.security.CsToken;
+import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -39,7 +40,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -121,7 +121,7 @@ public class ScsHttp {
         final Page page,
         final Sorts sorts,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request,
@@ -190,7 +190,7 @@ public class ScsHttp {
     @GetMapping(value = "/create", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> form(
         @PathVariable final long school, final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(MediaType.TEXT_HTML)).type();
         final School selected = this.operations.operation("SchoolClasses.form")
@@ -235,7 +235,7 @@ public class ScsHttp {
         @PathVariable final long school,
         @PathVariable final long clazz,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "school-class-v1").type();
         final String operation;
@@ -304,7 +304,7 @@ public class ScsHttp {
         @PathVariable final long school,
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "school-class-v1").type();
         final School target = this.operations.operation("SchoolClasses.create")
@@ -350,7 +350,7 @@ public class ScsHttp {
         @PathVariable final long school,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "school-class-v1").type();
         final String base = String.format("/schools/%d/classes", school);
@@ -387,7 +387,7 @@ public class ScsHttp {
         @PathVariable final long clazz,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(request, "school-class-v1").type();
         final SchoolClass revised = this.operations.operation("SchoolClasses.revise")
@@ -413,7 +413,7 @@ public class ScsHttp {
     public ResponseEntity<Void> remove(
         @PathVariable final long school,
         @PathVariable final long clazz,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         this.operations.operation("SchoolClasses.remove")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)

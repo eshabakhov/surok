@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.security.permission;
 
+import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.media.AcHttp;
 import com.eshabakhov.surok.media.MdJson;
 import com.eshabakhov.surok.media.MdXml;
@@ -10,9 +11,9 @@ import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.security.CsToken;
+import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.user.UrAcAuth;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -21,7 +22,6 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -75,7 +75,7 @@ public class PsHttp {
         }
     )
     public ResponseEntity<?> page(
-        @AuthenticationPrincipal final UrAcAuth user, final HttpServletRequest request
+        @CurrentUser final UrAccount user, final HttpServletRequest request
     ) throws Exception {
         final MediaType type = new AcHttp(request, "permissions.v1").type();
         final Permissions permissions = this.catalog.operation("Permissions.read").permission(user)

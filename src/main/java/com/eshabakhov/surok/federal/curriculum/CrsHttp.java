@@ -16,6 +16,7 @@ import com.eshabakhov.surok.media.MdXslt;
 import com.eshabakhov.surok.media.SrWeb;
 import com.eshabakhov.surok.media.XsClasspath;
 import com.eshabakhov.surok.security.CsToken;
+import com.eshabakhov.surok.security.CurrentUser;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,7 +31,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -108,7 +108,7 @@ public class CrsHttp {
     public ResponseEntity<?> create(
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         return CrsHttp.result(
             new AcHttp(
@@ -145,7 +145,7 @@ public class CrsHttp {
     public ResponseEntity<?> create(
         @RequestBody final Map<String, String> fields,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         return CrsHttp.result(
             new AcHttp(request, "federal-curriculum-v1", "federal-curriculum-v2").type(),
@@ -177,7 +177,7 @@ public class CrsHttp {
     public ResponseEntity<?> curriculum(
         @PathVariable final long curriculum,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request, "federal-curriculum-v1", "federal-curriculum-v2"
@@ -230,7 +230,7 @@ public class CrsHttp {
     public ResponseEntity<String> edit(
         @PathVariable final long curriculum,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         return this.operations.operation("Curriculums.edit").permission(actor).permit(
             ResponseEntity.ok().contentType(
@@ -286,7 +286,7 @@ public class CrsHttp {
         @PathVariable final long curriculum,
         @RequestBody final Map<String, String> fields,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         return CrsHttp.result(
             new AcHttp(
@@ -324,7 +324,7 @@ public class CrsHttp {
         final Page page,
         final Sorts sorts,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         final MediaType type = new AcHttp(
             request,
@@ -385,7 +385,7 @@ public class CrsHttp {
     @GetMapping(value = "/create", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> form(
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         return ResponseEntity.ok().contentType(
             new MediaType(
@@ -421,7 +421,7 @@ public class CrsHttp {
     @DeleteMapping("/{curriculum}")
     public ResponseEntity<Void> remove(
         @PathVariable(name = "curriculum") final long id,
-        @AuthenticationPrincipal final UrAccount actor
+        @CurrentUser final UrAccount actor
     ) throws Exception {
         this.operations.operation("Curriculums.remove").permission(actor)
             .permit(this.origin).remove(id);

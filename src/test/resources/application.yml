@@ -1,4 +1,7 @@
 spring:
+  # MockMvc supplies servlet sessions directly. The restart test runs the packaged application.
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
   application:
     name: surok
   liquibase:

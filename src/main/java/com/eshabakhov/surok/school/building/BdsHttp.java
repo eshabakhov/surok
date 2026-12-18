@@ -22,6 +22,7 @@ import com.eshabakhov.surok.school.building.input.BdInput;
 import com.eshabakhov.surok.school.building.input.BdInputHttp;
 import com.eshabakhov.surok.school.building.input.BuildingInputException;
 import com.eshabakhov.surok.security.CsToken;
+import com.eshabakhov.surok.security.CurrentUser;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -35,7 +36,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -101,7 +101,7 @@ public class BdsHttp {
         final Page page,
         final Sorts sorts,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(
             request,
@@ -166,7 +166,7 @@ public class BdsHttp {
     @GetMapping(value = "/create", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> form(
         @PathVariable final long school, final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, List.of(MediaType.TEXT_HTML)).type();
         final UrAccount actor = user.permit("Buildings.form", new SlPostgres(this.ctx, school));
@@ -208,7 +208,7 @@ public class BdsHttp {
         @PathVariable final long school,
         @PathVariable final long building,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "building-v1").type();
         final String operation;
@@ -269,7 +269,7 @@ public class BdsHttp {
         @PathVariable final long school,
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "building-v1").type();
         final School target = user.permit("Buildings.create", new SlPostgres(this.ctx, school))
@@ -328,7 +328,7 @@ public class BdsHttp {
         @PathVariable final long school,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "building-v1").type();
         final String base = String.format("/schools/%d/buildings", school);
@@ -378,7 +378,7 @@ public class BdsHttp {
         @PathVariable final long building,
         @RequestBody final JsonNode json,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         final MediaType type = new AcHttp(request, "building-v1").type();
         final Building revised = user.permit("Building.revise", new SlPostgres(this.ctx, school))
@@ -416,7 +416,7 @@ public class BdsHttp {
     public ResponseEntity<Void> remove(
         @PathVariable final long school,
         @PathVariable final long building,
-        @AuthenticationPrincipal final UrAccount user
+        @CurrentUser final UrAccount user
     ) throws Exception {
         user.permit("Buildings.remove", new SlPostgres(this.ctx, school))
             .schools().school(school).buildings().remove(building);

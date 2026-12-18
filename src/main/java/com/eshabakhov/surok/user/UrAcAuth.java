@@ -11,18 +11,12 @@ import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import java.io.IOException;
 import java.util.Collection;
-import java.util.Map;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 
 /**
- * Current application actor adapted to UserDetails and OAuth2User.
- *
- * <p>Implements both {@link UserDetails} and {@link OAuth2User} so that
- * {@code @AuthenticationPrincipal UrAcAuth} resolves correctly regardless
- * of whether the user signed in via form-login or Yandex OAuth2.</p>
+ * Domain actor with current database permissions and Spring login details.
  * Usage example:
  * <pre>
  * final UrAccount user = new UrAcAuth(dbUser, operations);
@@ -32,7 +26,7 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
  *
  * @since 0.0.1
  */
-public final class UrAcAuth implements UserDetails, OAuth2User, UrAccount {
+public final class UrAcAuth implements UserDetails, UrAccount {
 
     /** User. */
     private final UrAccount user;
@@ -91,16 +85,6 @@ public final class UrAcAuth implements UserDetails, OAuth2User, UrAccount {
     @Override
     public boolean isEnabled() {
         return this.user.account().alive();
-    }
-
-    @Override
-    public String getName() {
-        return this.user.account().username();
-    }
-
-    @Override
-    public Map<String, Object> getAttributes() {
-        return Map.of();
     }
 
     @Override

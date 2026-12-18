@@ -16,7 +16,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,7 +26,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
-import org.springframework.security.web.authentication.www.BasicAuthenticationConverter;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -71,7 +69,7 @@ public class SecurityConfig {
     /** OAuth2 login success handler. */
     private final OAuthSuccessHandler oauthhandler;
 
-    /** OAuth2 user service that resolves Yandex principal to UrAcAuth. */
+    /** OAuth2 user service that resolves the local Yandex account. */
     private final YandexOAuth2UserService oauthservice;
 
     /** Whether API docs are enabled. */
@@ -212,7 +210,7 @@ public class SecurityConfig {
         final BasicAuthenticationFilter basic = new BasicAuthenticationFilter(
             this.authentication(http, encoder), new ScError()
         );
-        basic.setAuthenticationConverter(new BcWeb(new BasicAuthenticationConverter()));
+        basic.setAuthenticationConverter(new BcWeb());
         final MediaTypeRequestMatcher wildcard = new MediaTypeRequestMatcher(MediaType.ALL);
         wildcard.setUseEquals(true);
         final MediaTypeRequestMatcher data = new MediaTypeRequestMatcher(
@@ -224,7 +222,9 @@ public class SecurityConfig {
         return http
             .httpBasic(AbstractHttpConfigurer::disable)
             .anonymous(access -> access.principal(new UrAnonymous()))
-            .addFilterAt(basic, BasicAuthenticationFilter.class)
+            .addFilterAt(basic, BasicAuthenticationFilter.class).addFilterAfter(
+                new ActiveAccountFilter(this.userdetails), BasicAuthenticationFilter.class
+            )
             .cors(Customizer.withDefaults()).csrf(
                 csrf -> csrf
                     .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -316,7 +316,8 @@ public class SecurityConfig {
     private AuthenticationManager authentication(
         final HttpSecurity http, final PasswordEncoder encoder
     ) {
-        final DaoAuthenticationProvider provider = new DaoAuthenticationProvider(this.userdetails);
+        final AccountAuthenticationProvider provider =
+            new AccountAuthenticationProvider(this.userdetails);
         provider.setPasswordEncoder(encoder);
         provider.setHideUserNotFoundExceptions(false);
         final AuthenticationManager manager = new ProviderManager(provider);
