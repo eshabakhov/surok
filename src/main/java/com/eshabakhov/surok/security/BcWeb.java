@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.AuthenticationConverter;
+import org.springframework.security.web.authentication.www.BasicAuthenticationConverter;
 
 /**
  * Basic credentials for API requests without an established website session.
@@ -20,6 +21,13 @@ public final class BcWeb implements AuthenticationConverter {
 
     /** Basic credentials converter. */
     private final AuthenticationConverter origin;
+
+    /**
+     * Basic authentication for non-browser requests.
+     */
+    public BcWeb() {
+        this(new BasicAuthenticationConverter());
+    }
 
     /**
      * New website-aware converter.

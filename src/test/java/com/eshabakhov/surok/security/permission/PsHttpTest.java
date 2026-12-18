@@ -4,6 +4,7 @@
 package com.eshabakhov.surok.security.permission;
 
 import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.security.SessionCookie;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -30,11 +31,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -367,11 +365,7 @@ final class PsHttpTest {
             UsernamePasswordAuthenticationToken.authenticated(
                 principal, "", principal.getAuthorities()
             );
-        final MockHttpSession session = new MockHttpSession();
-        session.setAttribute(
-            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new SecurityContextImpl(token)
-        );
+        final SessionCookie session = new SessionCookie(ctx, actor.uid());
         final List<List<?>> results = new ArrayList<>(2);
         for (final boolean allowed : List.of(true, false)) {
             if (!allowed) {
@@ -408,7 +402,7 @@ final class PsHttpTest {
                     new ObjectMapper().readTree(swagger.getContentAsString()).path("paths")
                         .path("/schools/{school}/buildings/{building}").has("put"),
                     mvc.perform(
-                        MockMvcRequestBuilders.put("/schools/1/buildings/10").session(session)
+                        MockMvcRequestBuilders.put("/schools/1/buildings/10").cookie(session)
                             .accept("application/vnd.surok.building-v1+json")
                             .contentType("application/vnd.surok.building-v1+json")
                             .content("{\"name\":\"Корпус лицея\"}")

@@ -31,12 +31,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -329,19 +326,14 @@ final class SecurityConfigTest {
     void ignoresWebsiteSessionsInDocumentation(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAcAuth user = new UrAcAuth(SecurityConfigTest.administrator(ctx));
-        final MockHttpSession session = new MockHttpSession();
-        session.setAttribute(
-            HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new SecurityContextImpl(
-                UsernamePasswordAuthenticationToken.authenticated(user, "", user.getAuthorities())
-            )
-        );
         MatcherAssert.assertThat(
             "Swagger inherited the website administrator session",
             new ObjectMapper().readTree(
-                mvc.perform(MockMvcRequestBuilders.get("/api-docs").session(session))
-                    .andReturn().getResponse().getContentAsString()
+                mvc.perform(
+                    MockMvcRequestBuilders.get("/api-docs").cookie(
+                        new SessionCookie(ctx, SecurityConfigTest.administrator(ctx).uid())
+                    )
+                ).andReturn().getResponse().getContentAsString()
             ).path("paths").has("/federal/curriculums"),
             Matchers.is(false)
         );

@@ -4,6 +4,7 @@
 package com.eshabakhov.surok.security;
 
 import com.eshabakhov.surok.user.UrAcAuth;
+import com.eshabakhov.surok.user.UrAcPostgres;
 import com.eshabakhov.surok.user.UrsPostgres;
 import java.io.IOException;
 import org.jooq.DSLContext;
@@ -62,5 +63,15 @@ public final class DatabaseUserDetailsService implements UserDetailsService {
         } catch (final Exception ex) {
             throw new UsernameNotFoundException(String.format("User '%s' not found", username), ex);
         }
+    }
+
+    /**
+     * Reattach the account from a stored browser login to this application's database.
+     *
+     * @param id Stable account id
+     * @return Actor with current account state
+     */
+    UrAcAuth account(final long id) {
+        return new UrAcAuth(new UrAcPostgres(this.ctx, id), this.operations);
     }
 }

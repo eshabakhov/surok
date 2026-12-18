@@ -116,8 +116,19 @@
                 created_at timestamptz NOT NULL DEFAULT NOW(),
                 deleted timestamptz
             );
+
+            CREATE TABLE public.web_session (
+                token_hash bytea PRIMARY KEY,
+                user_id bigint NOT NULL REFERENCES public."user"(id) ON DELETE CASCADE,
+                expires_at timestamptz NOT NULL
+            );
+            CREATE INDEX web_session_expiry ON public.web_session (expires_at);
             ]]>
         </sql>
+        <rollback>
+            DROP TABLE public.web_session;
+            DROP TABLE public."user";
+        </rollback>
     </changeSet>
     <changeSet id="surok-tables/v1/02-02-2025/4" author="Shabakhov_Eset">
         <sql>
