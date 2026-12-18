@@ -122,7 +122,10 @@ publishes images from `main` to GHCR with commit SHA and `latest` tags.
 The [Deploy workflow](.github/workflows/deploy.yml) runs only when started
 manually. After a successful build on `main`, open Actions → Deploy → Run
 workflow, select `main`, and enter the full commit SHA of the published image
-in `revision`.
+in `revision`. Deploy verifies that this SHA has a successful Build from a push
+or manual run on `main` before using the production environment. In GitHub
+Settings → Environments → production, restrict deployment branches to `main`
+and keep deployment secrets in that environment.
 
 Production services are defined by the `production` profile in
 [docker-compose.yml](docker-compose.yml). Deployment configuration and required
