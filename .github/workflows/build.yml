@@ -15,22 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    timeout-minutes: 25
+  config:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
 
       - name: Validate Compose configuration
         run: |
@@ -47,30 +36,89 @@ jobs:
           docker compose run --rm --no-deps --entrypoint /bin/amtool alertmanager \
             check-config /etc/alertmanager/alertmanager.yml
 
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
       - name: Test, check quality and build JAR
         run: ./mvnw -ntp --batch-mode clean verify -Pqulice
 
-      - name: Resolve image name
-        id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: surok-jar
+          path: target/surok.jar
+          if-no-files-found: error
+          overwrite: true
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+  image:
+    needs: [config, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
 
-      - name: Login to GHCR
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+      - uses: actions/download-artifact@v4
+        with:
+          name: surok-jar
+          path: target
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image from the verified JAR
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          target: prebuilt
+          tags: surok:${{ github.sha }}
+          outputs: type=docker,dest=/tmp/surok-image.tar
+
+      - uses: actions/upload-artifact@v4
+        if: >-
+          github.repository == 'eshabakhov/surok' && github.ref == 'refs/heads/main' &&
+          github.event_name != 'pull_request'
+        with:
+          name: surok-image
+          path: /tmp/surok-image.tar
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: image
+    if: >-
+      github.repository == 'eshabakhov/surok' && github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: surok-image
+          path: /tmp
+
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build Docker image and publish main
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          target: prebuilt
-          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          tags: |
-            ${{ steps.image.outputs.name }}:latest
-            ${{ steps.image.outputs.name }}:${{ github.sha }}
+      - name: Publish the verified image
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker load --input /tmp/surok-image.tar
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag "surok:$GITHUB_SHA" "$image:$tag"
+            docker push "$image:$tag"
+          done

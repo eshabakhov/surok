@@ -16,7 +16,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    if: github.repository == 'eshabakhov/surok' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      revision: ${{ steps.release.outputs.revision }}
+      image: ${{ steps.release.outputs.image }}
+    steps:
+      - name: Resolve release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$REVISION" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'A full lowercase commit SHA is required' >&2
+            exit 1
+          fi
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs"
+          for event in push workflow_dispatch; do
+            count=$(gh api --method GET "$endpoint" -f branch=main -f head_sha="$REVISION" \
+              -f event="$event" -f status=success -F per_page=1 --jq '.total_count')
+            if (( count > 0 )); then
+              echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
+              echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:$REVISION" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No successful main Build found for $REVISION" >&2
+          exit 1
+
   deploy:
+    needs: verify
     timeout-minutes: 15
     runs-on: ubuntu-24.04
     environment: production
@@ -25,27 +59,17 @@ jobs:
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
     steps:
-      - name: Resolve release
-        id: release
-        env:
-          REVISION: ${{ inputs.revision }}
+      - name: Validate deployment path
         run: |
-          set -euo pipefail
-          if [[ ! "$REVISION" =~ ^[0-9a-f]{40}$ ]]; then
-            echo 'A full lowercase commit SHA is required' >&2
-            exit 1
-          fi
           if [[ ! "$DEPLOY_PATH" =~ ^/[a-zA-Z0-9_./-]+$ ]]; then
             echo 'DEPLOY_PATH must be an absolute path without spaces or shell characters' >&2
             exit 1
           fi
-          echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
-          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:$REVISION" >> "$GITHUB_OUTPUT"
 
       - name: Checkout release config
         uses: actions/checkout@v7
         with:
-          ref: ${{ steps.release.outputs.revision }}
+          ref: ${{ needs.verify.outputs.revision }}
           persist-credentials: false
 
       - name: Start SSH agent
@@ -59,7 +83,7 @@ jobs:
       - name: Login and pull release
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-          IMAGE: ${{ steps.release.outputs.image }}
+          IMAGE: ${{ needs.verify.outputs.image }}
         run: |
           set -euo pipefail
           # Expand the runner's actor in the remote command
@@ -96,7 +120,7 @@ jobs:
 
       - name: Deploy published image
         env:
-          IMAGE: ${{ steps.release.outputs.image }}
+          IMAGE: ${{ needs.verify.outputs.image }}
         run: |
           ssh "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "'$DEPLOY_PATH'" "'$IMAGE'" <<'EOF'
           set -euo pipefail
