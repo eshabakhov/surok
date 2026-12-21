@@ -4,6 +4,8 @@
 package com.eshabakhov.surok.security;
 
 import com.eshabakhov.surok.Printable;
+import com.eshabakhov.surok.School;
+import com.eshabakhov.surok.UrAccount;
 import java.util.stream.StreamSupport;
 import org.springframework.web.bind.annotation.RequestMethod;
 
@@ -21,6 +23,29 @@ public interface Operations extends Printable {
      * @return Operations in declaration order
      */
     Iterable<Operation> iterate();
+
+    /**
+     * Authorize an account using its current global assignments.
+     *
+     * @param identifier Declared operation
+     * @param actor Current account
+     * @return Authorized account
+     */
+    default UrAccount permit(final String identifier, final UrAccount actor) {
+        return this.operation(identifier).permission(actor).permit(actor);
+    }
+
+    /**
+     * Authorize an account in the requested school.
+     *
+     * @param identifier Declared operation
+     * @param actor Current account
+     * @param school Target school
+     * @return Authorized account
+     */
+    default UrAccount permit(final String identifier, final UrAccount actor, final School school) {
+        return this.operation(identifier).permission(actor, school).permit(actor);
+    }
 
     /**
      * Find an operation by its identifier.

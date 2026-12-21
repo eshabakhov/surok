@@ -3,12 +3,15 @@
  */
 package com.eshabakhov.surok.security;
 
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 /**
  * Operation lookup combines HTTP paths and internal declarations.
@@ -17,6 +20,40 @@ import org.springframework.core.io.ByteArrayResource;
  * @since 0.0.1
  */
 final class OpsCatalogTest {
+
+    /** All default consumers share the catalog created at startup. */
+    @Test
+    void sharesPackagedOperationDefinitions() {
+        MatcherAssert.assertThat(
+            "Default catalogs rebuilt the packaged operation definitions",
+            new OaYaml().operations(), Matchers.sameInstance(new OaYaml().operations())
+        );
+    }
+
+    /**
+     * Both lookup forms reuse the same operation from a single-use YAML stream.
+     *
+     * @throws Exception If the description cannot be read
+     */
+    @Test
+    void reusesDefinitionsFromASingleRead() throws Exception {
+        final OpenApi api = new OaYaml(
+            new InputStreamResource(
+                new ByteArrayInputStream(
+                    """
+                    paths:
+                        /школы:
+                            post: {operationId: Schools.create, x-roles: [ADMIN]}
+                    """.getBytes(StandardCharsets.UTF_8)
+                )
+            )
+        );
+        MatcherAssert.assertThat(
+            "The route and identifier resolved different operation definitions",
+            api.operations().operation("/школы", RequestMethod.POST),
+            Matchers.sameInstance(api.operations().operation("Schools.create"))
+        );
+    }
 
     /** Rejects duplicate identifiers before a domain operation can resolve the wrong rule. */
     @Test
