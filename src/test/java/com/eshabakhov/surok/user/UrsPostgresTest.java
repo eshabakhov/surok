@@ -3,12 +3,14 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Accounts;
+import com.eshabakhov.surok.Members;
 import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.Users;
 import com.eshabakhov.surok.page.PageRequest;
 import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -74,9 +76,9 @@ final class UrsPostgresTest {
             login, "ValidPassword1!", String.format("%s@example.org", login)
         );
         admin.grant(Roles.RoleEnum.ADMIN);
-        final Users members = new SlsPostgres(ctx).create(
+        final Members members = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Школа")
-        ).users();
+        ).members();
         members.add(admin, Roles.RoleEnum.TEACHER);
         MatcherAssert.assertThat(
             "The enrollment search returned school positions instead of global roles",
@@ -94,7 +96,7 @@ final class UrsPostgresTest {
      */
     @Test
     void pagesGlobalAccountsByLogin(@Autowired final DSLContext ctx) throws Exception {
-        final Users accounts = new UrsPostgres(ctx);
+        final Accounts accounts = new UrsPostgres(ctx);
         final String prefix = UUID.randomUUID().toString();
         for (final String suffix : List.of("b", "a")) {
             final String login = String.format("%s-%s", prefix, suffix);
@@ -189,7 +191,7 @@ final class UrsPostgresTest {
             String.format("Удаление %s", UUID.randomUUID()),
             "ValidPassword1!", String.format("%s@example.com", UUID.randomUUID())
         );
-        new UrsPostgres(ctx).remove(user.uid());
+        new UrsPostgres(ctx).deactivate(user.uid());
         Assertions.assertThrows(
             UserNotFoundException.class,
             () -> new UrsPostgres(ctx).identification(user.uid()),
@@ -218,9 +220,9 @@ final class UrsPostgresTest {
         final long second = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Вторая школа")
         ).uid();
-        final UrAccount initial = new UrsPostgres(ctx, first).add(user);
+        final UrAccount initial = new PostgresMemberships(ctx, first).add(user);
         initial.grant(Roles.RoleEnum.DIRECTOR);
-        final UrAccount other = new UrsPostgres(ctx, second).add(user);
+        final UrAccount other = new PostgresMemberships(ctx, second).add(user);
         initial.revoke(other.grant(Roles.RoleEnum.TEACHER).uid());
         Assertions.assertEquals(
             List.of("DIRECTOR"),
@@ -230,7 +232,12 @@ final class UrsPostgresTest {
             List.of("TEACHER"),
             other.roles().list().stream().map(Role::name).toList()
         );
-        new UrsPostgres(ctx, first).remove(user.uid());
+        final WebSessions sessions = new WebSessions(ctx, Duration.ofMinutes(30));
+        final String token = sessions.open(user.uid(), "", false);
+        new PostgresMemberships(ctx, first).remove(user.uid());
+        Assertions.assertEquals(
+            user.uid(), sessions.resume(token), "Removing membership revoked the session"
+        );
         Assertions.assertFalse(user.schools().contains(first));
         Assertions.assertTrue(user.schools().contains(second));
         Assertions.assertEquals(
@@ -255,7 +262,7 @@ final class UrsPostgresTest {
             "Creating the school added an unsolicited member",
             creator.schools().create(
                 new SlInputName(new SlInput(), "Школа создателя")
-            ).users().iterate(),
+            ).members().iterate(),
             Matchers.emptyIterable()
         );
     }
@@ -290,9 +297,85 @@ final class UrsPostgresTest {
             String.format("Удалённый-%s", UUID.randomUUID()), "ValidPassword1!",
             String.format("%s@example.com", UUID.randomUUID())
         );
-        new UrsPostgres(ctx).remove(user.uid());
+        new UrsPostgres(ctx).deactivate(user.uid());
         Assertions.assertFalse(
             new UrAcAuth(user).isEnabled(), "A deleted account remained enabled for authentication"
+        );
+    }
+
+    /**
+     * Account deactivation removes sessions from all browsers and prevents a new login.
+     *
+     * @param ctx Database context
+     * @throws Exception If persistence fails
+     */
+    @Test
+    void deactivationRevokesEverySessionAndPreventsLogin(@Autowired final DSLContext ctx)
+        throws Exception {
+        final String login = UUID.randomUUID().toString();
+        final Accounts accounts = new UrsPostgres(ctx);
+        final UrAccount user = accounts.register(
+            login, "ValidPassword1!", String.format("%s@example.org", login)
+        );
+        final WebSessions sessions = new WebSessions(ctx, Duration.ofMinutes(30));
+        sessions.open(user.uid(), "", false);
+        sessions.open(user.uid(), "", false);
+        accounts.deactivate(user.uid());
+        Assertions.assertAll(
+            () -> Assertions.assertThrows(
+                UserNotFoundException.class, () -> accounts.authentication(login)
+            ),
+            () -> Assertions.assertEquals(
+                0, ctx.fetchOne(
+                    "SELECT COUNT(*) FROM public.web_session WHERE user_id = ?", user.uid()
+                ).get(0, Integer.class),
+                "Deactivation retained browser sessions"
+            )
+        );
+    }
+
+    /**
+     * Enrollment assigns a school role to an existing account.
+     *
+     * @param ctx Database context
+     * @throws Exception If registration fails
+     */
+    @Test
+    void enrollsAnExistingAccountAsAStudent(@Autowired final DSLContext ctx) throws Exception {
+        final Members members = new SlsPostgres(ctx).create(
+            new SlInputName(new SlInput(), "Гимназия")
+        ).members();
+        final String login = UUID.randomUUID().toString();
+        final UrAccount account = new UrsPostgres(ctx).register(
+            login, "ValidPassword1!", String.format("%s@example.org", login)
+        );
+        members.add(account, Roles.RoleEnum.STUDENT);
+        MatcherAssert.assertThat(
+            "The enrolled student has incorrect school roles",
+            members.identification(account.uid()).roles().list().stream().map(Role::name).toList(),
+            Matchers.contains(Roles.RoleEnum.STUDENT.name())
+        );
+    }
+
+    /**
+     * A failed school enrollment leaves the platform account available for login.
+     *
+     * @param ctx Database context
+     * @throws Exception If registration or authentication fails
+     */
+    @Test
+    void preservesTheAccountWhenEnrollmentFails(@Autowired final DSLContext ctx) throws Exception {
+        final String login = UUID.randomUUID().toString();
+        final Accounts accounts = new UrsPostgres(ctx);
+        final UrAccount account = accounts.register(
+            login, "ValidPassword1!", String.format("%s@example.org", login)
+        );
+        Assertions.assertThrows(
+            UserNotFoundException.class, () -> new PostgresMemberships(ctx, -1L).add(account)
+        );
+        Assertions.assertEquals(
+            account.uid(), accounts.authentication(login).uid(),
+            "Failed enrollment made the platform account unavailable"
         );
     }
 

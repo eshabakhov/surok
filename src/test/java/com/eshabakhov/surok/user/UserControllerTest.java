@@ -106,7 +106,9 @@ final class UserControllerTest {
                 .param("filter", String.format("name:%s", login))
                 .with(SecurityMockMvcRequestPostProcessors.user(principal))
         ).andReturn();
-        final boolean exists = accounts.search(login).iterator().hasNext();
+        final boolean exists = ctx.fetchOne(
+            "SELECT id FROM public.\"user\" WHERE username = ?", login
+        ) != null;
         MatcherAssert.assertThat(
             "The administrator form or its account creation permission was incorrect",
             List.of(
@@ -162,7 +164,7 @@ final class UserControllerTest {
             actor.grant(role);
         } else {
             query = member.account().username().substring(0, 12);
-            school.users().add(actor).grant(role);
+            school.members().add(actor).grant(role);
         }
         final String path = String.format("/schools/%d/users", school.uid());
         final UrAcAuth principal = new UrAcAuth(actor);
@@ -189,9 +191,9 @@ final class UserControllerTest {
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .with(SecurityMockMvcRequestPostProcessors.user(principal))
                 ).andReturn().getResponse().getStatus(),
-                school.users().contains(member),
-                school.users().contains(member)
-                    && school.users().identification(member.uid()).roles().list().stream()
+                school.members().contains(member),
+                school.members().contains(member)
+                    && school.members().identification(member.uid()).roles().list().stream()
                     .anyMatch(assigned -> assigned.name().equals(scenario.getString(1)))
             ),
             Matchers.contains(
@@ -268,8 +270,8 @@ final class UserControllerTest {
                 .with(SecurityMockMvcRequestPostProcessors.csrf())
                 .with(SecurityMockMvcRequestPostProcessors.user(principal))
         ).andReturn();
-        final boolean enrolled = school.users().contains(actor);
-        school.users().add(actor);
+        final boolean enrolled = school.members().contains(actor);
+        school.members().add(actor);
         final MvcResult api = mvc.perform(
             MockMvcRequestBuilders.post(
                 "/schools/{school}/users/{id}/roles", school.uid(), actor.uid()
@@ -286,7 +288,7 @@ final class UserControllerTest {
                 mapper.readTree(form.getResponse().getContentAsString()).path("message").asText(),
                 enrolled, api.getResponse().getStatus(),
                 mapper.readTree(api.getResponse().getContentAsString()).path("message").asText(),
-                school.users().identification(actor.uid()).roles().list()
+                school.members().identification(actor.uid()).roles().list()
             ),
             Matchers.contains(
                 400, scenario.getString(1), false, 400, scenario.getString(1), List.of()
@@ -570,11 +572,12 @@ final class UserControllerTest {
         final School school = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Школа состава")
         );
-        final UrAccount actor = school.users().register(
+        final UrAccount actor = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        school.users().add(
+        school.members().add(actor, Roles.RoleEnum.STUDENT);
+        school.members().add(
             new UrsPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
@@ -639,10 +642,11 @@ final class UserControllerTest {
         final School school = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Школа ученика")
         );
-        final UrAccount member = school.users().register(
+        final UrAccount member = new UrsPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
+        school.members().add(member, Roles.RoleEnum.STUDENT);
         final String type = String.format("application/vnd.surok.school-user.v1+%s", format);
         final MvcResult result = mvc.perform(
             MockMvcRequestBuilders.get("/schools/{school}/users/{id}", school.uid(), member.uid())
@@ -718,7 +722,7 @@ final class UserControllerTest {
         final School school = actor.schools().create(
             new SlInputName(new SlInput(), "Школа для проверки ролей")
         );
-        school.users().add(target);
+        school.members().add(target);
         final String path;
         final String name;
         final String type;
@@ -727,7 +731,7 @@ final class UserControllerTest {
             path = String.format("/schools/%d/users/%d/roles", school.uid(), target.uid());
             name = "STUDENT";
             type = "application/vnd.surok.school-role.v1+json";
-            roles = school.users().identification(target.uid()).roles();
+            roles = school.members().identification(target.uid()).roles();
         } else {
             path = String.format("/users/%d/roles", target.uid());
             name = "ADMIN";
@@ -821,8 +825,8 @@ final class UserControllerTest {
             final School school = new SlsPostgres(ctx).create(
                 new SlInputName(new SlInput(), "Школа для проверки доступа")
             );
-            school.users().add(target);
-            final long assignment = school.users().identification(target.uid())
+            school.members().add(target);
+            final long assignment = school.members().identification(target.uid())
                 .grant(Roles.RoleEnum.STUDENT).uid();
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
@@ -954,12 +958,12 @@ final class UserControllerTest {
                 path = String.format("/schools/%d/users/%d/roles", school.uid(), actor.uid());
                 type = "application/vnd.surok.school-role.v1+json";
                 name = "TEACHER";
-                holder = school.users().add(actor);
+                holder = school.members().add(actor);
                 holder.grant(Roles.RoleEnum.DIRECTOR);
             }
             final UrAcAuth principal = new UrAcAuth(actor);
             if ("membership".equals(change)) {
-                school.users().remove(actor.uid());
+                school.members().remove(actor.uid());
             } else {
                 for (final Role role : holder.roles().list()) {
                     holder.revoke(role.uid());

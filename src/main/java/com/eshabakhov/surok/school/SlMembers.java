@@ -4,8 +4,8 @@
 package com.eshabakhov.surok.school;
 
 import com.eshabakhov.surok.Media;
+import com.eshabakhov.surok.Members;
 import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.Users;
 import com.eshabakhov.surok.federal.subject.Subjects;
 import com.eshabakhov.surok.school.building.Buildings;
 import com.eshabakhov.surok.school.schedule.Schedules;
@@ -23,7 +23,7 @@ public final class SlMembers implements School {
     private final long id;
 
     /** Represented school members. */
-    private final Users members;
+    private final Members members;
 
     /**
      * New school membership model.
@@ -31,7 +31,7 @@ public final class SlMembers implements School {
      * @param id Representative school identifier
      * @param members School members
      */
-    public SlMembers(final long id, final Users members) {
+    public SlMembers(final long id, final Members members) {
         this.id = id;
         this.members = members;
     }
@@ -47,7 +47,7 @@ public final class SlMembers implements School {
     }
 
     @Override
-    public Users users() {
+    public Members members() {
         return this.members;
     }
 

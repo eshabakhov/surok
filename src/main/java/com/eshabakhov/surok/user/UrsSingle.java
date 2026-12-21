@@ -3,6 +3,7 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Members;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.Users;
@@ -16,7 +17,7 @@ import java.util.Set;
  *
  * @since 0.0.1
  */
-public final class UrsSingle implements Users {
+public final class UrsSingle implements Members {
 
     /** Represented account. */
     private final UrAccount user;
@@ -71,13 +72,6 @@ public final class UrsSingle implements Users {
     }
 
     @Override
-    public UrAccount register(
-        final String username, final String password, final String email
-    ) {
-        throw new UnsupportedOperationException("Read-only membership cannot register an account");
-    }
-
-    @Override
     public UrAccount identification(final String login) {
         throw new UnsupportedOperationException("Representative membership has no account logins");
     }
@@ -91,12 +85,7 @@ public final class UrsSingle implements Users {
     }
 
     @Override
-    public UrAccount authentication(final String login) {
-        throw new UnsupportedOperationException("Representative membership cannot authenticate");
-    }
-
-    @Override
-    public void remove(final Long id) {
+    public void remove(final long id) {
         throw new UnsupportedOperationException(
             String.format("Read-only membership cannot remove account %d", id)
         );

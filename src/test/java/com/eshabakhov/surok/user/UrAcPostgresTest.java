@@ -107,9 +107,9 @@ final class UrAcPostgresTest {
         final School school = new SlsPostgres(ctx, actor).create(
             new SlInputName(new SlInput(), "Школа проверки доступа")
         );
-        school.users().add(actor, Roles.RoleEnum.DIRECTOR);
+        school.members().add(actor, Roles.RoleEnum.DIRECTOR);
         actor.permit("Buildings.create", school).schools().school(school.uid());
-        school.users().remove(actor.uid());
+        school.members().remove(actor.uid());
         Assertions.assertThrows(
             AccessDeniedException.class, () -> actor.permit("Buildings.create", school),
             "The account retained permission after losing school membership"

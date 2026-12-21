@@ -206,7 +206,7 @@ final class SlsPostgresTest {
         final School school = this.collection().create(
             new SlInputName(new SlInput(), "Школа в коллекции")
         );
-        school.users().add(actor);
+        school.members().add(actor);
         actor.schools().remove(school.uid());
         MatcherAssert.assertThat(
             "The scoped repository did not remove its school",

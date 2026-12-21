@@ -8,8 +8,13 @@ import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.ResultPage;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.Users;
+import com.eshabakhov.surok.page.ResponsePage;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.function.LongFunction;
+import org.jooq.Record;
+import org.jooq.Result;
 
 /**
  * One page of accounts from a global or school collection.
@@ -26,6 +31,30 @@ final class UrsSelected implements Users {
 
     /** Result pagination. */
     private final ResultPage page;
+
+    /**
+     * A page of database rows with local or global account details.
+     *
+     * @param origin Full collection
+     * @param rows Selected rows with total count
+     * @param page Requested page
+     * @param accounts Account lookup by identifier
+     * @checkstyle ParameterNumberCheck (5 lines)
+     */
+    UrsSelected(
+        final Users origin, final Result<Record> rows, final Page page,
+        final LongFunction<UrAccount> accounts
+    ) {
+        this(
+            origin, rows.stream().filter(row -> row.get("id") != null).<UrAccount>map(
+                row -> new UrAcListed(
+                    accounts.apply(row.get("id", Long.class)), row.get("username", String.class),
+                    Arrays.stream(row.get("roles", String[].class))
+                        .map(Roles.RoleEnum::valueOf).map(RlNamed::new).toList()
+                )
+            ).toList(), new ResponsePage(page, rows.getFirst().get("total", Integer.class))
+        );
+    }
 
     /**
      * New school user selection.
@@ -63,27 +92,6 @@ final class UrsSelected implements Users {
     }
 
     @Override
-    public UrAccount add(final UrAccount user) throws Exception {
-        return this.origin.add(user);
-    }
-
-    @Override
-    public void add(final UrAccount account, final Roles.RoleEnum position) throws Exception {
-        this.origin.add(account, position);
-    }
-
-    @Override
-    public Iterable<UrAccount> search(final String query) {
-        return this.origin.search(query);
-    }
-
-    @Override
-    public UrAccount register(final String username, final String password, final String email)
-        throws Exception {
-        return this.origin.register(username, password, email);
-    }
-
-    @Override
     public UrAccount identification(final String login) throws Exception {
         return this.origin.identification(login);
     }
@@ -91,15 +99,5 @@ final class UrsSelected implements Users {
     @Override
     public UrAccount identification(final Long id) throws UserNotFoundException {
         return this.origin.identification(id);
-    }
-
-    @Override
-    public UrAccount authentication(final String login) throws Exception {
-        return this.origin.authentication(login);
-    }
-
-    @Override
-    public void remove(final Long id) throws Exception {
-        this.origin.remove(id);
     }
 }

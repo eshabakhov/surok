@@ -60,7 +60,7 @@ final class UrAcRoleTest {
         final UrAccount actor = new UrAcRole(31L, Roles.RoleEnum.DIRECTOR);
         MatcherAssert.assertThat(
             "The representative account was missing from its school's administration",
-            actor.schools().school(actor.uid()).users().selection(
+            actor.schools().school(actor.uid()).members().selection(
                 Set.of(Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR), "",
                 new PageRequest(15, 1)
             ).iterate().iterator().next().uid(),

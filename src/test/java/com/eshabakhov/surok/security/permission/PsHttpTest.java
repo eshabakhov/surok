@@ -5,10 +5,10 @@ package com.eshabakhov.surok.security.permission;
 
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.SessionCookie;
+import com.eshabakhov.surok.user.PostgresMemberships;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
-import com.eshabakhov.surok.user.UrsPostgres;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -289,7 +289,9 @@ final class PsHttpTest {
         if (!arguments.getString(7).isEmpty()) {
             for (final String membership : arguments.getString(7).split(";", -1)) {
                 final String[] fields = membership.split(":", 2);
-                final UrsPostgres members = new UrsPostgres(ctx, Long.valueOf(fields[0]));
+                final PostgresMemberships members = new PostgresMemberships(
+                    ctx, Long.parseLong(fields[0])
+                );
                 members.add(actor).grant(Roles.RoleEnum.valueOf(fields[1]));
             }
         }
@@ -356,7 +358,7 @@ final class PsHttpTest {
         if (role == Roles.RoleEnum.ADMIN) {
             holder = actor;
         } else {
-            final UrsPostgres members = new UrsPostgres(ctx, 1L);
+            final PostgresMemberships members = new PostgresMemberships(ctx, 1L);
             holder = members.add(actor);
         }
         final long identity = holder.grant(role).uid();

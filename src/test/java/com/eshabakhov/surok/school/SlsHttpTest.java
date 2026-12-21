@@ -9,6 +9,7 @@ import com.eshabakhov.surok.page.PageRequest;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
+import com.eshabakhov.surok.user.PostgresMemberships;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -596,7 +597,7 @@ final class SlsHttpTest {
                 .content("{\"role\":\"TEACHER\"}")
         ).andExpect(MockMvcResultMatchers.status().isCreated());
         MatcherAssert.assertThat(
-            new UrsPostgres(this.ctx, 3L).identification(member.uid())
+            new PostgresMemberships(this.ctx, 3L).identification(member.uid())
                 .roles().list().getFirst().name(),
             Matchers.is("TEACHER")
         );
@@ -606,7 +607,7 @@ final class SlsHttpTest {
             ).with(SecurityMockMvcRequestPostProcessors.csrf())
         ).andExpect(MockMvcResultMatchers.status().isNoContent());
         MatcherAssert.assertThat(
-            new UrsPostgres(this.ctx, 3L).contains(member), Matchers.is(false)
+            new PostgresMemberships(this.ctx, 3L).contains(member), Matchers.is(false)
         );
         MatcherAssert.assertThat(
             new UrsPostgres(this.ctx).contains(member), Matchers.is(true)
@@ -639,7 +640,7 @@ final class SlsHttpTest {
             )
         );
         MatcherAssert.assertThat(
-            new UrsPostgres(this.ctx, 3L).contains(member), Matchers.is(true)
+            new PostgresMemberships(this.ctx, 3L).contains(member), Matchers.is(true)
         );
     }
 
@@ -660,7 +661,7 @@ final class SlsHttpTest {
                 .accept("application/vnd.surok.school-user.v1+json")
         ).andExpect(MockMvcResultMatchers.status().isForbidden());
         MatcherAssert.assertThat(
-            new UrsPostgres(this.ctx, 3L).contains(target), Matchers.is(false)
+            new PostgresMemberships(this.ctx, 3L).contains(target), Matchers.is(false)
         );
     }
 
@@ -688,7 +689,7 @@ final class SlsHttpTest {
     void listsAnAdministratorOnceForBothSchoolPositions() throws Exception {
         this.prepare();
         final UrAcAuth director = this.principal(Roles.RoleEnum.DIRECTOR);
-        final UrsPostgres members = new UrsPostgres(this.ctx, 3L);
+        final PostgresMemberships members = new PostgresMemberships(this.ctx, 3L);
         members.identification(director.uid()).grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
         this.principal(Roles.RoleEnum.TEACHER);
         MatcherAssert.assertThat(
@@ -710,12 +711,11 @@ final class SlsHttpTest {
     void pagesMatchingSchoolAccountsInTheRosterFragment() throws Exception {
         this.prepare();
         final UrAcAuth director = this.principal(Roles.RoleEnum.DIRECTOR);
-        final UrsPostgres members = new UrsPostgres(this.ctx, 3L);
-        for (final String login : List.of("Zulu", "Alpha", "Bravo")) {
-            members.register(
-                String.format("Группа-%s-%s", login, UUID.randomUUID()), "ValidPassword1!",
-                String.format("%s@example.org", UUID.randomUUID())
+        for (final String login : List.of("Группа-Zulu", "Группа-Alpha", "Группа-Bravo")) {
+            final UrAccount account = new UrsPostgres(this.ctx).register(
+                login, "ValidPassword1!", String.format("%s@example.org", UUID.randomUUID())
             );
+            new PostgresMemberships(this.ctx, 3L).add(account, Roles.RoleEnum.STUDENT);
         }
         this.principal(Roles.RoleEnum.STUDENT);
         this.mvc.perform(
@@ -742,9 +742,9 @@ final class SlsHttpTest {
         this.prepare();
         final UrAcAuth actor = this.principal(Roles.RoleEnum.STUDENT);
         final UrAcAuth member = this.principal(Roles.RoleEnum.TEACHER);
-        new UrsPostgres(this.ctx, 3L).identification(member.uid())
+        new PostgresMemberships(this.ctx, 3L).identification(member.uid())
             .grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
-        final UrsPostgres other = new UrsPostgres(this.ctx, 4L);
+        final PostgresMemberships other = new PostgresMemberships(this.ctx, 4L);
         other.add(member).grant(Roles.RoleEnum.DIRECTOR);
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/3/users/{id}", member.uid())
@@ -781,7 +781,7 @@ final class SlsHttpTest {
         final UrAcAuth director = this.principal(Roles.RoleEnum.DIRECTOR);
         final UrAcAuth teacher = this.principal(Roles.RoleEnum.TEACHER);
         final UrAcAuth student = this.principal(Roles.RoleEnum.STUDENT);
-        final UrsPostgres other = new UrsPostgres(this.ctx, 4L);
+        final PostgresMemberships other = new PostgresMemberships(this.ctx, 4L);
         other.add(student).grant(Roles.RoleEnum.TEACHER);
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/3/users").param("role", "TEACHER")
@@ -838,7 +838,7 @@ final class SlsHttpTest {
         final RequestPostProcessor session = SecurityMockMvcRequestPostProcessors.user(
             new UrAcAuth(director)
         );
-        new UrsPostgres(this.ctx, 3L).add(director);
+        new PostgresMemberships(this.ctx, 3L).add(director);
         this.mvc.perform(
             MockMvcRequestBuilders.post("/schools/3/users/{user}/roles", director.uid())
                 .contentType("application/vnd.surok.school-role.v1+json")
@@ -925,11 +925,11 @@ final class SlsHttpTest {
                 String.format("%s@example.org", UUID.randomUUID())
             ).fetchSingle("id", Long.class)
         );
-        new UrsPostgres(this.ctx, 3L).add(user);
+        new PostgresMemberships(this.ctx, 3L).add(user);
         if (role == Roles.RoleEnum.ADMIN) {
             user.grant(role);
         } else {
-            new UrsPostgres(this.ctx, 3L).identification(user.uid()).grant(role);
+            new PostgresMemberships(this.ctx, 3L).identification(user.uid()).grant(role);
         }
         return new UrAcAuth(user);
     }
@@ -975,7 +975,7 @@ final class SlsHttpTest {
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
-            final UrsPostgres members = new UrsPostgres(SlsHttpTest.this.ctx, 3L);
+            final PostgresMemberships members = new PostgresMemberships(SlsHttpTest.this.ctx, 3L);
             members.add(actor).grant(Roles.RoleEnum.DIRECTOR);
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);

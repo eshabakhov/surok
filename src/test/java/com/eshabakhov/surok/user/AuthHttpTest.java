@@ -127,16 +127,13 @@ final class AuthHttpTest {
     void selectsAuthenticatedDestination(
         final Roles.RoleEnum role, final boolean school, final String destination
     ) throws Exception {
-        Long identifier = null;
+        final UrAccount user = new UrsPostgres(this.ctx).register(
+            "visitor", "ValidPassword1!", "visitor@example.com"
+        );
         if (school) {
-            identifier = new SlsPostgres(this.ctx).create(
+            new SlsPostgres(this.ctx).create(
                 new SlInputName(new SlInput(), "Школа")
-            ).uid();
-        }
-        final UrAccount user = new UrsPostgres(this.ctx, identifier)
-            .register("visitor", "ValidPassword1!", "visitor@example.com");
-        if (school) {
-            new UrsPostgres(this.ctx, identifier).identification(user.uid()).grant(role);
+            ).members().add(user, role);
         } else if (role == Roles.RoleEnum.ADMIN) {
             user.grant(role);
         }

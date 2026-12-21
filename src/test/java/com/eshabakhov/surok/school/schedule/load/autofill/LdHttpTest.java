@@ -871,7 +871,7 @@ final class LdHttpTest {
     void rendersEditablePlanningForDeputyDirectors(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        new SlPostgres(ctx, 1L).users().identification(49L).grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
+        new SlPostgres(ctx, 1L).members().identification(49L).grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
         MatcherAssert.assertThat(
             "A deputy director received a read-only draft",
             mvc.perform(

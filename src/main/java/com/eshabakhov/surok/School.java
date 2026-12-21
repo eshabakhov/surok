@@ -37,11 +37,11 @@ public interface School extends Printable {
     School revise(SchoolInput input) throws Exception;
 
     /**
-     * Return users.
+     * Members of this school and their local role assignments.
      *
-     * @return Users
+     * @return School memberships
      */
-    Users users();
+    Members members();
 
     /**
      * Returns collection of school's buildings.
