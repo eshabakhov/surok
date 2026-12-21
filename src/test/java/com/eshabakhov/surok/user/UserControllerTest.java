@@ -830,7 +830,7 @@ final class UserControllerTest {
                 .grant(Roles.RoleEnum.STUDENT).uid();
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
-            final UrsHttp controller = new UrsHttp(
+            final SchoolMembersHttp controller = new SchoolMembersHttp(
                 ctx, new OpsFake(
                     () -> {
                         checks.add(operation);
@@ -899,7 +899,7 @@ final class UserControllerTest {
             }
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);
-            final UrsHttp controller = new UrsHttp(
+            final AccountAdminHttp controller = new AccountAdminHttp(
                 ctx, new OpsFake(
                     () -> {
                         checks.add(operation);
