@@ -151,7 +151,7 @@ checks Java with Qulice, and lints JavaScript and CSS. On Windows, use
 To run a single test class:
 
 ```sh
-./mvnw -Dtest=SlInputNameTest test
+./mvnw -Dtest=SchoolInputNameTest test
 ```
 
 To run Java on your computer with PostgreSQL in Docker:

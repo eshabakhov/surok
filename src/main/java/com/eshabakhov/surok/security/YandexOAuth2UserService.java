@@ -3,9 +3,9 @@
  */
 package com.eshabakhov.surok.security;
 
-import com.eshabakhov.surok.user.UrAcAuth;
-import com.eshabakhov.surok.user.UrsPostgres;
+import com.eshabakhov.surok.user.UserAccountAuthenticated;
 import com.eshabakhov.surok.user.UserNotFoundException;
+import com.eshabakhov.surok.user.UsersPostgres;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
@@ -20,10 +20,10 @@ import org.springframework.stereotype.Service;
  *
  * <p>After the standard token exchange, fetches the Yandex user-info response,
  * then looks up (or creates) a matching user in the database and returns an
- * {@link UrAcAuth} as the principal. Because {@link UrAcAuth} implements both
+ * {@link UserAccountAuthenticated} as the principal. Because it implements both
  * {@link org.springframework.security.core.userdetails.UserDetails} and
  * {@link OAuth2User}, controllers can declare
- * {@code @AuthenticationPrincipal UrAcAuth} without any casting or special
+ * {@code @AuthenticationPrincipal UserAccountAuthenticated} without any casting or special
  * handling - it works identically for form-login and OAuth2 sessions.</p>
  * Usage example:
  * <pre>
@@ -43,7 +43,7 @@ public final class YandexOAuth2UserService extends DefaultOAuth2UserService {
     /** Database context. */
     private final DSLContext ctx;
 
-    /** User details service to load UrAcAuth by username. */
+    /** User details service to load UserAccountAuthenticated by username. */
     private final DatabaseUserDetailsService userdetails;
 
     YandexOAuth2UserService(
@@ -79,8 +79,8 @@ public final class YandexOAuth2UserService extends DefaultOAuth2UserService {
         }
     }
 
-    private UrAcAuth resolve(final String email) throws Exception {
-        final UrsPostgres urs = new UrsPostgres(this.ctx);
+    private UserAccountAuthenticated resolve(final String email) throws Exception {
+        final UsersPostgres urs = new UsersPostgres(this.ctx);
         String username;
         try {
             username = urs.identification(email).account().username();
@@ -99,6 +99,6 @@ public final class YandexOAuth2UserService extends DefaultOAuth2UserService {
                 ).account()
                 .username();
         }
-        return (UrAcAuth) this.userdetails.loadUserByUsername(username);
+        return (UserAccountAuthenticated) this.userdetails.loadUserByUsername(username);
     }
 }

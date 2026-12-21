@@ -3,9 +3,9 @@
  */
 package com.eshabakhov.surok;
 
-import com.eshabakhov.surok.federal.curriculum.input.CrInputHttp;
 import com.eshabakhov.surok.federal.curriculum.input.CurriculumInputException;
-import com.eshabakhov.surok.media.MdJson;
+import com.eshabakhov.surok.federal.curriculum.input.CurriculumInputHttp;
+import com.eshabakhov.surok.media.MediaJson;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ final class CurriculumInputTest {
                 .put("version", "2")
                 .put("year", "2026/2027")
                 .put("description", "Description"),
-            new CrInputHttp(parameters).print(new MdJson()).print()
+            new CurriculumInputHttp(parameters).print(new MediaJson()).print()
         );
     }
 
@@ -45,9 +45,9 @@ final class CurriculumInputTest {
     void rejectsMissingRequiredInput() {
         Assertions.assertThrows(
             CurriculumInputException.class,
-            () -> new CrInputHttp(
+            () -> new CurriculumInputHttp(
                 new LinkedMultiValueMap<>(0)
-            ).print(new MdJson())
+            ).print(new MediaJson())
         );
     }
 }

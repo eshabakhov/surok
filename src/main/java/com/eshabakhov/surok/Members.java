@@ -19,7 +19,7 @@ public interface Members extends Users {
      * @return Added user
      * @throws Exception If adding fails
      */
-    UrAccount add(UrAccount user) throws Exception;
+    UserAccount add(UserAccount user) throws Exception;
 
     /**
      * Add an existing account and assign its role in this group atomically.
@@ -28,7 +28,7 @@ public interface Members extends Users {
      * @param position Local role
      * @throws Exception If membership or role assignment fails
      */
-    void add(UrAccount account, Roles.RoleEnum position) throws Exception;
+    void add(UserAccount account, Roles.RoleEnum position) throws Exception;
 
     /**
      * Find registered accounts by login fragment or complete email for membership.
@@ -36,7 +36,7 @@ public interface Members extends Users {
      * @param query Trimmed search term
      * @return Up to twenty candidates with their membership status in this group
      */
-    Iterable<UrAccount> search(String query);
+    Iterable<UserAccount> search(String query);
 
     /**
      * Remove the account from this group.

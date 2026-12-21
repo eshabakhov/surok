@@ -20,7 +20,7 @@ public interface Subject extends Printable {
     Long uid();
 
     /**
-     * Subject name, normalized when decorated with {@link SbNormalized}.
+     * Subject name, normalized when decorated with {@link SubjectNormalized}.
      *
      * @return Subject name
      * @throws Exception If the subject cannot be read

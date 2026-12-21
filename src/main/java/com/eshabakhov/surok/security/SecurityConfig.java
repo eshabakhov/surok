@@ -3,7 +3,7 @@
  */
 package com.eshabakhov.surok.security;
 
-import com.eshabakhov.surok.user.UrAnonymous;
+import com.eshabakhov.surok.user.UserAnonymous;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -69,7 +69,7 @@ public class SecurityConfig {
     /** Login failure handler. */
     private final LoginFailureHandler failure;
 
-    /** OAuth2 user service that resolves Yandex principal to UrAcAuth. */
+    /** OAuth2 user service that resolves Yandex principal to UserAccountAuthenticated. */
     private final YandexOAuth2UserService oauthservice;
 
     /** Whether API docs are enabled. */
@@ -151,7 +151,7 @@ public class SecurityConfig {
                 new RequestAttributeSecurityContextRepository()
             )
         ).anonymous(
-            access -> access.principal(new UrAnonymous())
+            access -> access.principal(new UserAnonymous())
         ).requestCache(AbstractHttpConfigurer::disable).csrf(
             csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
         ).authorizeHttpRequests(
@@ -169,9 +169,9 @@ public class SecurityConfig {
                 }
                 auth.anyRequest().authenticated();
             }
-        ).httpBasic(basic -> basic.authenticationEntryPoint(new ScError())).exceptionHandling(
-            errors -> errors.authenticationEntryPoint(new ScError())
-                .accessDeniedHandler(new ScError())
+        ).httpBasic(basic -> basic.authenticationEntryPoint(new SecurityError())).exceptionHandling(
+            errors -> errors.authenticationEntryPoint(new SecurityError())
+                .accessDeniedHandler(new SecurityError())
         ).headers(
             headers -> headers.addHeaderWriter(
                 (request, response) -> {
@@ -207,9 +207,9 @@ public class SecurityConfig {
         @Qualifier("publicPaths") final List<String> anonymous
     ) throws Exception {
         final BasicAuthenticationFilter basic = new BasicAuthenticationFilter(
-            this.authentication(http, encoder), new ScError()
+            this.authentication(http, encoder), new SecurityError()
         );
-        basic.setAuthenticationConverter(new BcWeb());
+        basic.setAuthenticationConverter(new BasicCredentialsWeb());
         final MediaTypeRequestMatcher wildcard = new MediaTypeRequestMatcher(MediaType.ALL);
         wildcard.setUseEquals(true);
         final MediaTypeRequestMatcher data = new MediaTypeRequestMatcher(
@@ -225,7 +225,7 @@ public class SecurityConfig {
                 )
             )
             .requestCache(AbstractHttpConfigurer::disable)
-            .anonymous(access -> access.principal(new UrAnonymous()))
+            .anonymous(access -> access.principal(new UserAnonymous()))
             .addFilterBefore(this.login, BasicAuthenticationFilter.class)
             .addFilterAt(basic, BasicAuthenticationFilter.class)
             .cors(Customizer.withDefaults()).csrf(
@@ -274,10 +274,10 @@ public class SecurityConfig {
                     .logoutSuccessUrl("/users/login?logout")
             ).exceptionHandling(
                 exceptions -> exceptions.defaultAuthenticationEntryPointFor(
-                    new ScError(), data
+                    new SecurityError(), data
                 ).defaultAuthenticationEntryPointFor(
                     new LoginUrlAuthenticationEntryPoint("/users/login"), wildcard
-                ).accessDeniedHandler(new ScError())
+                ).accessDeniedHandler(new SecurityError())
             )
             .build();
     }

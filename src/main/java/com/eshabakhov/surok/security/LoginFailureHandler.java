@@ -3,9 +3,9 @@
  */
 package com.eshabakhov.surok.security;
 
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import com.eshabakhov.surok.sql.ClasspathSql;
-import com.eshabakhov.surok.user.UrsPostgres;
+import com.eshabakhov.surok.user.UsersPostgres;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -46,9 +46,9 @@ public final class LoginFailureHandler implements AuthenticationFailureHandler {
             UsernameNotFoundException.class, "user_not_found"
         ).getOrDefault(exception.getClass(), "unknown");
         if ("bad_credentials".equals(error)) {
-            final UrAccount user;
+            final UserAccount user;
             try {
-                user = new UrsPostgres(this.ctx)
+                user = new UsersPostgres(this.ctx)
                     .identification(exception.getAuthenticationRequest().getPrincipal().toString());
             // @checkstyle IllegalCatchCheck (1 line)
             } catch (final Exception ex) {

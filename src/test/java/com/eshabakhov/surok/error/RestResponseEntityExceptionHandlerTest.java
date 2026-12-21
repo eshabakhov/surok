@@ -3,10 +3,10 @@
  */
 package com.eshabakhov.surok.error;
 
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAcAuth;
-import com.eshabakhov.surok.user.UrsPostgres;
+import com.eshabakhov.surok.user.UserAccountAuthenticated;
+import com.eshabakhov.surok.user.UsersPostgres;
 import java.util.UUID;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -173,14 +173,14 @@ final class RestResponseEntityExceptionHandlerTest {
 
     @Test
     void rendersAuthorizationErrors() throws Exception {
-        final UrAccount actor = new UrsPostgres(this.ctx).register(
+        final UserAccount actor = new UsersPostgres(this.ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.com", UUID.randomUUID())
         );
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/{user}/roles", actor.uid())
                 .accept(MediaType.TEXT_HTML).with(
-                    SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                    SecurityMockMvcRequestPostProcessors.user(new UserAccountAuthenticated(actor))
                 )
         ).andExpect(MockMvcResultMatchers.status().isForbidden())
             .andExpect(RestResponseEntityExceptionHandlerTest.page());
@@ -296,12 +296,12 @@ final class RestResponseEntityExceptionHandlerTest {
         );
     }
 
-    private UrAcAuth administrator() throws Exception {
+    private UserAccountAuthenticated administrator() throws Exception {
         final String username = UUID.randomUUID().toString();
-        final UrAccount user = new UrsPostgres(this.ctx).register(
+        final UserAccount user = new UsersPostgres(this.ctx).register(
             username, "ValidPassword1!", String.format("%s@example.com", username)
         );
         user.grant(Roles.RoleEnum.ADMIN);
-        return new UrAcAuth(user);
+        return new UserAccountAuthenticated(user);
     }
 }

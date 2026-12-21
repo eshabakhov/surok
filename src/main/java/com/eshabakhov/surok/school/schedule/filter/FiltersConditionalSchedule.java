@@ -1,0 +1,57 @@
+/*
+ * © 2025-2026 Eset Shabakhov. Surok
+ */
+package com.eshabakhov.surok.school.schedule.filter;
+
+import com.eshabakhov.surok.Filter;
+import com.eshabakhov.surok.Filters;
+import com.eshabakhov.surok.Media;
+import com.eshabakhov.surok.filter.FilterConditional;
+import com.eshabakhov.surok.filter.FilterConditionalTrue;
+import com.eshabakhov.surok.filter.FiltersConditional;
+import java.util.Set;
+import org.jooq.Condition;
+
+/**
+ * School schedule conditional filters.
+ *
+ * @since 0.0.1
+ */
+public final class FiltersConditionalSchedule implements FiltersConditional {
+
+    /**
+     * Origin filters.
+     */
+    private final Filters origin;
+
+    /**
+     * Ctor.
+     *
+     * @param origin Origin filters
+     * @since 0.0.1
+     */
+    public FiltersConditionalSchedule(final Filters origin) {
+        this.origin = origin;
+    }
+
+    @Override
+    public Set<Filter> filters() {
+        return this.origin.filters();
+    }
+
+    @Override
+    public <T> Media<T> print(final Media<T> media) throws Exception {
+        return this.origin.print(media);
+    }
+
+    @Override
+    public Condition condition() {
+        FilterConditional filter = new FilterConditionalTrue();
+        for (final Filter item : this.origin.filters()) {
+            if ("name".equals(item.name()) || "name_ct".equals(item.name())) {
+                filter = new FilterConditionalScheduleByName(filter, item.value());
+            }
+        }
+        return filter.condition();
+    }
+}

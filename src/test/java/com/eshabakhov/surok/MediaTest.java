@@ -3,16 +3,16 @@
  */
 package com.eshabakhov.surok;
 
-import com.eshabakhov.surok.federal.curriculum.input.CrInput;
-import com.eshabakhov.surok.federal.curriculum.input.CrInputYear;
-import com.eshabakhov.surok.media.MdJson;
-import com.eshabakhov.surok.media.MdXml;
-import com.eshabakhov.surok.media.MdXslt;
-import com.eshabakhov.surok.media.XsClasspath;
+import com.eshabakhov.surok.federal.curriculum.input.CurriculumInput;
+import com.eshabakhov.surok.federal.curriculum.input.CurriculumInputYear;
+import com.eshabakhov.surok.media.MediaJson;
+import com.eshabakhov.surok.media.MediaXml;
+import com.eshabakhov.surok.media.MediaXslt;
+import com.eshabakhov.surok.media.XsltClasspath;
 import com.eshabakhov.surok.page.PageRequest;
 import com.eshabakhov.surok.page.ResponsePage;
-import com.eshabakhov.surok.school.SlsFake;
-import com.eshabakhov.surok.school.SlsSelected;
+import com.eshabakhov.surok.school.SchoolsFake;
+import com.eshabakhov.surok.school.SchoolsSelected;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.StringReader;
 import java.util.List;
@@ -47,7 +47,7 @@ final class MediaTest {
         final Element root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
             new InputSource(
                 new StringReader(
-                    new MdXml("building").attribute("label", value).with("name", value).print()
+                    new MediaXml("building").attribute("label", value).with("name", value).print()
                 )
             )
         ).getDocumentElement();
@@ -63,14 +63,14 @@ final class MediaTest {
     void rejectsForbiddenXmlCharacters() {
         Assertions.assertThrows(
             IllegalArgumentException.class,
-            () -> new MdXml("building").with("name", Character.toString(0)),
+            () -> new MediaXml("building").with("name", Character.toString(0)),
             "An invalid XML character reached the document"
         );
     }
 
     @Test
     void keepsJsonMediaImmutable() {
-        final Media<ObjectNode> initial = new MdJson();
+        final Media<ObjectNode> initial = new MediaJson();
         final Media<ObjectNode> changed = initial.with("id", 1L);
         Assertions.assertFalse(initial.print().has("id"));
         Assertions.assertTrue(changed.print().has("id"));
@@ -78,7 +78,7 @@ final class MediaTest {
 
     @Test
     void printsSelectedJsonFields() {
-        final ObjectNode printed = new MdJson().include("id")
+        final ObjectNode printed = new MediaJson().include("id")
             .with("id", 1L)
             .with("description", "Hidden")
             .print();
@@ -88,7 +88,7 @@ final class MediaTest {
 
     @Test
     void printsSelectedXmlFields() throws Exception {
-        final String printed = new MdXml("curriculum").include("id")
+        final String printed = new MediaXml("curriculum").include("id")
             .with("id", 1L)
             .with("description", "Hidden")
             .print();
@@ -102,17 +102,17 @@ final class MediaTest {
     void printsCollectionItemsUnderInterfaceName() throws Exception {
         Assertions.assertEquals(
             "<curriculums><curriculum><year>2026/2027</year></curriculum></curriculums>",
-            new MdXml("curriculums").items(
-                "curriculum", List.of(new CrInputYear(new CrInput(), "2026/2027"))
+            new MediaXml("curriculums").items(
+                "curriculum", List.of(new CurriculumInputYear(new CurriculumInput(), "2026/2027"))
             ).print()
         );
     }
 
     @Test
     void transformsXmlIntoHtml() {
-        final String printed = new MdXslt(
-            new MdXml("surok"),
-            new XsClasspath("xslt/federal-curriculums.xsl", "list")
+        final String printed = new MediaXslt(
+            new MediaXml("surok"),
+            new XsltClasspath("xslt/federal-curriculums.xsl", "list")
         ).print();
         Assertions.assertTrue(
             printed.contains("id=\"federal-curriculums-results\"")
@@ -123,7 +123,7 @@ final class MediaTest {
 
     @Test
     void transformsCurriculumXmlIntoHtml() {
-        final String printed = new XsClasspath(
+        final String printed = new XsltClasspath(
             "xslt/federal-curriculum.xsl", "details"
         ).transform(
             """
@@ -137,7 +137,7 @@ final class MediaTest {
 
     @Test
     void transformsRequirementsXmlIntoHtml() {
-        final String printed = new XsClasspath(
+        final String printed = new XsltClasspath(
             "xslt/federal-curriculum-requirements.xsl", "list"
         ).transform(
             """
@@ -271,8 +271,8 @@ final class MediaTest {
     void printsPaginationOnAnEmptyCollection(final Media<?> media) throws Exception {
         MatcherAssert.assertThat(
             "The empty collection lost pagination or acquired a page wrapper",
-            new SlsSelected(
-                new SlsFake(List.of()), List.of(), new ResponsePage(new PageRequest(15, 1), 0)
+            new SchoolsSelected(
+                new SchoolsFake(List.of()), List.of(), new ResponsePage(new PageRequest(15, 1), 0)
             ).print(media).print().toString(),
             Matchers.in(
                 List.of(
@@ -291,7 +291,8 @@ final class MediaTest {
 
     private static Stream<Media<?>> media() {
         return Stream.of(
-            new MdJson(), new MdXml("schools"), new MdXslt(new MdXml("schools"), xml -> xml)
+            new MediaJson(), new MediaXml("schools"),
+            new MediaXslt(new MediaXml("schools"), xml -> xml)
         );
     }
 }

@@ -3,9 +3,9 @@
  */
 package com.eshabakhov.surok.security;
 
-import com.eshabakhov.surok.user.UrAcAuth;
-import com.eshabakhov.surok.user.UrAcPostgres;
-import com.eshabakhov.surok.user.UrsPostgres;
+import com.eshabakhov.surok.user.UserAccountAuthenticated;
+import com.eshabakhov.surok.user.UserAccountPostgres;
+import com.eshabakhov.surok.user.UsersPostgres;
 import java.io.IOException;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,7 +39,7 @@ public final class DatabaseUserDetailsService implements UserDetailsService {
      */
     @Autowired
     DatabaseUserDetailsService(final DSLContext ctx) throws IOException {
-        this(ctx, new OaYaml().operations());
+        this(ctx, new OpenApiYaml().operations());
     }
 
     /**
@@ -56,8 +56,8 @@ public final class DatabaseUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(final String username) throws UsernameNotFoundException {
         try {
-            return new UrAcAuth(
-                new UrsPostgres(this.ctx).authentication(username), this.operations
+            return new UserAccountAuthenticated(
+                new UsersPostgres(this.ctx).authentication(username), this.operations
             );
             //@checkstyle IllegalCatch (1 line)
         } catch (final Exception ex) {
@@ -71,7 +71,7 @@ public final class DatabaseUserDetailsService implements UserDetailsService {
      * @param id Stable account id
      * @return Actor with current account state
      */
-    UrAcAuth account(final long id) {
-        return new UrAcAuth(new UrAcPostgres(this.ctx, id), this.operations);
+    UserAccountAuthenticated account(final long id) {
+        return new UserAccountAuthenticated(new UserAccountPostgres(this.ctx, id), this.operations);
     }
 }

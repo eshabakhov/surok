@@ -6,10 +6,10 @@ package com.eshabakhov.surok.security;
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.School;
 import com.eshabakhov.surok.Schools;
-import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.User;
+import com.eshabakhov.surok.UserAccount;
 import com.eshabakhov.surok.security.permission.Permission;
-import com.eshabakhov.surok.security.permission.PmAnyOf;
+import com.eshabakhov.surok.security.permission.PermissionAnyOf;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UserNotFoundException;
 import java.util.List;
@@ -80,7 +80,7 @@ public interface Operation extends Printable {
      * @param school Target school
      * @return Permission for this school
      */
-    default Permission permission(final UrAccount actor, final School school) {
+    default Permission permission(final UserAccount actor, final School school) {
         return () -> this.permission(
             actor.roles(), () -> {
                 Roles local;
@@ -101,9 +101,9 @@ public interface Operation extends Printable {
      * @param school Requested school identifier
      * @return Global permission or permission in the requested school
      */
-    default Permission permission(final UrAccount actor, final long school) {
-        return new PmAnyOf(
-            this.permission(actor), new PmAnyOf(
+    default Permission permission(final UserAccount actor, final long school) {
+        return new PermissionAnyOf(
+            this.permission(actor), new PermissionAnyOf(
                 () -> StreamSupport.stream(actor.schools().iterate().spliterator(), false)
                     .filter(target -> target.uid() == school)
                     .map(target -> this.permission(actor, target)).iterator()
@@ -118,11 +118,11 @@ public interface Operation extends Printable {
      * @param schools Available schools
      * @return Global access or access in at least one school
      */
-    default Permission permission(final UrAccount actor, final Schools schools) {
-        return new PmAnyOf(
+    default Permission permission(final UserAccount actor, final Schools schools) {
+        return new PermissionAnyOf(
             List.of(
                 this.permission(actor),
-                new PmAnyOf(
+                new PermissionAnyOf(
                     () -> StreamSupport.stream(schools.iterate().spliterator(), false)
                         .map(school -> this.permission(actor, school)).iterator()
                 )
