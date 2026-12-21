@@ -8,6 +8,7 @@ import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.security.SessionCookie;
+import com.eshabakhov.surok.user.PostgresMemberships;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcPostgres;
 import com.eshabakhov.surok.user.UrsPostgres;
@@ -312,13 +313,13 @@ final class ClsHttpTest {
             ).fetchSingle("id", Long.class)
         );
         if (school != null) {
-            new UrsPostgres(this.ctx, school).add(user);
+            new PostgresMemberships(this.ctx, school).add(user);
         }
         if (List.of(
             Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR,
             Roles.RoleEnum.TEACHER, Roles.RoleEnum.STUDENT
         ).contains(role)) {
-            new UrsPostgres(this.ctx, school).identification(user.uid()).grant(role);
+            new PostgresMemberships(this.ctx, school).identification(user.uid()).grant(role);
         } else {
             user.grant(role);
         }
@@ -360,7 +361,7 @@ final class ClsHttpTest {
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
-            final UrsPostgres members = new UrsPostgres(ClsHttpTest.this.ctx, 1L);
+            final PostgresMemberships members = new PostgresMemberships(ClsHttpTest.this.ctx, 1L);
             members.add(actor).grant(Roles.RoleEnum.DIRECTOR);
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);

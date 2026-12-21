@@ -73,16 +73,16 @@ final class AccountHttpTest {
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "DIRECTOR"})
     void managesIndividualPositionsFromTheProfile(final String role) throws Exception {
-        final UrAcAuth manager = this.user(null);
+        final UrAcAuth manager = this.user();
         if ("ADMIN".equals(role)) {
             manager.grant(Roles.RoleEnum.ADMIN);
         } else {
-            new UrsPostgres(this.ctx, 1L).add(manager, Roles.RoleEnum.DIRECTOR);
+            new PostgresMemberships(this.ctx, 1L).add(manager, Roles.RoleEnum.DIRECTOR);
         }
         final UrAcAuth member = this.user(1L);
-        final UrAccount local = new UrsPostgres(this.ctx, 1L).identification(member.uid());
+        final UrAccount local = new PostgresMemberships(this.ctx, 1L).identification(member.uid());
         final long assignment = local.grant(Roles.RoleEnum.DEPUTY_DIRECTOR).uid();
-        final UrAccount other = new UrsPostgres(this.ctx, 2L).add(member);
+        final UrAccount other = new PostgresMemberships(this.ctx, 2L).add(member);
         other.grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
         final String path = String.format("/schools/1/users/%d", member.uid());
         final String removal = String.format("%s/roles/%d", path, assignment);
@@ -140,7 +140,7 @@ final class AccountHttpTest {
      */
     @Test
     void opensTheSelectedUsersProfile() throws Exception {
-        final UrAcAuth admin = this.user(null);
+        final UrAcAuth admin = this.user();
         admin.grant(Roles.RoleEnum.ADMIN);
         final UrAcAuth student = this.user(1L);
         final String path = String.format("/admin/users/%d", student.uid());
@@ -264,7 +264,7 @@ final class AccountHttpTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void printsProfileWithoutSchool(final boolean admin) throws Exception {
-        final UrAcAuth user = this.user(null);
+        final UrAcAuth user = this.user();
         if (admin) {
             user.grant(Roles.RoleEnum.ADMIN);
         }
@@ -339,12 +339,19 @@ final class AccountHttpTest {
         registry.add("spring.liquibase.enabled", () -> true);
     }
 
-    private UrAcAuth user(final Long school) throws Exception {
+    private UrAcAuth user() throws Exception {
         final String name = UUID.randomUUID().toString();
-        new UrsPostgres(this.ctx, school).register(
-            name, "ValidPassword1!", String.format("%s@example.com", name)
+        return new UrAcAuth(
+            new UrsPostgres(this.ctx).register(
+                name, "ValidPassword1!", String.format("%s@example.com", name)
+            )
         );
-        return new UrAcAuth(new UrsPostgres(this.ctx).identification(name));
+    }
+
+    private UrAcAuth user(final long school) throws Exception {
+        final UrAcAuth account = this.user();
+        new PostgresMemberships(this.ctx, school).add(account, Roles.RoleEnum.STUDENT);
+        return account;
     }
 
     private MockHttpServletRequestBuilder form(final String path, final UrAcAuth user)

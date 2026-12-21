@@ -189,7 +189,7 @@ final class SecurityConfigTest {
         final School school = new SlsPostgres(ctx, user).create(
             new SlInputName(new SlInput(), "Школа текущего пользователя")
         );
-        school.users().add(user, Roles.RoleEnum.DIRECTOR);
+        school.members().add(user, Roles.RoleEnum.DIRECTOR);
         MatcherAssert.assertThat(
             "The authenticated user could not navigate to the school's buildings",
             new ObjectMapper().readTree(
@@ -219,7 +219,7 @@ final class SecurityConfigTest {
         ctx.execute("DELETE FROM user_role WHERE user_id = ?", user.uid());
         new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Школа документации")
-        ).users().add(user, role);
+        ).members().add(user, role);
         final JsonNode paths = new ObjectMapper().readTree(
             mvc.perform(
                 MockMvcRequestBuilders.get("/api-docs").with(
@@ -267,11 +267,11 @@ final class SecurityConfigTest {
         final School managed = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Гимназия руководителя")
         );
-        managed.users().add(user).grant(role);
+        managed.members().add(user).grant(role);
         final School viewed = new SlsPostgres(ctx).create(
             new SlInputName(new SlInput(), "Лицей ученика")
         );
-        viewed.users().add(user).grant(Roles.RoleEnum.STUDENT);
+        viewed.members().add(user).grant(Roles.RoleEnum.STUDENT);
         MatcherAssert.assertThat(
             "Swagger ignored modification rights in an earlier school",
             new ObjectMapper().readTree(

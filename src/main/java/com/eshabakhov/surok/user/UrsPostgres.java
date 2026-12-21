@@ -3,17 +3,15 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Accounts;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.Users;
-import com.eshabakhov.surok.page.ResponsePage;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Set;
 import org.jooq.DSLContext;
 import org.jooq.Record;
@@ -25,13 +23,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
  *
  * @since 0.0.1
  */
-public final class UrsPostgres implements Users {
+public final class UrsPostgres implements Accounts {
 
     /** Database context. */
     private final DSLContext ctx;
-
-    /** School ID. */
-    private final Long sid;
 
     /**
      * New users collection.
@@ -39,92 +34,32 @@ public final class UrsPostgres implements Users {
      * @param ctx Database context
      */
     public UrsPostgres(final DSLContext ctx) {
-        this(ctx, null);
-    }
-
-    /**
-     * New users collection scoped to a school.
-     *
-     * @param ctx Database context
-     * @param sid School identifier
-     */
-    public UrsPostgres(final DSLContext ctx, final Long sid) {
         this.ctx = ctx;
-        this.sid = sid;
     }
 
     @Override
     public boolean contains(final UrAccount user) {
-        final boolean found;
-        if (this.sid == null) {
-            found = this.ctx.resultQuery(
-                new ClasspathSql("user/find-by-id.sql").text(), user.uid()
-            ).fetchOne() != null;
-        } else {
-            found = this.ctx.resultQuery(
-                new ClasspathSql("school-user/contains.sql").text(), this.sid, user.uid()
-            ).fetchOneInto(Boolean.class);
-        }
-        return found;
-    }
-
-    @Override
-    public UrAccount add(final UrAccount user) throws Exception {
-        if (this.sid == null) {
-            throw new IllegalStateException("A school is required to add a user");
-        }
-        final Record added = this.ctx.resultQuery(
-            new ClasspathSql("school-user/add.sql").text(), this.sid, user.uid()
-        ).fetchOne();
-        if (added == null) {
-            throw new UserNotFoundException("User or school not found");
-        }
-        return this.account(user.uid());
+        return this.ctx.resultQuery(
+            new ClasspathSql("user/find-by-id.sql").text(), user.uid()
+        ).fetchOne() != null;
     }
 
     @Override
     public Users selection(final Set<Roles.RoleEnum> roles, final String login, final Page page) {
-        final String[] positions = roles.stream().map(Enum::name).toArray(String[]::new);
-        final long skip = (long) (page.offset() - 1) * page.limit();
-        final Result<Record> rows;
-        if (this.sid == null) {
-            rows = this.ctx.resultQuery(
-                new ClasspathSql("user/selection.sql").text(), login,
-                roles.isEmpty(), positions, page.limit(), skip
-            ).fetch();
-        } else {
-            rows = this.ctx.resultQuery(
-                new ClasspathSql("school-user/selection.sql").text(), this.sid, login,
-                roles.isEmpty(), positions, page.limit(), skip
-            ).fetch();
-        }
         return new UrsSelected(
-            this,
-            rows.stream().filter(row -> row.get("id") != null).<UrAccount>map(
-                row -> new UrAcListed(
-                    this.account(row.get("id", Long.class)),
-                    row.get("username", String.class),
-                    Arrays.stream(row.get("roles", String[].class))
-                        .map(Roles.RoleEnum::valueOf).map(RlNamed::new).toList()
-                )
-            ).toList(),
-            new ResponsePage(page, rows.getFirst().get("total", Integer.class))
+            this, this.ctx.resultQuery(
+                new ClasspathSql("user/selection.sql").text(), login,
+                roles.isEmpty(), roles.stream().map(Enum::name).toArray(String[]::new),
+                page.limit(), (long) (page.offset() - 1) * page.limit()
+            ).fetch(), page, id -> new UrAcPostgres(this.ctx, id)
         );
     }
 
     @Override
     public Iterable<UrAccount> iterate() {
-        final List<UrAccount> users;
-        if (this.sid == null) {
-            users = this.ctx.resultQuery(new ClasspathSql("user/list.sql").text()).fetch(
-                row -> new UrAcPostgres(this.ctx, row.get("id", Long.class))
-            );
-        } else {
-            users = this.ctx.resultQuery(
-                new ClasspathSql("school-user/list.sql").text(), this.sid
-            ).fetch(row -> this.account(row.get("id", Long.class)));
-        }
-        return users;
+        return this.ctx.resultQuery(new ClasspathSql("user/list.sql").text()).fetch(
+            row -> new UrAcPostgres(this.ctx, row.get("id", Long.class))
+        );
     }
 
     @Override
@@ -135,24 +70,14 @@ public final class UrsPostgres implements Users {
     ) throws Exception {
         validEmail(email);
         validPassword(password);
-        return this.ctx.transactionResult(
-            conf -> {
-                final DSLContext ttx = conf.dsl();
-                final Record inserted = ttx.resultQuery(
-                    new ClasspathSql("user/create.sql").text(),
-                    username, new BCryptPasswordEncoder().encode(password),
-                    email
-                ).fetchOne();
-                if (inserted == null) {
-                    throw new UserCreationException("Failed to create user");
-                }
-                final UrAccount user = new UrAcPostgres(ttx, inserted.get("id", Long.class));
-                if (this.sid != null) {
-                    new UrsPostgres(ttx, this.sid).add(user).grant(Roles.RoleEnum.STUDENT);
-                }
-                return this.account(user.uid());
-            }
-        );
+        final Record inserted = this.ctx.resultQuery(
+            new ClasspathSql("user/create.sql").text(), username,
+            new BCryptPasswordEncoder().encode(password), email
+        ).fetchOne();
+        if (inserted == null) {
+            throw new UserCreationException("Failed to create user");
+        }
+        return new UrAcPostgres(this.ctx, inserted.get("id", Long.class));
     }
 
     @Override
@@ -165,11 +90,7 @@ public final class UrsPostgres implements Users {
         if (selected == null) {
             throw new UserNotFoundException(String.format("User with login '%s' not found", login));
         }
-        final UrAccount found = this.account(selected.get("id", Long.class));
-        if (this.sid != null && !this.contains(found)) {
-            throw new UserNotFoundException(String.format("User with login '%s' not found", login));
-        }
-        return found;
+        return new UrAcPostgres(this.ctx, selected.get("id", Long.class));
     }
 
     @Override
@@ -181,11 +102,7 @@ public final class UrsPostgres implements Users {
         if (selected == null) {
             throw new UserNotFoundException(String.format("User with id '%s' not found", uid));
         }
-        final UrAccount found = this.account(selected.get("id", Long.class));
-        if (this.sid != null && !this.contains(found)) {
-            throw new UserNotFoundException(String.format("User with id '%s' not found", uid));
-        }
-        return found;
+        return new UrAcPostgres(this.ctx, selected.get("id", Long.class));
     }
 
     @Override
@@ -206,52 +123,11 @@ public final class UrsPostgres implements Users {
     }
 
     @Override
-    public void remove(final Long uid) throws Exception {
-        if (this.sid == null) {
-            this.ctx.resultQuery(
-                new ClasspathSql("user/soft-delete.sql").text(),
-                Instant.now().atOffset(ZoneOffset.UTC), uid
-            ).execute();
-        } else {
-            this.ctx.resultQuery(
-                new ClasspathSql("school-user/remove.sql").text(), this.sid, uid
-            ).execute();
-        }
-    }
-
-    @Override
-    public List<UrAccount> search(final String query) {
-        final List<UrAccount> accounts;
-        if (query.isEmpty()) {
-            accounts = List.of();
-        } else {
-            accounts = this.ctx.resultQuery(
-                new ClasspathSql("user/search.sql").text(), this.sid, query, query, query, query
-            ).fetch(
-                row -> new UrCandidate(
-                    new UrAcPostgres(this.ctx, row.get("id", Long.class)),
-                    row.get("username", String.class),
-                    row.get("enrolled", Boolean.class)
-                )
-            );
-        }
-        return accounts;
-    }
-
-    @Override
-    public void add(final UrAccount account, final Roles.RoleEnum position) throws Exception {
-        this.ctx.transaction(
-            configuration -> new UrsPostgres(configuration.dsl(), this.sid)
-                .add(account).grant(position)
-        );
-    }
-
-    private UrAccount account(final long id) {
-        UrAccount account = new UrAcPostgres(this.ctx, id);
-        if (this.sid != null) {
-            account = new UrAcSchool(account, this.ctx, this.sid);
-        }
-        return account;
+    public void deactivate(final long uid) {
+        this.ctx.resultQuery(
+            new ClasspathSql("user/soft-delete.sql").text(),
+            Instant.now().atOffset(ZoneOffset.UTC), uid
+        ).execute();
     }
 
     private static void validEmail(final String email) throws UserCreationException {

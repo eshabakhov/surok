@@ -34,7 +34,7 @@ public final class MbsUser implements Printable {
         return media.items(
             "membership", StreamSupport.stream(
                 this.user.schools().iterate().spliterator(), false
-            ).filter(school -> school.users().contains(this.user))
+            ).filter(school -> school.members().contains(this.user))
                 .map(school -> new UrMembership(school, this.user)).toList()
         );
     }

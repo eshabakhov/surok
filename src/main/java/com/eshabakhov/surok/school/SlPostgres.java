@@ -4,8 +4,8 @@
 package com.eshabakhov.surok.school;
 
 import com.eshabakhov.surok.Media;
+import com.eshabakhov.surok.Members;
 import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.Users;
 import com.eshabakhov.surok.federal.subject.SbsPostgres;
 import com.eshabakhov.surok.federal.subject.Subjects;
 import com.eshabakhov.surok.school.building.BdsPostgres;
@@ -16,7 +16,7 @@ import com.eshabakhov.surok.school.schedule.SdsPostgres;
 import com.eshabakhov.surok.school.schoolclass.SchoolClasses;
 import com.eshabakhov.surok.school.schoolclass.ScsPostgres;
 import com.eshabakhov.surok.sql.ClasspathSql;
-import com.eshabakhov.surok.user.UrsPostgres;
+import com.eshabakhov.surok.user.PostgresMemberships;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import org.jooq.DSLContext;
@@ -69,8 +69,8 @@ public final class SlPostgres implements School {
     }
 
     @Override
-    public Users users() {
-        return new UrsPostgres(this.ctx, this.sid);
+    public Members members() {
+        return new PostgresMemberships(this.ctx, this.sid);
     }
 
     @Override

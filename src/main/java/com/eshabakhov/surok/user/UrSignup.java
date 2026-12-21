@@ -3,9 +3,9 @@
  */
 package com.eshabakhov.surok.user;
 
+import com.eshabakhov.surok.Accounts;
 import com.eshabakhov.surok.Media;
 import com.eshabakhov.surok.Printable;
-import com.eshabakhov.surok.Users;
 import java.util.Objects;
 import org.jooq.exception.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
@@ -44,7 +44,7 @@ public final class UrSignup implements Printable {
      * @throws Exception If validation or creation fails
      */
     @SuppressWarnings("PMD.PreserveStackTrace")
-    public void register(final Users users) throws Exception {
+    public void register(final Accounts users) throws Exception {
         final String username = Objects.toString(this.fields.getFirst("username"), "").trim();
         final String password = Objects.toString(this.fields.getFirst("password"), "");
         if (username.length() < 3) {

@@ -53,7 +53,7 @@ public final class PmAssigned implements Permission {
                 if (!allowed) {
                     try {
                         allowed = expected.stream().anyMatch(
-                            school.users().identification(actor.uid()).roles()::contains
+                            school.members().identification(actor.uid()).roles()::contains
                         );
                     } catch (final UserNotFoundException missing) {
                         allowed = false;

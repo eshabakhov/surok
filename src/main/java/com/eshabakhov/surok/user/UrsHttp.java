@@ -350,7 +350,7 @@ public final class UrsHttp {
         @PathVariable final long user, @AuthenticationPrincipal final UrAccount actor
     ) throws Exception {
         this.operations.operation("Users.remove").permission(actor)
-            .permit(new UrsPostgres(this.ctx)).remove(user);
+            .permit(new UrsPostgres(this.ctx)).deactivate(user);
         return ResponseEntity.noContent().build();
     }
 
@@ -506,9 +506,9 @@ public final class UrsHttp {
             .varyBy(HttpHeaders.ACCEPT).body(
                 switch (type.toString()) {
                     case "application/vnd.surok.school-users.v1+json" ->
-                        selected.users().print(new MdJson()).print();
+                        selected.members().print(new MdJson()).print();
                     case "application/vnd.surok.school-users.v1+xml" ->
-                        selected.users().print(new MdXml("users")).print();
+                        selected.members().print(new MdXml("users")).print();
                     case MediaType.TEXT_HTML_VALUE, UrsHttp.FRAGMENT -> {
                         if (page.limit() < 1 || page.offset() < 1) {
                             throw new ResponseStatusException(
@@ -521,7 +521,7 @@ public final class UrsHttp {
                         final String name = request.getParameter("role");
                         final Users members;
                         if (name == null) {
-                            members = selected.users().selection(Set.of(), search, page);
+                            members = selected.members().selection(Set.of(), search, page);
                         } else {
                             final Roles.RoleEnum role = UrsHttp.role(name);
                             if (!new RlsPositions().contains(role)) {
@@ -529,7 +529,7 @@ public final class UrsHttp {
                                     HttpStatus.BAD_REQUEST, "Expected a school role"
                                 );
                             }
-                            members = selected.users().selection(Set.of(role), search, page);
+                            members = selected.members().selection(Set.of(role), search, page);
                         }
                         yield new SrWeb(
                             actor,
@@ -588,7 +588,7 @@ public final class UrsHttp {
             ).with("school", selected).with("navigation", selected.schedules())
                 .with("search", search).with("unknown", request.getParameter("unknown") != null)
                 .with("results", request.getParameter("results") != null)
-                .items("candidate", selected.users().search(search)).print()
+                .items("candidate", selected.members().search(search)).print()
         );
     }
 
@@ -623,7 +623,7 @@ public final class UrsHttp {
         final School selected = this.operations.operation("SchoolUsers.profile")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
             .schools().school(school);
-        final Users members = selected.users();
+        final Users members = selected.members();
         final UrAccount account;
         try {
             account = members.identification(user);
@@ -694,8 +694,8 @@ public final class UrsHttp {
                 )
             ).type(), this.operations.operation("SchoolUsers.add")
                 .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-                .schools().school(school).users(),
-            new UrsPostgres(this.ctx).identification(user), school
+                .schools().school(school),
+            new UrsPostgres(this.ctx).identification(user)
         );
     }
 
@@ -720,13 +720,13 @@ public final class UrsHttp {
         final School selected = this.operations.operation("SchoolUsers.attach")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
             .schools().school(school);
-        final Users members = this.operations.operation("SchoolRoles.grant")
-            .permission(actor, selected).permit(selected).users();
+        final School authorized = this.operations.operation("SchoolRoles.grant")
+            .permission(actor, selected).permit(selected);
         final String path = String.format("/schools/%d/users", school);
         String location;
         try {
             final UrAccount account = new UrsPostgres(this.ctx).identification(login.strip());
-            members.add(account, UrsHttp.role(role));
+            authorized.members().add(account, UrsHttp.role(role));
             location = String.format("%s/%d", path, account.uid());
         } catch (final UserNotFoundException missing) {
             location = String.format("%s/create?unknown", path);
@@ -762,15 +762,15 @@ public final class UrsHttp {
                 MediaType.parseMediaType("application/vnd.surok.school-user.v1+xml")
             )
         ).type();
-        final Users members = this.operations.operation("SchoolUsers.attach")
+        final School selected = this.operations.operation("SchoolUsers.attach")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-            .schools().school(school).users();
+            .schools().school(school);
         final JsonNode login = document.get("login");
         if (login == null || login.asText().isBlank()) {
             throw new RoleAssignmentException("Login is required");
         }
         return UrsHttp.add(
-            type, members, new UrsPostgres(this.ctx).identification(login.asText()), school
+            type, selected, new UrsPostgres(this.ctx).identification(login.asText())
         );
     }
 
@@ -790,7 +790,7 @@ public final class UrsHttp {
     ) throws Exception {
         this.operations.operation("SchoolUsers.remove")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-            .schools().school(school).users().remove(user);
+            .schools().school(school).members().remove(user);
         return ResponseEntity.noContent().build();
     }
 
@@ -814,7 +814,7 @@ public final class UrsHttp {
         return ResponseEntity.ok(
             this.operations.operation("SchoolRoles.list")
                 .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-                .schools().school(school).users().identification(user).roles()
+                .schools().school(school).members().identification(user).roles()
                 .print(new MdJson()).print()
         );
     }
@@ -840,7 +840,7 @@ public final class UrsHttp {
     ) throws Exception {
         final Users members = this.operations.operation("SchoolRoles.grant")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-            .schools().school(school).users();
+            .schools().school(school).members();
         final JsonNode name = document.get("role");
         if (name == null || name.asText().isBlank()) {
             throw new RoleAssignmentException("Role is required");
@@ -870,7 +870,7 @@ public final class UrsHttp {
     ) throws Exception {
         final Users members = this.operations.operation("SchoolRoles.revoke")
             .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
-            .schools().school(school).users();
+            .schools().school(school).members();
         members.identification(user).revoke(role);
         return ResponseEntity.noContent().build();
     }
@@ -912,18 +912,18 @@ public final class UrsHttp {
     }
 
     private static ResponseEntity<?> add(
-        final MediaType type, final Users members, final UrAccount user, final long school
+        final MediaType type, final School school, final UrAccount user
     ) throws Exception {
         final HttpStatus status;
-        if (members.contains(user)) {
+        if (school.members().contains(user)) {
             status = HttpStatus.OK;
         } else {
             status = HttpStatus.CREATED;
         }
-        final UrAccount added = members.add(user);
+        final UrAccount added = school.members().add(user);
         return ResponseEntity.status(status)
             .contentType(new MediaType(type, StandardCharsets.UTF_8)).location(
-                URI.create(String.format("/schools/%d/users/%d", school, user.uid()))
+                URI.create(String.format("/schools/%d/users/%d", school.uid(), user.uid()))
             ).body(
                 switch (type.toString()) {
                     case "application/vnd.surok.school-user.v1+json" ->

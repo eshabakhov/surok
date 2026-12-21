@@ -8,6 +8,7 @@ import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.security.OpsFake;
 import com.eshabakhov.surok.security.SessionCookie;
+import com.eshabakhov.surok.user.PostgresMemberships;
 import com.eshabakhov.surok.user.Roles;
 import com.eshabakhov.surok.user.UrAcAuth;
 import com.eshabakhov.surok.user.UrAcPostgres;
@@ -860,14 +861,14 @@ final class BdsHttpTest {
                 "SELECT user_id FROM public.school_user WHERE school_id = ?", 1L
             ).fetchSingle("user_id", Long.class)
         );
-        final UrsPostgres members = new UrsPostgres(this.ctx, 1L);
+        final PostgresMemberships members = new PostgresMemberships(this.ctx, 1L);
         switch (change) {
             case "role" -> members.identification(actor.uid()).revoke(
                 members.identification(actor.uid()).roles().list().getFirst().uid()
             );
             case "membership" -> members.remove(actor.uid());
             case "school" -> {
-                final UrsPostgres students = new UrsPostgres(this.ctx, 2L);
+                final PostgresMemberships students = new PostgresMemberships(this.ctx, 2L);
                 students.add(actor).grant(Roles.RoleEnum.STUDENT);
             }
             case null, default -> throw new IllegalArgumentException(change);
@@ -903,13 +904,13 @@ final class BdsHttpTest {
             ).fetchSingle("id", Long.class)
         );
         if (school != null && role != Roles.RoleEnum.ADMIN) {
-            new UrsPostgres(this.ctx, school).add(user);
+            new PostgresMemberships(this.ctx, school).add(user);
         }
         if (List.of(
             Roles.RoleEnum.DIRECTOR, Roles.RoleEnum.DEPUTY_DIRECTOR,
             Roles.RoleEnum.TEACHER, Roles.RoleEnum.STUDENT
         ).contains(role)) {
-            new UrsPostgres(this.ctx, school).identification(user.uid()).grant(role);
+            new PostgresMemberships(this.ctx, school).identification(user.uid()).grant(role);
         } else {
             user.grant(role);
         }
@@ -946,7 +947,7 @@ final class BdsHttpTest {
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
-            final UrsPostgres members = new UrsPostgres(BdsHttpTest.this.ctx, 1L);
+            final PostgresMemberships members = new PostgresMemberships(BdsHttpTest.this.ctx, 1L);
             members.add(actor).grant(Roles.RoleEnum.DIRECTOR);
             final Operations catalog = new OaYaml().operations();
             final List<String> checks = new ArrayList<>(1);

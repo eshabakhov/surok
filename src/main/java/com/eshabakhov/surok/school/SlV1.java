@@ -4,8 +4,8 @@
 package com.eshabakhov.surok.school;
 
 import com.eshabakhov.surok.Media;
+import com.eshabakhov.surok.Members;
 import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.Users;
 import com.eshabakhov.surok.federal.subject.Subjects;
 import com.eshabakhov.surok.school.building.Buildings;
 import com.eshabakhov.surok.school.schedule.Schedules;
@@ -41,8 +41,8 @@ public final class SlV1 implements School {
     }
 
     @Override
-    public Users users() {
-        return this.origin.users();
+    public Members members() {
+        return this.origin.members();
     }
 
     @Override
