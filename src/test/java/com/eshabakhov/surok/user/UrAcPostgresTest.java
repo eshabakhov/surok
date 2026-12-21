@@ -9,6 +9,8 @@ import com.eshabakhov.surok.media.MdXml;
 import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.school.input.SlInput;
 import com.eshabakhov.surok.school.input.SlInputName;
+import com.eshabakhov.surok.security.OaYaml;
+import com.eshabakhov.surok.security.permission.Permission;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.jooq.SQLDialect;
@@ -107,11 +109,13 @@ final class UrAcPostgresTest {
         final School school = new SlsPostgres(ctx, actor).create(
             new SlInputName(new SlInput(), "Школа проверки доступа")
         );
+        final Permission permission = new OaYaml().operations().operation("Buildings.create")
+            .permission(actor, school);
         school.members().add(actor, Roles.RoleEnum.DIRECTOR);
-        actor.permit("Buildings.create", school).schools().school(school.uid());
+        permission.permit(actor);
         school.members().remove(actor.uid());
         Assertions.assertThrows(
-            AccessDeniedException.class, () -> actor.permit("Buildings.create", school),
+            AccessDeniedException.class, () -> permission.permit(actor),
             "The account retained permission after losing school membership"
         );
     }

@@ -3,13 +3,10 @@
  */
 package com.eshabakhov.surok.security.permission;
 
-import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.User;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UserNotFoundException;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Permission granted by any expected role among current scoped assignments.
@@ -25,42 +22,30 @@ public final class PmAssigned implements Permission {
     /**
      * New permission without a school context.
      *
-     * @param actor Acting visitor
+     * @param global Current global roles
      * @param expected Permitted roles
      */
-    public PmAssigned(final User actor, final Set<Roles.RoleEnum> expected) {
+    public PmAssigned(final Roles global, final Set<Roles.RoleEnum> expected) {
         this(
             () -> expected.stream().filter(
                 role -> role == Roles.RoleEnum.ADMIN || role == Roles.RoleEnum.ANONYMOUS
-            ).anyMatch(actor.roles()::contains)
+            ).anyMatch(global::contains)
         );
     }
 
     /**
      * New permission with account and target-school roles.
      *
-     * @param actor Acting account
-     * @param school Target school
+     * @param global Current global roles
+     * @param local Current roles in the target school
      * @param expected Permitted roles
      */
     public PmAssigned(
-        final UrAccount actor, final School school, final Set<Roles.RoleEnum> expected
+        final Roles global, final Supplier<Roles> local, final Set<Roles.RoleEnum> expected
     ) {
         this(
-            () -> {
-                boolean allowed = expected.contains(Roles.RoleEnum.ADMIN)
-                    && actor.roles().contains(Roles.RoleEnum.ADMIN);
-                if (!allowed) {
-                    try {
-                        allowed = expected.stream().anyMatch(
-                            school.members().identification(actor.uid()).roles()::contains
-                        );
-                    } catch (final UserNotFoundException missing) {
-                        allowed = false;
-                    }
-                }
-                return allowed;
-            }
+            () -> expected.contains(Roles.RoleEnum.ADMIN) && global.contains(Roles.RoleEnum.ADMIN)
+                || expected.stream().anyMatch(local.get()::contains)
         );
     }
 

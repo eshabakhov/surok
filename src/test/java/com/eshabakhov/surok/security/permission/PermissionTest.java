@@ -26,7 +26,8 @@ final class PermissionTest {
         final String origin = "Корпус № 73";
         MatcherAssert.assertThat(
             "The permitted object was not returned",
-            new PmAssigned(new UrAnonymous(), Set.of(Roles.RoleEnum.ANONYMOUS)).permit(origin),
+            new PmAssigned(new UrAnonymous().roles(), Set.of(Roles.RoleEnum.ANONYMOUS))
+                .permit(origin),
             Matchers.sameInstance(origin)
         );
     }
@@ -36,7 +37,7 @@ final class PermissionTest {
     void rejectsTheForbiddenObject() {
         Assertions.assertThrows(
             AccessDeniedException.class,
-            () -> new PmAssigned(new UrAnonymous(), Set.of(Roles.RoleEnum.ADMIN))
+            () -> new PmAssigned(new UrAnonymous().roles(), Set.of(Roles.RoleEnum.ADMIN))
                 .permit("Корпус № 91"),
             "A forbidden object was returned"
         );

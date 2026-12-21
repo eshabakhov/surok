@@ -3,9 +3,10 @@
  */
 package com.eshabakhov.surok.security.permission;
 
+import com.eshabakhov.surok.user.RlNamed;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAcRole;
 import com.eshabakhov.surok.user.UrAnonymous;
+import java.util.List;
 import java.util.Set;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -25,22 +26,28 @@ final class PmAssignedTest {
      * Preserves the scope of each assignment with one expected role list.
      *
      * @param role Account role
-     * @param target School identifier
+     * @param member Whether the account belongs to the target school
      * @param expected Expected access
-     * @throws Exception If the school cannot be resolved
      */
     @ParameterizedTest
     @CsvSource({
-        "ADMIN, 83, true", "DIRECTOR, 37, true", "DIRECTOR, 83, false",
-        "STUDENT, 37, false", "TEACHER, 37, false"
+        "ADMIN, false, true", "DIRECTOR, true, true", "DIRECTOR, false, false",
+        "STUDENT, true, false", "TEACHER, true, false"
     })
     void respectsTheScopeOfAssignedRoles(
-        final Roles.RoleEnum role, final long target, final boolean expected
-    ) throws Exception {
+        final Roles.RoleEnum role, final boolean member, final boolean expected
+    ) {
+        final Roles assigned = () -> List.of(new RlNamed(role));
+        final Roles local;
+        if (member) {
+            local = assigned;
+        } else {
+            local = List::of;
+        }
         MatcherAssert.assertThat(
             "The permission ignored the expected role or its school",
             new PmAssigned(
-                new UrAcRole(37L, role), new UrAcRole(target, role).schools().school(target),
+                assigned, () -> local,
                 Set.of(Roles.RoleEnum.ADMIN, Roles.RoleEnum.DIRECTOR)
             ).allows(), Matchers.is(expected)
         );
@@ -51,7 +58,7 @@ final class PmAssignedTest {
     void permitsAnExplicitAnonymousRole() {
         MatcherAssert.assertThat(
             "The declared anonymous role was denied",
-            new PmAssigned(new UrAnonymous(), Set.of(Roles.RoleEnum.ANONYMOUS)).allows(),
+            new PmAssigned(new UrAnonymous().roles(), Set.of(Roles.RoleEnum.ANONYMOUS)).allows(),
             Matchers.is(true)
         );
     }
@@ -61,7 +68,7 @@ final class PmAssignedTest {
     void deniesAnEmptyRoleList() {
         MatcherAssert.assertThat(
             "An empty role list granted administrator access",
-            new PmAssigned(new UrAcRole(Roles.RoleEnum.ADMIN), Set.of()).allows(),
+            new PmAssigned(() -> List.of(new RlNamed(Roles.RoleEnum.ADMIN)), Set.of()).allows(),
             Matchers.is(false)
         );
     }
@@ -71,8 +78,9 @@ final class PmAssignedTest {
     void deniesSchoolRolesWithoutASchool() {
         MatcherAssert.assertThat(
             "A local student role became a global permission",
-            new PmAssigned(new UrAcRole(Roles.RoleEnum.STUDENT), Set.of(Roles.RoleEnum.STUDENT))
-                .allows(), Matchers.is(false)
+            new PmAssigned(
+                () -> List.of(new RlNamed(Roles.RoleEnum.STUDENT)), Set.of(Roles.RoleEnum.STUDENT)
+            ).allows(), Matchers.is(false)
         );
     }
 }

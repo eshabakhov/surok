@@ -4,9 +4,9 @@
 package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.Operation;
 import com.eshabakhov.surok.security.permission.Permission;
+import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 
@@ -53,15 +53,16 @@ public final class RlMatrix implements Role {
     @Override
     public <T> Media<T> print(final Media<T> media) {
         final Roles.RoleEnum role = Roles.RoleEnum.valueOf(this.name());
-        final Permission own;
+        final Roles represented = () -> List.of(this.origin);
         final Permission external;
-        if (role == Roles.RoleEnum.ANONYMOUS) {
-            own = this.operation.permission(new UrAnonymous());
-            external = own;
+        final Permission own;
+        if (new RlsPositions().contains(role)) {
+            final Roles empty = List::of;
+            external = this.operation.permission(empty, () -> empty);
+            own = this.operation.permission(empty, () -> represented);
         } else {
-            final UrAccount actor = new UrAcRole(1L, role);
-            own = this.operation.permission(actor, actor.schools());
-            external = this.operation.permission(actor, new UrAcRole(2L, role).schools());
+            external = this.operation.permission(represented);
+            own = external;
         }
         final boolean allowed = own.allows();
         final String scope;
