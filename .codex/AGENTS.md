@@ -4,6 +4,11 @@ Every bug must be reproduced by a unit test before being fixed.
 Every new feature must be covered by a unit test before it is implemented.
 Minor inconsistencies and typos in the existing code may be fixed.
 
+Use a stronger model for architectural decisions, changes across domain boundaries, and debugging failures with an unknown cause.
+Delegate routine tasks with a clear scope and verifiable results to a subagent using a lighter model.
+For example, use the stronger model to design a split of a domain interface. Once the contracts are settled, delegate the import and call-site updates in an affected module.
+The subagent must return decisions outside its assigned scope to the primary agent. The primary agent reviews the delegated work and verifies the complete change.
+
 The README.md file must explain the purpose of the repository.
 The README.md file must be free of typos, grammar mistakes, and broken English.
 The README.md file must be as short as possible and must not duplicate code documentation.
