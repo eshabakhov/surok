@@ -6,16 +6,16 @@ package com.eshabakhov.surok.user;
 import com.eshabakhov.surok.Filter;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import com.eshabakhov.surok.Users;
-import com.eshabakhov.surok.media.AcHttp;
-import com.eshabakhov.surok.media.MdJson;
-import com.eshabakhov.surok.media.MdXml;
-import com.eshabakhov.surok.media.MdXslt;
-import com.eshabakhov.surok.media.SrWeb;
-import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.OaYaml;
+import com.eshabakhov.surok.media.AcceptedHttp;
+import com.eshabakhov.surok.media.MediaJson;
+import com.eshabakhov.surok.media.MediaXml;
+import com.eshabakhov.surok.media.MediaXslt;
+import com.eshabakhov.surok.media.SurokWeb;
+import com.eshabakhov.surok.media.XsltClasspath;
+import com.eshabakhov.surok.security.CsrfToken;
+import com.eshabakhov.surok.security.OpenApiYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,7 +30,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,7 +66,7 @@ public final class AccountAdminHttp {
      */
     @Autowired
     public AccountAdminHttp(final DSLContext ctx) {
-        this(ctx, new OaYaml().operations());
+        this(ctx, new OpenApiYaml().operations());
     }
 
     /**
@@ -96,13 +95,13 @@ public final class AccountAdminHttp {
     )
     public ResponseEntity<String> adminUsers(
         final Filters filters, final Page page, final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
-        final MediaType type = new AcHttp(
+        final MediaType type = new AcceptedHttp(
             request, List.of(MediaType.TEXT_HTML, MediaType.valueOf(AccountAdminHttp.FRAGMENT))
         ).type();
         final Users users = this.operations.operation("Users.selection").permission(actor)
-            .permit(new UrsPostgres(this.ctx));
+            .permit(new UsersPostgres(this.ctx));
         if (page.limit() < 1 || page.offset() < 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page");
         }
@@ -111,12 +110,13 @@ public final class AccountAdminHttp {
             .map(Filter::value).findFirst().orElse("");
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8))
             .varyBy(HttpHeaders.ACCEPT).body(
-                new SrWeb(
-                    actor, new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                new SurokWeb(
+                    actor,
+                    new CsrfToken(request)
                 ).print(
-                    new MdXslt(
-                        new MdXml("surok").attribute("path", request.getRequestURI()),
-                        new XsClasspath("xslt/admin-users.xsl", "list")
+                    new MediaXslt(
+                        new MediaXml("surok").attribute("path", request.getRequestURI()),
+                        new XsltClasspath("xslt/admin-users.xsl", "list")
                     )
                 ).with("users", users.selection(Set.of(), search, page)).with("search", search)
                     .with("fragment", type.equals(MediaType.valueOf(AccountAdminHttp.FRAGMENT)))
@@ -136,12 +136,12 @@ public final class AccountAdminHttp {
     @GetMapping(value = "/admin/users/{user}", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> adminProfile(
         @PathVariable final long user, final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
-        new AcHttp(request).type();
+        new AcceptedHttp(request).type();
         final Users users = this.operations.operation("Users.profile").permission(actor)
-            .permit(new UrsPostgres(this.ctx));
-        final UrAccount account;
+            .permit(new UsersPostgres(this.ctx));
+        final UserAccount account;
         try {
             account = users.identification(user);
         } catch (final UserNotFoundException missing) {
@@ -150,14 +150,15 @@ public final class AccountAdminHttp {
         return ResponseEntity.ok().contentType(
             new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
         ).body(
-            new SrWeb(
-                actor, new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+            new SurokWeb(
+                actor,
+                new CsrfToken(request)
             ).print(
-                new MdXslt(
-                    new MdXml("surok").attribute("path", request.getRequestURI()),
-                    new XsClasspath("xslt/admin-users.xsl", "profile")
+                new MediaXslt(
+                    new MediaXml("surok").attribute("path", request.getRequestURI()),
+                    new XsltClasspath("xslt/admin-users.xsl", "profile")
                 )
-            ).with("member", account).with("memberships", new MbsUser(account)).print()
+            ).with("member", account).with("memberships", new MembershipsUser(account)).print()
         );
     }
 
@@ -171,15 +172,15 @@ public final class AccountAdminHttp {
      */
     @GetMapping(value = "/admin/users/create", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> adminForm(
-        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
-        new AcHttp(request).type();
+        new AcceptedHttp(request).type();
         return ResponseEntity.ok().contentType(
             new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
         ).body(
             AccountAdminHttp.adminPage(
                 request, this.operations.operation("Users.form").permission(actor).permit(actor),
-                new UrSignup(), ""
+                new UserSignup(), ""
             )
         );
     }
@@ -199,14 +200,14 @@ public final class AccountAdminHttp {
     )
     public ResponseEntity<String> adminCreate(
         @RequestParam final MultiValueMap<String, String> parameters,
-        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
-        new AcHttp(request).type();
-        final UrSignup form = new UrSignup(parameters);
+        new AcceptedHttp(request).type();
+        final UserSignup form = new UserSignup(parameters);
         ResponseEntity<String> response;
         try {
             this.operations.operation("Users.create").permission(actor)
-                .permit(form).register(new UrsPostgres(this.ctx));
+                .permit(form).register(new UsersPostgres(this.ctx));
             response = ResponseEntity.status(HttpStatus.SEE_OTHER)
                 .location(URI.create("/admin/users?created")).build();
         } catch (final UserCreationException exception) {
@@ -227,10 +228,10 @@ public final class AccountAdminHttp {
      */
     @DeleteMapping("/users/{user}")
     public ResponseEntity<Void> remove(
-        @PathVariable final long user, @AuthenticationPrincipal final UrAccount actor
+        @PathVariable final long user, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         this.operations.operation("Users.remove").permission(actor)
-            .permit(new UrsPostgres(this.ctx)).deactivate(user);
+            .permit(new UsersPostgres(this.ctx)).deactivate(user);
         return ResponseEntity.noContent().build();
     }
 
@@ -247,10 +248,10 @@ public final class AccountAdminHttp {
     public ResponseEntity<JsonNode> assignRole(
         @PathVariable final long user,
         @RequestBody final JsonNode request,
-        @AuthenticationPrincipal final UrAccount actor
+        @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
-        final UrAccount target = this.operations.operation("UserRoles.grant").permission(actor)
-            .permit(new UrsPostgres(this.ctx)).identification(user);
+        final UserAccount target = this.operations.operation("UserRoles.grant").permission(actor)
+            .permit(new UsersPostgres(this.ctx)).identification(user);
         final JsonNode rolenode = request.get("role");
         if (rolenode == null || rolenode.asText().isBlank()) {
             throw new RoleAssignmentException("Role is required");
@@ -271,7 +272,7 @@ public final class AccountAdminHttp {
                     assigned.uid()
                 )
             )
-        ).body(assigned.print(new MdJson()).print());
+        ).body(assigned.print(new MediaJson()).print());
     }
 
     /**
@@ -283,12 +284,12 @@ public final class AccountAdminHttp {
      */
     @GetMapping("/users/{user}/roles")
     public ResponseEntity<JsonNode> listRoles(
-        @PathVariable final long user, @AuthenticationPrincipal final UrAccount actor
+        @PathVariable final long user, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         return ResponseEntity.ok(
             this.operations.operation("UserRoles.list").permission(actor)
-                .permit(new UrsPostgres(this.ctx)).identification(user)
-                .roles().print(new MdJson()).print()
+                .permit(new UsersPostgres(this.ctx)).identification(user)
+                .roles().print(new MediaJson()).print()
         );
     }
 
@@ -305,23 +306,23 @@ public final class AccountAdminHttp {
     public ResponseEntity<Void> removeRole(
         @PathVariable final long user,
         @PathVariable final long role,
-        @AuthenticationPrincipal final UrAccount actor
+        @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         this.operations.operation("UserRoles.revoke").permission(actor)
-            .permit(new UrsPostgres(this.ctx)).identification(user).revoke(role);
+            .permit(new UsersPostgres(this.ctx)).identification(user).revoke(role);
         return ResponseEntity.noContent().build();
     }
 
     private static String adminPage(
-        final HttpServletRequest request, final UrAccount actor,
-        final UrSignup form, final String message
+        final HttpServletRequest request, final UserAccount actor,
+        final UserSignup form, final String message
     ) throws Exception {
-        return new SrWeb(
-            actor, new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+        return new SurokWeb(
+            actor, new CsrfToken(request)
         ).print(
-            new MdXslt(
-                new MdXml("surok").attribute("path", request.getRequestURI()),
-                new XsClasspath("xslt/admin-users.xsl", "create")
+            new MediaXslt(
+                new MediaXml("surok").attribute("path", request.getRequestURI()),
+                new XsltClasspath("xslt/admin-users.xsl", "create")
             )
         ).with("registration", form).with("message", message).print();
     }

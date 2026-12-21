@@ -4,11 +4,11 @@
 package com.eshabakhov.surok.web;
 
 import com.eshabakhov.surok.User;
-import com.eshabakhov.surok.media.AcHttp;
-import com.eshabakhov.surok.media.MdXml;
-import com.eshabakhov.surok.media.MdXslt;
-import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.security.OaYaml;
+import com.eshabakhov.surok.media.AcceptedHttp;
+import com.eshabakhov.surok.media.MediaXml;
+import com.eshabakhov.surok.media.MediaXslt;
+import com.eshabakhov.surok.media.XsltClasspath;
+import com.eshabakhov.surok.security.OpenApiYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.user.Roles;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,7 +37,7 @@ public final class HomeHttp {
      * @throws IOException If the API description cannot be read
      */
     public HomeHttp() throws IOException {
-        this(new OaYaml().operations());
+        this(new OpenApiYaml().operations());
     }
 
     /**
@@ -61,7 +61,7 @@ public final class HomeHttp {
         @AuthenticationPrincipal final User user,
         final HttpServletRequest request
     ) {
-        final MediaType type = new AcHttp(request).type();
+        final MediaType type = new AcceptedHttp(request).type();
         final String target;
         if (user.roles().contains(Roles.RoleEnum.ANONYMOUS)) {
             target = "/users/login";
@@ -70,9 +70,9 @@ public final class HomeHttp {
         }
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
             this.operations.operation("Home.read").permission(user).permit(
-                new MdXslt(
-                    new MdXml("surok").attribute("path", request.getRequestURI()),
-                    new XsClasspath("xslt/home.xsl", "home")
+                new MediaXslt(
+                    new MediaXml("surok").attribute("path", request.getRequestURI()),
+                    new XsltClasspath("xslt/home.xsl", "home")
                 )
             ).with("url", target).print()
         );

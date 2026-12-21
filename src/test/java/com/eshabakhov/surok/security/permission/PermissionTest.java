@@ -4,7 +4,7 @@
 package com.eshabakhov.surok.security.permission;
 
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAnonymous;
+import com.eshabakhov.surok.user.UserAnonymous;
 import java.util.Set;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -26,8 +26,9 @@ final class PermissionTest {
         final String origin = "Корпус № 73";
         MatcherAssert.assertThat(
             "The permitted object was not returned",
-            new PmAssigned(new UrAnonymous().roles(), Set.of(Roles.RoleEnum.ANONYMOUS))
-                .permit(origin),
+            new PermissionAssigned(
+                new UserAnonymous().roles(), Set.of(Roles.RoleEnum.ANONYMOUS)
+            ).permit(origin),
             Matchers.sameInstance(origin)
         );
     }
@@ -37,8 +38,9 @@ final class PermissionTest {
     void rejectsTheForbiddenObject() {
         Assertions.assertThrows(
             AccessDeniedException.class,
-            () -> new PmAssigned(new UrAnonymous().roles(), Set.of(Roles.RoleEnum.ADMIN))
-                .permit("Корпус № 91"),
+            () -> new PermissionAssigned(
+                new UserAnonymous().roles(), Set.of(Roles.RoleEnum.ADMIN)
+            ).permit("Корпус № 91"),
             "A forbidden object was returned"
         );
     }

@@ -4,9 +4,9 @@
 package com.eshabakhov.surok.school.schedule.load;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.federal.subject.SbPostgres;
-import com.eshabakhov.surok.school.schedule.load.hours.WhFake;
-import com.eshabakhov.surok.school.schoolclass.ScPostgres;
+import com.eshabakhov.surok.federal.subject.SubjectPostgres;
+import com.eshabakhov.surok.school.schedule.load.hours.WeeklyHoursFake;
+import com.eshabakhov.surok.school.schoolclass.SchoolClassPostgres;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import org.jooq.DSLContext;
 import org.jooq.Record;
@@ -43,13 +43,13 @@ public final class ClassLoadPostgres implements ClassLoad {
     @Override
     public <T> Media<T> print(final Media<T> media) throws Exception {
         final Record selected = this.details();
-        return new WhFake(selected.get("hours", Integer.class)).print(
+        return new WeeklyHoursFake(selected.get("hours", Integer.class)).print(
             media.attribute("id", selected.get("id", Long.class)).with(
-                "schoolClass", new ScPostgres(
+                "schoolClass", new SchoolClassPostgres(
                     this.ctx, selected.get("school_class_id", Long.class), true
                 )
             ).with(
-                "subject", new SbPostgres(this.ctx, selected.get("subject_id", Long.class), true)
+                "subject", new SubjectPostgres(this.ctx, selected.get("subject_id", Long.class), true)
             )
         );
     }

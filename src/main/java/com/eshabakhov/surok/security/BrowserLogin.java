@@ -3,7 +3,7 @@
  */
 package com.eshabakhov.surok.security;
 
-import com.eshabakhov.surok.user.UrAcAuth;
+import com.eshabakhov.surok.user.UserAccountAuthenticated;
 import com.eshabakhov.surok.user.WebSessions;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -69,7 +69,8 @@ final class BrowserLogin extends OncePerRequestFilter implements AuthenticationS
         response.addCookie(
             this.cookie(
                 request, this.sessions.open(
-                    ((UrAcAuth) auth.getPrincipal()).uid(), BrowserLogin.token(request),
+                    ((UserAccountAuthenticated) auth.getPrincipal()).uid(),
+                    BrowserLogin.token(request),
                     auth instanceof UsernamePasswordAuthenticationToken
                 )
             )

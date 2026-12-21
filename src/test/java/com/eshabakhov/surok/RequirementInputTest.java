@@ -4,8 +4,8 @@
 package com.eshabakhov.surok;
 
 import com.eshabakhov.surok.federal.curriculum.requirement.input.RequirementInputException;
-import com.eshabakhov.surok.federal.curriculum.requirement.input.RqInputHttp;
-import com.eshabakhov.surok.media.MdJson;
+import com.eshabakhov.surok.federal.curriculum.requirement.input.RequirementInputHttp;
+import com.eshabakhov.surok.media.MediaJson;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ final class RequirementInputTest {
                 .put("subjectId", "173")
                 .put("hours", 4)
                 .put("partType", "MANDATORY"),
-            new RqInputHttp(parameters).print(new MdJson()).print()
+            new RequirementInputHttp(parameters).print(new MediaJson()).print()
         );
     }
 
@@ -41,9 +41,9 @@ final class RequirementInputTest {
     void rejectsMissingRequiredInput() {
         Assertions.assertThrows(
             RequirementInputException.class,
-            () -> new RqInputHttp(
+            () -> new RequirementInputHttp(
                 new LinkedMultiValueMap<>(0)
-            ).print(new MdJson())
+            ).print(new MediaJson())
         );
     }
 }

@@ -19,7 +19,7 @@ public interface Accounts extends Users {
      * @return Created user
      * @throws Exception if creation fails
      */
-    UrAccount register(
+    UserAccount register(
         String username,
         String password,
         String email
@@ -32,7 +32,7 @@ public interface Accounts extends Users {
      * @return User
      * @throws Exception If authentication fails
      */
-    UrAccount authentication(String login) throws Exception;
+    UserAccount authentication(String login) throws Exception;
 
     /**
      * Deactivate the account and revoke its sessions.

@@ -3,7 +3,7 @@
  */
 package com.eshabakhov.surok.user;
 
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import java.util.List;
 import java.util.UUID;
 import org.hamcrest.MatcherAssert;
@@ -73,16 +73,18 @@ final class AccountHttpTest {
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "DIRECTOR"})
     void managesIndividualPositionsFromTheProfile(final String role) throws Exception {
-        final UrAcAuth manager = this.user();
+        final UserAccountAuthenticated manager = this.user();
         if ("ADMIN".equals(role)) {
             manager.grant(Roles.RoleEnum.ADMIN);
         } else {
             new PostgresMemberships(this.ctx, 1L).add(manager, Roles.RoleEnum.DIRECTOR);
         }
-        final UrAcAuth member = this.user(1L);
-        final UrAccount local = new PostgresMemberships(this.ctx, 1L).identification(member.uid());
+        final UserAccountAuthenticated member = this.user(1L);
+        final UserAccount local = new PostgresMemberships(
+            this.ctx, 1L
+        ).identification(member.uid());
         final long assignment = local.grant(Roles.RoleEnum.DEPUTY_DIRECTOR).uid();
-        final UrAccount other = new PostgresMemberships(this.ctx, 2L).add(member);
+        final UserAccount other = new PostgresMemberships(this.ctx, 2L).add(member);
         other.grant(Roles.RoleEnum.DEPUTY_DIRECTOR);
         final String path = String.format("/schools/1/users/%d", member.uid());
         final String removal = String.format("%s/roles/%d", path, assignment);
@@ -140,9 +142,9 @@ final class AccountHttpTest {
      */
     @Test
     void opensTheSelectedUsersProfile() throws Exception {
-        final UrAcAuth admin = this.user();
+        final UserAccountAuthenticated admin = this.user();
         admin.grant(Roles.RoleEnum.ADMIN);
-        final UrAcAuth student = this.user(1L);
+        final UserAccountAuthenticated student = this.user(1L);
         final String path = String.format("/admin/users/%d", student.uid());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/admin/users")
@@ -197,7 +199,7 @@ final class AccountHttpTest {
     void excludesSubscriptionResources(
         final HttpMethod method, final String path, final int status
     ) throws Exception {
-        final UrAcAuth user = this.user(1L);
+        final UserAccountAuthenticated user = this.user(1L);
         final MockHttpServletRequestBuilder request;
         if (HttpMethod.GET.equals(method)) {
             request = MockMvcRequestBuilders.get(path)
@@ -244,7 +246,7 @@ final class AccountHttpTest {
     @ParameterizedTest
     @CsvSource({"соколова, С", "élise, &Eacute;", "ßeta, SS", "😀лицей, &#128512;", "'', U"})
     void printsTheCompleteProfileInitial(final String name, final String initial) throws Exception {
-        final UrAcAuth user = this.user(1L);
+        final UserAccountAuthenticated user = this.user(1L);
         this.ctx.execute("UPDATE public.\"user\" SET username = ? WHERE id = ?", name, user.uid());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML).with(
@@ -264,7 +266,7 @@ final class AccountHttpTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void printsProfileWithoutSchool(final boolean admin) throws Exception {
-        final UrAcAuth user = this.user();
+        final UserAccountAuthenticated user = this.user();
         if (admin) {
             user.grant(Roles.RoleEnum.ADMIN);
         }
@@ -285,7 +287,7 @@ final class AccountHttpTest {
 
     @Test
     void printsEmptyRoles() throws Exception {
-        final UrAcAuth user = this.user(1L);
+        final UserAccountAuthenticated user = this.user(1L);
         this.ctx.execute("DELETE FROM public.user_role WHERE user_id = ?", user.uid());
         this.mvc.perform(
             MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML).with(
@@ -299,7 +301,7 @@ final class AccountHttpTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void protectsLogout(final boolean protectedform) throws Exception {
-        final UrAcAuth user = this.user(1L);
+        final UserAccountAuthenticated user = this.user(1L);
         final MockHttpServletRequestBuilder request;
         if (protectedform) {
             request = this.form("/logout", user).accept(MediaType.TEXT_HTML);
@@ -339,23 +341,24 @@ final class AccountHttpTest {
         registry.add("spring.liquibase.enabled", () -> true);
     }
 
-    private UrAcAuth user() throws Exception {
+    private UserAccountAuthenticated user() throws Exception {
         final String name = UUID.randomUUID().toString();
-        return new UrAcAuth(
-            new UrsPostgres(this.ctx).register(
+        return new UserAccountAuthenticated(
+            new UsersPostgres(this.ctx).register(
                 name, "ValidPassword1!", String.format("%s@example.com", name)
             )
         );
     }
 
-    private UrAcAuth user(final long school) throws Exception {
-        final UrAcAuth account = this.user();
+    private UserAccountAuthenticated user(final long school) throws Exception {
+        final UserAccountAuthenticated account = this.user();
         new PostgresMemberships(this.ctx, school).add(account, Roles.RoleEnum.STUDENT);
         return account;
     }
 
-    private MockHttpServletRequestBuilder form(final String path, final UrAcAuth user)
-        throws Exception {
+    private MockHttpServletRequestBuilder form(
+        final String path, final UserAccountAuthenticated user
+    ) throws Exception {
         final MvcResult page = this.mvc.perform(
             MockMvcRequestBuilders.get("/users/profile").accept(MediaType.TEXT_HTML)
                 .with(SecurityMockMvcRequestPostProcessors.user(user))

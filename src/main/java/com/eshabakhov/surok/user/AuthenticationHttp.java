@@ -3,15 +3,15 @@
  */
 package com.eshabakhov.surok.user;
 
-import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.User;
-import com.eshabakhov.surok.media.AcHttp;
-import com.eshabakhov.surok.media.MdJson;
-import com.eshabakhov.surok.media.MdXml;
-import com.eshabakhov.surok.media.MdXslt;
-import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.OaYaml;
+import com.eshabakhov.surok.UserAccount;
+import com.eshabakhov.surok.media.AcceptedHttp;
+import com.eshabakhov.surok.media.MediaJson;
+import com.eshabakhov.surok.media.MediaXml;
+import com.eshabakhov.surok.media.MediaXslt;
+import com.eshabakhov.surok.media.XsltClasspath;
+import com.eshabakhov.surok.security.CsrfToken;
+import com.eshabakhov.surok.security.OpenApiYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,7 +23,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,7 +51,7 @@ public final class AuthenticationHttp {
      */
     @Autowired
     public AuthenticationHttp(final DSLContext ctx) {
-        this(ctx, new OaYaml().operations());
+        this(ctx, new OpenApiYaml().operations());
     }
 
     /**
@@ -78,7 +77,7 @@ public final class AuthenticationHttp {
     public ResponseEntity<String> authenticationPage(
         final HttpServletRequest request, @AuthenticationPrincipal final User actor
     ) throws Exception {
-        new AcHttp(request).type();
+        new AcceptedHttp(request).type();
         final String view;
         final String operation;
         if (request.getRequestURI().endsWith("/register")) {
@@ -93,7 +92,7 @@ public final class AuthenticationHttp {
         ).body(
             AuthenticationHttp.authentication(
                 request, view, this.operations.operation(operation).permission(actor)
-                    .permit(new UrSignup()), ""
+                    .permit(new UserSignup()), ""
             )
         );
     }
@@ -116,12 +115,12 @@ public final class AuthenticationHttp {
         @RequestParam final MultiValueMap<String, String> parameters,
         final HttpServletRequest request, @AuthenticationPrincipal final User actor
     ) throws Exception {
-        final UrSignup form = new UrSignup(parameters);
-        new AcHttp(request).type();
+        final UserSignup form = new UserSignup(parameters);
+        new AcceptedHttp(request).type();
         ResponseEntity<String> response;
         try {
             this.operations.operation("Registration.create").permission(actor)
-                .permit(form).register(new UrsPostgres(this.ctx));
+                .permit(form).register(new UsersPostgres(this.ctx));
             response = ResponseEntity.status(HttpStatus.FOUND)
                 .location(URI.create("/users/login?registered")).build();
         } catch (final UserCreationException exception) {
@@ -165,23 +164,26 @@ public final class AuthenticationHttp {
         if (request.has("school")) {
             throw new UserCreationException("School membership is managed separately");
         }
-        final UrAccount created = this.operations.operation("Registration.create").permission(actor)
-            .permit(new UrsPostgres(this.ctx)).register(
+        final UserAccount created = this.operations.operation(
+            "Registration.create"
+        ).permission(actor)
+            .permit(new UsersPostgres(this.ctx)).register(
             username.asText(), password.asText(), email.asText()
         );
         return ResponseEntity.created(
             URI.create(String.format("/users/%s", created.uid()))
-        ).body(created.account().print(new MdJson()).print());
+        ).body(created.account().print(new MediaJson()).print());
     }
 
     private static String authentication(
-        final HttpServletRequest request, final String view, final UrSignup form, final String error
+        final HttpServletRequest request, final String view, final UserSignup form,
+        final String error
     ) throws Exception {
-        return new MdXslt(
-            new MdXml("surok").attribute("path", request.getRequestURI()),
-            new XsClasspath("xslt/authentication.xsl", view)
+        return new MediaXslt(
+            new MediaXml("surok").attribute("path", request.getRequestURI()),
+            new XsltClasspath("xslt/authentication.xsl", view)
         ).with(
-            "csrf", new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+            "csrf", new CsrfToken(request)
         ).with("error", request.getParameter("error"))
             .with("logout", request.getParameterMap().containsKey("logout"))
             .with("registered", request.getParameterMap().containsKey("registered"))

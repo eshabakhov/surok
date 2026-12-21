@@ -3,8 +3,8 @@
  */
 package com.eshabakhov.surok.user;
 
-import com.eshabakhov.surok.media.MdJson;
-import com.eshabakhov.surok.media.MdXml;
+import com.eshabakhov.surok.media.MediaJson;
+import com.eshabakhov.surok.media.MediaXml;
 import java.util.List;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -40,18 +40,18 @@ final class RolesTest {
     void printsCollectionsWithoutAnExtraWrapper(
         final int count, final String json, final String xml
     ) throws Exception {
-        final Roles roles = new RlsFake(
+        final Roles roles = new RolesFake(
             List.<Role>of(
-                new RlNamed(Roles.RoleEnum.ANONYMOUS), new RlNamed(Roles.RoleEnum.TEACHER)
+                new RoleNamed(Roles.RoleEnum.ANONYMOUS), new RoleNamed(Roles.RoleEnum.TEACHER)
             ).subList(0, count)
         );
         MatcherAssert.assertThat(
             "The roles gained an extra wrapper or lost their empty array",
             List.of(
-                roles.print(new MdJson()).print().toString(),
-                roles.print(new MdXml("roles")).print(),
-                new MdJson().with("roles", roles).print().toString(),
-                new MdXml("profile").with("roles", roles).print()
+                roles.print(new MediaJson()).print().toString(),
+                roles.print(new MediaXml("roles")).print(),
+                new MediaJson().with("roles", roles).print().toString(),
+                new MediaXml("profile").with("roles", roles).print()
             ),
             Matchers.contains(
                 String.format("{\"items\":%s}", json),

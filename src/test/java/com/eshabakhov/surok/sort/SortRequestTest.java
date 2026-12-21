@@ -4,8 +4,8 @@
 package com.eshabakhov.surok.sort;
 
 import com.eshabakhov.surok.Sort;
-import com.eshabakhov.surok.media.MdJson;
-import com.eshabakhov.surok.media.MdXml;
+import com.eshabakhov.surok.media.MediaJson;
+import com.eshabakhov.surok.media.MediaXml;
 import java.util.List;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -32,8 +32,8 @@ final class SortRequestTest {
         MatcherAssert.assertThat(
             "The sort lost its field name or direction in its representation",
             List.of(
-                sort.print(new MdJson()).print().toString(),
-                sort.print(new MdXml("sort")).print()
+                sort.print(new MediaJson()).print().toString(),
+                sort.print(new MediaXml("sort")).print()
             ),
             Matchers.contains(
                 String.format("{\"name\":\"name\",\"direction\":\"%s\"}", direction),

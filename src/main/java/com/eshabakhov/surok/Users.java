@@ -25,7 +25,7 @@ public interface Users extends Printable {
      * @param user User to check
      * @return True if the user belongs to the collection
      */
-    boolean contains(UrAccount user);
+    boolean contains(UserAccount user);
 
     /**
      * Select a page of accounts by role in this collection and case-insensitive login substring.
@@ -42,7 +42,7 @@ public interface Users extends Printable {
      *
      * @return Users
      */
-    Iterable<UrAccount> iterate();
+    Iterable<UserAccount> iterate();
 
     /**
      * Identify user by login.
@@ -51,7 +51,7 @@ public interface Users extends Printable {
      * @return User
      * @throws Exception if user not found
      */
-    UrAccount identification(String login) throws Exception;
+    UserAccount identification(String login) throws Exception;
 
     /**
      * Identify user by id.
@@ -60,5 +60,5 @@ public interface Users extends Printable {
      * @return User
      * @throws UserNotFoundException If the account is absent
      */
-    UrAccount identification(Long id) throws UserNotFoundException;
+    UserAccount identification(Long id) throws UserNotFoundException;
 }

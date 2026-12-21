@@ -4,13 +4,13 @@
 package com.eshabakhov.surok.security;
 
 import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.school.SlsPostgres;
-import com.eshabakhov.surok.school.input.SlInput;
-import com.eshabakhov.surok.school.input.SlInputName;
+import com.eshabakhov.surok.UserAccount;
+import com.eshabakhov.surok.school.SchoolsPostgres;
+import com.eshabakhov.surok.school.input.SchoolInput;
+import com.eshabakhov.surok.school.input.SchoolInputName;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrAcAuth;
-import com.eshabakhov.surok.user.UrsPostgres;
+import com.eshabakhov.surok.user.UserAccountAuthenticated;
+import com.eshabakhov.surok.user.UsersPostgres;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -149,7 +149,7 @@ final class SecurityConfigTest {
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
         final String name = UUID.randomUUID().toString();
-        new UrsPostgres(ctx).register(
+        new UsersPostgres(ctx).register(
             name, "ReaderPassword1!", String.format("%s@example.org", name)
         );
         final JsonNode paths = new ObjectMapper().readTree(
@@ -182,12 +182,12 @@ final class SecurityConfigTest {
     void allowsSchoolNavigationAfterBasicAuthentication(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount user = new UrsPostgres(ctx).register(
+        final UserAccount user = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "SchoolPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        final School school = new SlsPostgres(ctx, user).create(
-            new SlInputName(new SlInput(), "Школа текущего пользователя")
+        final School school = new SchoolsPostgres(ctx, user).create(
+            new SchoolInputName(new SchoolInput(), "Школа текущего пользователя")
         );
         school.members().add(user, Roles.RoleEnum.DIRECTOR);
         MatcherAssert.assertThat(
@@ -212,13 +212,13 @@ final class SecurityConfigTest {
     void distinguishesSchoolAndFederalPermissions(
         final Roles.RoleEnum role, @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount user = new UrsPostgres(ctx).register(
+        final UserAccount user = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "SchoolPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
         ctx.execute("DELETE FROM user_role WHERE user_id = ?", user.uid());
-        new SlsPostgres(ctx).create(
-            new SlInputName(new SlInput(), "Школа документации")
+        new SchoolsPostgres(ctx).create(
+            new SchoolInputName(new SchoolInput(), "Школа документации")
         ).members().add(user, role);
         final JsonNode paths = new ObjectMapper().readTree(
             mvc.perform(
@@ -260,16 +260,16 @@ final class SecurityConfigTest {
     void showsOperationsGrantedInAnySchool(
         final Roles.RoleEnum role, @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount user = new UrsPostgres(ctx).register(
+        final UserAccount user = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "SchoolPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        final School managed = new SlsPostgres(ctx).create(
-            new SlInputName(new SlInput(), "Гимназия руководителя")
+        final School managed = new SchoolsPostgres(ctx).create(
+            new SchoolInputName(new SchoolInput(), "Гимназия руководителя")
         );
         managed.members().add(user).grant(role);
-        final School viewed = new SlsPostgres(ctx).create(
-            new SlInputName(new SlInput(), "Лицей ученика")
+        final School viewed = new SchoolsPostgres(ctx).create(
+            new SchoolInputName(new SchoolInput(), "Лицей ученика")
         );
         viewed.members().add(user).grant(Roles.RoleEnum.STUDENT);
         MatcherAssert.assertThat(
@@ -298,12 +298,12 @@ final class SecurityConfigTest {
     void hidesAdministratorOperationsAfterRoleRevocation(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount user = new UrsPostgres(ctx).register(
+        final UserAccount user = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "SchoolPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
         final long role = user.grant(Roles.RoleEnum.ADMIN).uid();
-        final UrAcAuth principal = new UrAcAuth(user);
+        final UserAccountAuthenticated principal = new UserAccountAuthenticated(user);
         final UsernamePasswordAuthenticationToken token =
             UsernamePasswordAuthenticationToken.authenticated(
                 principal, "", principal.getAuthorities()
@@ -523,8 +523,8 @@ final class SecurityConfigTest {
             mvc.perform(
                 MockMvcRequestBuilders.get(
                     "/schools/{school}/schedules",
-                    new SlsPostgres(ctx).create(
-                        new SlInputName(new SlInput(), "Школа проверки доступа")
+                    new SchoolsPostgres(ctx).create(
+                        new SchoolInputName(new SchoolInput(), "Школа проверки доступа")
                     ).uid()
                 ).accept("application/vnd.surok.schedules.v1+json").with(
                     SecurityMockMvcRequestPostProcessors.httpBasic(
@@ -624,8 +624,8 @@ final class SecurityConfigTest {
             mvc.perform(
                 MockMvcRequestBuilders.post(
                     "/schools/{school}/schedules",
-                    new SlsPostgres(ctx).create(
-                        new SlInputName(new SlInput(), "Школа проверки CSRF")
+                    new SchoolsPostgres(ctx).create(
+                        new SchoolInputName(new SchoolInput(), "Школа проверки CSRF")
                     ).uid()
                 ).accept("application/vnd.surok.schedule-v1+json")
                     .contentType("application/vnd.surok.schedule-v1+json")
@@ -674,7 +674,7 @@ final class SecurityConfigTest {
             mvc.perform(
                 MockMvcRequestBuilders.get(path).accept(MediaType.TEXT_HTML).with(
                     SecurityMockMvcRequestPostProcessors.user(
-                        new UrAcAuth(SecurityConfigTest.administrator(ctx))
+                        new UserAccountAuthenticated(SecurityConfigTest.administrator(ctx))
                     )
                 )
             ).andExpect(MockMvcResultMatchers.status().isOk())
@@ -700,9 +700,9 @@ final class SecurityConfigTest {
         registry.add("spring.liquibase.enabled", () -> true);
     }
 
-    private static UrAccount administrator(final DSLContext ctx) throws Exception {
+    private static UserAccount administrator(final DSLContext ctx) throws Exception {
         final String name = UUID.randomUUID().toString();
-        final UrAccount user = new UrsPostgres(ctx).register(
+        final UserAccount user = new UsersPostgres(ctx).register(
             name, "ValidPassword1!", String.format("%s@example.com", name)
         );
         user.grant(Roles.RoleEnum.ADMIN);

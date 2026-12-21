@@ -4,8 +4,8 @@
 package com.eshabakhov.surok.filter;
 
 import com.eshabakhov.surok.Filter;
-import com.eshabakhov.surok.media.MdJson;
-import com.eshabakhov.surok.media.MdXml;
+import com.eshabakhov.surok.media.MediaJson;
+import com.eshabakhov.surok.media.MediaXml;
 import java.util.List;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -24,8 +24,8 @@ final class FilterRequestTest {
         MatcherAssert.assertThat(
             "The filter lost its field name or value in its representation",
             List.of(
-                filter.print(new MdJson()).print().toString(),
-                filter.print(new MdXml("filter")).print()
+                filter.print(new MediaJson()).print().toString(),
+                filter.print(new MediaXml("filter")).print()
             ),
             Matchers.contains(
                 "{\"name\":\"name\",\"value\":\"Лицей №37\"}",

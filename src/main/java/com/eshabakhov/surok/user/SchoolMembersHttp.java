@@ -7,17 +7,17 @@ import com.eshabakhov.surok.Filter;
 import com.eshabakhov.surok.Filters;
 import com.eshabakhov.surok.Page;
 import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import com.eshabakhov.surok.Users;
-import com.eshabakhov.surok.media.AcHttp;
-import com.eshabakhov.surok.media.MdJson;
-import com.eshabakhov.surok.media.MdXml;
-import com.eshabakhov.surok.media.MdXslt;
-import com.eshabakhov.surok.media.SrWeb;
-import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.school.SlPostgres;
-import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.OaYaml;
+import com.eshabakhov.surok.media.AcceptedHttp;
+import com.eshabakhov.surok.media.MediaJson;
+import com.eshabakhov.surok.media.MediaXml;
+import com.eshabakhov.surok.media.MediaXslt;
+import com.eshabakhov.surok.media.SurokWeb;
+import com.eshabakhov.surok.media.XsltClasspath;
+import com.eshabakhov.surok.school.SchoolPostgres;
+import com.eshabakhov.surok.security.CsrfToken;
+import com.eshabakhov.surok.security.OpenApiYaml;
 import com.eshabakhov.surok.security.Operations;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,7 +33,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -70,7 +69,7 @@ public final class SchoolMembersHttp {
      */
     @Autowired
     public SchoolMembersHttp(final DSLContext ctx) {
-        this(ctx, new OaYaml().operations());
+        this(ctx, new OpenApiYaml().operations());
     }
 
     /**
@@ -106,9 +105,9 @@ public final class SchoolMembersHttp {
     public ResponseEntity<?> schoolUsers(
         @PathVariable final long school, final Filters filters, final Page page,
         final HttpServletRequest request,
-        @AuthenticationPrincipal final UrAccount actor
+        @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
-        final MediaType type = new AcHttp(
+        final MediaType type = new AcceptedHttp(
             request, List.of(
                 MediaType.parseMediaType("application/vnd.surok.school-users.v1+json"),
                 MediaType.parseMediaType("application/vnd.surok.school-users.v1+xml"),
@@ -116,15 +115,15 @@ public final class SchoolMembersHttp {
             )
         ).type();
         final School selected = this.operations.operation("SchoolUsers.list")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
             .schools().school(school);
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8))
             .varyBy(HttpHeaders.ACCEPT).body(
                 switch (type.toString()) {
                     case "application/vnd.surok.school-users.v1+json" ->
-                        selected.members().print(new MdJson()).print();
+                        selected.members().print(new MediaJson()).print();
                     case "application/vnd.surok.school-users.v1+xml" ->
-                        selected.members().print(new MdXml("users")).print();
+                        selected.members().print(new MediaXml("users")).print();
                     case MediaType.TEXT_HTML_VALUE, SchoolMembersHttp.FRAGMENT -> {
                         if (page.limit() < 1 || page.offset() < 1) {
                             throw new ResponseStatusException(
@@ -140,22 +139,20 @@ public final class SchoolMembersHttp {
                             members = selected.members().selection(Set.of(), search, page);
                         } else {
                             final Roles.RoleEnum role = SchoolMembersHttp.role(name);
-                            if (!new RlsPositions().contains(role)) {
+                            if (!new RolesPositions().contains(role)) {
                                 throw new ResponseStatusException(
                                     HttpStatus.BAD_REQUEST, "Expected a school role"
                                 );
                             }
                             members = selected.members().selection(Set.of(role), search, page);
                         }
-                        yield new SrWeb(
+                        yield new SurokWeb(
                             actor,
-                            new CsToken(
-                                (CsrfToken) request.getAttribute(CsrfToken.class.getName())
-                            )
+                            new CsrfToken(request)
                         ).print(
-                            new MdXslt(
-                                new MdXml("surok").attribute("path", request.getRequestURI()),
-                                new XsClasspath("xslt/roster.xsl", Objects.toString(name, ""))
+                            new MediaXslt(
+                                new MediaXml("surok").attribute("path", request.getRequestURI()),
+                                new XsltClasspath("xslt/roster.xsl", Objects.toString(name, ""))
                             )
                         ).with("school", selected).with("navigation", selected.schedules()).with(
                             "fragment", SchoolMembersHttp.FRAGMENT.equals(type.toString())
@@ -186,21 +183,22 @@ public final class SchoolMembersHttp {
     public ResponseEntity<String> form(
         @PathVariable final long school,
         @RequestParam(name = "q", defaultValue = "") final String query,
-        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         final School selected = this.operations.operation("SchoolUsers.form")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
             .schools().school(school);
         final String search = query.strip();
         return ResponseEntity.ok().contentType(
             new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8)
         ).body(
-            new SrWeb(
-                actor, new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+            new SurokWeb(
+                actor,
+                new CsrfToken(request)
             ).print(
-                new MdXslt(
-                    new MdXml("surok").attribute("path", request.getRequestURI()),
-                    new XsClasspath("xslt/roster.xsl", "create")
+                new MediaXslt(
+                    new MediaXml("surok").attribute("path", request.getRequestURI()),
+                    new XsltClasspath("xslt/roster.xsl", "create")
                 )
             ).with("school", selected).with("navigation", selected.schedules())
                 .with("search", search).with("unknown", request.getParameter("unknown") != null)
@@ -228,9 +226,9 @@ public final class SchoolMembersHttp {
     )
     public ResponseEntity<?> member(
         @PathVariable final long school, @PathVariable final long user,
-        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
-        final MediaType type = new AcHttp(
+        final MediaType type = new AcceptedHttp(
             request, List.of(
                 MediaType.TEXT_HTML,
                 MediaType.parseMediaType("application/vnd.surok.school-user.v1+json"),
@@ -238,10 +236,10 @@ public final class SchoolMembersHttp {
             )
         ).type();
         final School selected = this.operations.operation("SchoolUsers.profile")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
             .schools().school(school);
         final Users members = selected.members();
-        final UrAccount account;
+        final UserAccount account;
         try {
             account = members.identification(user);
         } catch (final UserNotFoundException missing) {
@@ -249,22 +247,22 @@ public final class SchoolMembersHttp {
                 HttpStatus.NOT_FOUND, "School member not found", missing
             );
         }
-        final UrAccount profile = new UrAcListed(
+        final UserAccount profile = new UserAccountListed(
             account, account.account().username(), account.roles().list()
         );
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8))
             .varyBy(HttpHeaders.ACCEPT).body(
                 switch (type.toString()) {
-                    case MediaType.TEXT_HTML_VALUE -> new SrWeb(
+                    case MediaType.TEXT_HTML_VALUE -> new SurokWeb(
                         actor,
-                        new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                        new CsrfToken(request)
                     ).print(
-                        new MdXslt(
-                            new MdXml("surok").attribute("path", request.getRequestURI()),
-                            new XsClasspath("xslt/roster.xsl", "profile")
+                        new MediaXslt(
+                            new MediaXml("surok").attribute("path", request.getRequestURI()),
+                            new XsltClasspath("xslt/roster.xsl", "profile")
                         )
                     ).with("school", selected).with("navigation", selected.schedules())
-                        .with("member", profile).with("positions", new RlsPositions()).with(
+                        .with("member", profile).with("positions", new RolesPositions()).with(
                             "grant", this.operations.operation("SchoolRoles.grant")
                                 .permission(actor, selected).allows()
                         ).with(
@@ -272,9 +270,9 @@ public final class SchoolMembersHttp {
                                 .permission(actor, selected).allows()
                         ).print();
                     case "application/vnd.surok.school-user.v1+json" ->
-                        profile.print(new MdJson()).print();
+                        profile.print(new MediaJson()).print();
                     case "application/vnd.surok.school-user.v1+xml" ->
-                        profile.print(new MdXml("user")).print();
+                        profile.print(new MediaXml("user")).print();
                     case null, default -> throw new ResponseStatusException(
                         HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
                     );
@@ -301,18 +299,18 @@ public final class SchoolMembersHttp {
     )
     public ResponseEntity<?> addSchoolUser(
         @PathVariable final long school, @PathVariable final long user,
-        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         return SchoolMembersHttp.add(
-            new AcHttp(
+            new AcceptedHttp(
                 request, List.of(
                     MediaType.parseMediaType("application/vnd.surok.school-user.v1+json"),
                     MediaType.parseMediaType("application/vnd.surok.school-user.v1+xml")
                 )
             ).type(), this.operations.operation("SchoolUsers.add")
-                .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+                .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
                 .schools().school(school),
-            new UrsPostgres(this.ctx).identification(user)
+            new UsersPostgres(this.ctx).identification(user)
         );
     }
 
@@ -332,17 +330,19 @@ public final class SchoolMembersHttp {
     )
     public ResponseEntity<Void> enroll(
         @PathVariable final long school, @RequestParam final String login,
-        @RequestParam final String role, @AuthenticationPrincipal final UrAccount actor
+        @RequestParam final String role, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         final School selected = this.operations.operation("SchoolUsers.attach")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
             .schools().school(school);
         final School authorized = this.operations.operation("SchoolRoles.grant")
             .permission(actor, selected).permit(selected);
         final String path = String.format("/schools/%d/users", school);
         String location;
         try {
-            final UrAccount account = new UrsPostgres(this.ctx).identification(login.strip());
+            final UserAccount account = new UsersPostgres(
+                this.ctx
+            ).identification(login.strip());
             authorized.members().add(account, SchoolMembersHttp.role(role));
             location = String.format("%s/%d", path, account.uid());
         } catch (final UserNotFoundException missing) {
@@ -371,23 +371,23 @@ public final class SchoolMembersHttp {
     )
     public ResponseEntity<?> attachSchoolUser(
         @PathVariable final long school, @RequestBody final JsonNode document,
-        final HttpServletRequest request, @AuthenticationPrincipal final UrAccount actor
+        final HttpServletRequest request, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
-        final MediaType type = new AcHttp(
+        final MediaType type = new AcceptedHttp(
             request, List.of(
                 MediaType.parseMediaType("application/vnd.surok.school-user.v1+json"),
                 MediaType.parseMediaType("application/vnd.surok.school-user.v1+xml")
             )
         ).type();
         final School selected = this.operations.operation("SchoolUsers.attach")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
             .schools().school(school);
         final JsonNode login = document.get("login");
         if (login == null || login.asText().isBlank()) {
             throw new RoleAssignmentException("Login is required");
         }
         return SchoolMembersHttp.add(
-            type, selected, new UrsPostgres(this.ctx).identification(login.asText())
+            type, selected, new UsersPostgres(this.ctx).identification(login.asText())
         );
     }
 
@@ -403,10 +403,10 @@ public final class SchoolMembersHttp {
     @DeleteMapping("/schools/{school}/users/{user}")
     public ResponseEntity<Void> removeSchoolUser(
         @PathVariable final long school, @PathVariable final long user,
-        @AuthenticationPrincipal final UrAccount actor
+        @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         this.operations.operation("SchoolUsers.remove")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
             .schools().school(school).members().remove(user);
         return ResponseEntity.noContent().build();
     }
@@ -426,13 +426,13 @@ public final class SchoolMembersHttp {
     )
     public ResponseEntity<JsonNode> schoolRoles(
         @PathVariable final long school, @PathVariable final long user,
-        @AuthenticationPrincipal final UrAccount actor
+        @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         return ResponseEntity.ok(
             this.operations.operation("SchoolRoles.list")
-                .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+                .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
                 .schools().school(school).members().identification(user).roles()
-                .print(new MdJson()).print()
+                .print(new MediaJson()).print()
         );
     }
 
@@ -453,10 +453,10 @@ public final class SchoolMembersHttp {
     )
     public ResponseEntity<JsonNode> grantSchoolRole(
         @PathVariable final long school, @PathVariable final long user,
-        @RequestBody final JsonNode document, @AuthenticationPrincipal final UrAccount actor
+        @RequestBody final JsonNode document, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         final Users members = this.operations.operation("SchoolRoles.grant")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
             .schools().school(school).members();
         final JsonNode name = document.get("role");
         if (name == null || name.asText().isBlank()) {
@@ -467,7 +467,7 @@ public final class SchoolMembersHttp {
         );
         return ResponseEntity.created(
             URI.create(String.format("/schools/%d/users/%d/roles/%d", school, user, granted.uid()))
-        ).body(granted.print(new MdJson()).print());
+        ).body(granted.print(new MediaJson()).print());
     }
 
     /**
@@ -483,10 +483,10 @@ public final class SchoolMembersHttp {
     @DeleteMapping("/schools/{school}/users/{user}/roles/{role}")
     public ResponseEntity<Void> revokeSchoolRole(
         @PathVariable final long school, @PathVariable final long user,
-        @PathVariable final long role, @AuthenticationPrincipal final UrAccount actor
+        @PathVariable final long role, @AuthenticationPrincipal final UserAccount actor
     ) throws Exception {
         final Users members = this.operations.operation("SchoolRoles.revoke")
-            .permission(actor, new SlPostgres(this.ctx, school)).permit(actor)
+            .permission(actor, new SchoolPostgres(this.ctx, school)).permit(actor)
             .schools().school(school).members();
         members.identification(user).revoke(role);
         return ResponseEntity.noContent().build();
@@ -501,7 +501,7 @@ public final class SchoolMembersHttp {
     }
 
     private static ResponseEntity<?> add(
-        final MediaType type, final School school, final UrAccount user
+        final MediaType type, final School school, final UserAccount user
     ) throws Exception {
         final HttpStatus status;
         if (school.members().contains(user)) {
@@ -509,16 +509,16 @@ public final class SchoolMembersHttp {
         } else {
             status = HttpStatus.CREATED;
         }
-        final UrAccount added = school.members().add(user);
+        final UserAccount added = school.members().add(user);
         return ResponseEntity.status(status)
             .contentType(new MediaType(type, StandardCharsets.UTF_8)).location(
                 URI.create(String.format("/schools/%d/users/%d", school.uid(), user.uid()))
             ).body(
                 switch (type.toString()) {
                     case "application/vnd.surok.school-user.v1+json" ->
-                        added.print(new MdJson()).print();
+                        added.print(new MediaJson()).print();
                     case "application/vnd.surok.school-user.v1+xml" ->
-                        added.print(new MdXml("user")).print();
+                        added.print(new MediaXml("user")).print();
                     case null, default -> throw new ResponseStatusException(
                         HttpStatus.NOT_ACCEPTABLE, "Unsupported Accept header"
                     );

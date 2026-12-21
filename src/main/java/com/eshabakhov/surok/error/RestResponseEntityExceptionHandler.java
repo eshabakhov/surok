@@ -89,7 +89,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
     public static ResponseEntity<String> handleMissingRequestHeaderException(
         final HttpServletRequest request, final MissingRequestHeaderException exception
     ) {
-        return new ErHttp(request, HttpStatus.BAD_REQUEST, exception.getMessage()).response();
+        return new ErrorHttp(request, HttpStatus.BAD_REQUEST, exception.getMessage()).response();
     }
 
     /**
@@ -115,7 +115,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
     public static ResponseEntity<String> handleClientException(
         final HttpServletRequest request, final Exception exception
     ) {
-        return new ErHttp(request, HttpStatus.BAD_REQUEST, exception.getMessage()).response();
+        return new ErrorHttp(request, HttpStatus.BAD_REQUEST, exception.getMessage()).response();
     }
 
     /**
@@ -129,7 +129,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
     public static ResponseEntity<String> handleReadOnlySubject(
         final HttpServletRequest request, final SubjectReadOnlyException exception
     ) {
-        return new ErHttp(request, HttpStatus.FORBIDDEN, exception.getMessage()).response();
+        return new ErrorHttp(request, HttpStatus.FORBIDDEN, exception.getMessage()).response();
     }
 
     /**
@@ -153,7 +153,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
         }
     )
     public static ResponseEntity<String> handleNotFoundException(final HttpServletRequest request) {
-        return new ErHttp(request, HttpStatus.NOT_FOUND).response();
+        return new ErrorHttp(request, HttpStatus.NOT_FOUND).response();
     }
 
     /**
@@ -166,7 +166,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
     public static ResponseEntity<String> handleMethodArgumentTypeMismatchException(
         final HttpServletRequest request
     ) {
-        return new ErHttp(request, HttpStatus.NOT_ACCEPTABLE).response();
+        return new ErrorHttp(request, HttpStatus.NOT_ACCEPTABLE).response();
     }
 
     /**
@@ -190,7 +190,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
     public static ResponseEntity<String> handleConflictException(
         final HttpServletRequest request, final Exception exception
     ) {
-        return new ErHttp(request, HttpStatus.CONFLICT, exception.getMessage()).response();
+        return new ErrorHttp(request, HttpStatus.CONFLICT, exception.getMessage()).response();
     }
 
     /**
@@ -210,7 +210,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
         }
     )
     public static ResponseEntity<String> handleServerException(final HttpServletRequest request) {
-        return new ErHttp(request, HttpStatus.INTERNAL_SERVER_ERROR).response();
+        return new ErrorHttp(request, HttpStatus.INTERNAL_SERVER_ERROR).response();
     }
 
     /**
@@ -223,7 +223,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
     public static ResponseEntity<String> handleAccessDeniedException(
         final HttpServletRequest request
     ) {
-        return new ErHttp(request, HttpStatus.FORBIDDEN).response();
+        return new ErrorHttp(request, HttpStatus.FORBIDDEN).response();
     }
 
     /**
@@ -236,7 +236,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
     public static ResponseEntity<String> handleAuthenticationException(
         final HttpServletRequest request
     ) {
-        final ResponseEntity<String> error = new ErHttp(
+        final ResponseEntity<String> error = new ErrorHttp(
             request, HttpStatus.UNAUTHORIZED
         ).response();
         return ResponseEntity.status(error.getStatusCode()).headers(error.getHeaders())
@@ -250,7 +250,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
     ) {
         this.logger.error("Request processing failed", exception);
         if (!response.isCommitted()) {
-            final ResponseEntity<String> error = new ErHttp(
+            final ResponseEntity<String> error = new ErrorHttp(
                 request, HttpStatus.INTERNAL_SERVER_ERROR
             ).response();
             response.setStatus(error.getStatusCode().value());
@@ -274,7 +274,7 @@ public final class RestResponseEntityExceptionHandler extends ResponseEntityExce
         final Object body, final HttpHeaders headers, final HttpStatusCode status,
         final WebRequest request
     ) {
-        final ResponseEntity<String> error = new ErHttp(
+        final ResponseEntity<String> error = new ErrorHttp(
             ((ServletWebRequest) request).getRequest(), HttpStatus.valueOf(status.value())
         ).response();
         return ResponseEntity.status(status).headers(headers).headers(error.getHeaders())

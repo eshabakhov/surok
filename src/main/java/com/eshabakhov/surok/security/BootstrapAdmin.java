@@ -3,10 +3,10 @@
  */
 package com.eshabakhov.surok.security;
 
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import com.eshabakhov.surok.user.Roles;
-import com.eshabakhov.surok.user.UrsPostgres;
+import com.eshabakhov.surok.user.UsersPostgres;
 import org.jooq.DSLContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,8 +56,8 @@ public final class BootstrapAdmin implements ApplicationRunner {
                 BootstrapAdmin.LOG.info("Bootstrap admin skipped: active admin already exists");
             } else {
                 this.validateConfig();
-                final UrsPostgres users = new UrsPostgres(this.ctx);
-                final UrAccount admin = users.register(
+                final UsersPostgres users = new UsersPostgres(this.ctx);
+                final UserAccount admin = users.register(
                     this.username(),
                     this.password(),
                     this.email()

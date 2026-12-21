@@ -3,8 +3,8 @@
  */
 package com.eshabakhov.surok.error;
 
-import com.eshabakhov.surok.media.MdJson;
-import com.eshabakhov.surok.media.MdXml;
+import com.eshabakhov.surok.media.MediaJson;
+import com.eshabakhov.surok.media.MediaXml;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import org.hamcrest.MatcherAssert;
@@ -24,7 +24,9 @@ final class SimpleErrorTest {
         final SimpleError error = new SimpleError("Недопустимая роль <учитель>");
         MatcherAssert.assertThat(
             "The error message changed or gained extra fields",
-            List.of(error.print(new MdJson()).print(), error.print(new MdXml("error")).print()),
+            List.of(
+                error.print(new MediaJson()).print(), error.print(new MediaXml("error")).print()
+            ),
             Matchers.contains(
                 new ObjectMapper().readTree("{\"message\":\"Недопустимая роль <учитель>\"}"),
                 "<error><message>Недопустимая роль &lt;учитель&gt;</message></error>"

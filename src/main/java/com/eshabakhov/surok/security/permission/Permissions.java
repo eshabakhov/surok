@@ -4,7 +4,7 @@
 package com.eshabakhov.surok.security.permission;
 
 import com.eshabakhov.surok.Printable;
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 /**
@@ -30,5 +30,5 @@ public interface Permissions extends Printable {
      * @param actor Current account user
      * @return Account-specific permission catalog
      */
-    Permissions selection(UrAccount actor);
+    Permissions selection(UserAccount actor);
 }

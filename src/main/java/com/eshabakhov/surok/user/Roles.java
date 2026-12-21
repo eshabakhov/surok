@@ -71,7 +71,7 @@ public interface Roles extends Printable {
      *
      * @since 0.0.1
      */
-    final class RlsPostgres implements Roles {
+    final class RolesPostgres implements Roles {
 
         /** Database context. */
         private final DSLContext ctx;
@@ -85,7 +85,7 @@ public interface Roles extends Printable {
          * @param ctx Database context
          * @param user User identifier
          */
-        public RlsPostgres(final DSLContext ctx, final Long user) {
+        public RolesPostgres(final DSLContext ctx, final Long user) {
             this.ctx = ctx;
             this.user = user;
         }
@@ -96,7 +96,7 @@ public interface Roles extends Printable {
                 new ClasspathSql("user/role/find-by-user-id.sql").text(),
                 this.user
             ).fetch(
-                row -> new RlAssigned(row.get("id", Long.class), row.get("name", String.class))
+                row -> new RoleAssigned(row.get("id", Long.class), row.get("name", String.class))
             );
         }
     }

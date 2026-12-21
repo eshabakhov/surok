@@ -5,7 +5,7 @@ package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.Members;
 import com.eshabakhov.surok.Page;
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import com.eshabakhov.surok.Users;
 import com.eshabakhov.surok.sql.ClasspathSql;
 import java.util.List;
@@ -38,14 +38,14 @@ public final class PostgresMemberships implements Members {
     }
 
     @Override
-    public boolean contains(final UrAccount user) {
+    public boolean contains(final UserAccount user) {
         return this.ctx.resultQuery(
             new ClasspathSql("school-user/contains.sql").text(), this.sid, user.uid()
         ).fetchOneInto(Boolean.class);
     }
 
     @Override
-    public UrAccount add(final UrAccount user) throws Exception {
+    public UserAccount add(final UserAccount user) throws Exception {
         final Record added = this.ctx.resultQuery(
             new ClasspathSql("school-user/add.sql").text(), this.sid, user.uid()
         ).fetchOne();
@@ -56,7 +56,7 @@ public final class PostgresMemberships implements Members {
     }
 
     @Override
-    public void add(final UrAccount account, final Roles.RoleEnum position) throws Exception {
+    public void add(final UserAccount account, final Roles.RoleEnum position) throws Exception {
         this.ctx.transaction(
             configuration -> new PostgresMemberships(configuration.dsl(), this.sid)
                 .add(account).grant(position)
@@ -65,7 +65,7 @@ public final class PostgresMemberships implements Members {
 
     @Override
     public Users selection(final Set<Roles.RoleEnum> roles, final String login, final Page page) {
-        return new UrsSelected(
+        return new UsersSelected(
             this, this.ctx.resultQuery(
                 new ClasspathSql("school-user/selection.sql").text(), this.sid, login,
                 roles.isEmpty(), roles.stream().map(Enum::name).toArray(String[]::new),
@@ -75,33 +75,33 @@ public final class PostgresMemberships implements Members {
     }
 
     @Override
-    public Iterable<UrAccount> iterate() {
+    public Iterable<UserAccount> iterate() {
         return this.ctx.resultQuery(
             new ClasspathSql("school-user/list.sql").text(), this.sid
         ).fetch(row -> this.account(row.get("id", Long.class)));
     }
 
     @Override
-    public UrAccount identification(final String login) throws Exception {
-        return this.member(new UrsPostgres(this.ctx).identification(login));
+    public UserAccount identification(final String login) throws Exception {
+        return this.member(new UsersPostgres(this.ctx).identification(login));
     }
 
     @Override
-    public UrAccount identification(final Long uid) throws UserNotFoundException {
-        return this.member(new UrsPostgres(this.ctx).identification(uid));
+    public UserAccount identification(final Long uid) throws UserNotFoundException {
+        return this.member(new UsersPostgres(this.ctx).identification(uid));
     }
 
     @Override
-    public List<UrAccount> search(final String query) {
-        final List<UrAccount> accounts;
+    public List<UserAccount> search(final String query) {
+        final List<UserAccount> accounts;
         if (query.isEmpty()) {
             accounts = List.of();
         } else {
             accounts = this.ctx.resultQuery(
                 new ClasspathSql("user/search.sql").text(), this.sid, query, query, query, query
             ).fetch(
-                row -> new UrCandidate(
-                    new UrAcPostgres(this.ctx, row.get("id", Long.class)),
+                row -> new UserCandidate(
+                    new UserAccountPostgres(this.ctx, row.get("id", Long.class)),
                     row.get("username", String.class),
                     row.get("enrolled", Boolean.class)
                 )
@@ -117,16 +117,16 @@ public final class PostgresMemberships implements Members {
         ).execute();
     }
 
-    private UrAccount member(final UrAccount user) throws UserNotFoundException {
+    private UserAccount member(final UserAccount user) throws UserNotFoundException {
         if (!this.contains(user)) {
             throw new UserNotFoundException(
                 String.format("User with id '%s' not found", user.uid())
             );
         }
-        return new UrAcSchool(user, this.ctx, this.sid);
+        return new UserAccountSchool(user, this.ctx, this.sid);
     }
 
-    private UrAccount account(final long id) {
-        return new UrAcSchool(new UrAcPostgres(this.ctx, id), this.ctx, this.sid);
+    private UserAccount account(final long id) {
+        return new UserAccountSchool(new UserAccountPostgres(this.ctx, id), this.ctx, this.sid);
     }
 }

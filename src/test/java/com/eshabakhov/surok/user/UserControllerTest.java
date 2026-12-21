@@ -4,16 +4,16 @@
 package com.eshabakhov.surok.user;
 
 import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import com.eshabakhov.surok.filter.FiltersRequest;
-import com.eshabakhov.surok.media.MdXml;
+import com.eshabakhov.surok.media.MediaXml;
 import com.eshabakhov.surok.page.PageRequest;
-import com.eshabakhov.surok.school.SlsPostgres;
-import com.eshabakhov.surok.school.input.SlInput;
-import com.eshabakhov.surok.school.input.SlInputName;
-import com.eshabakhov.surok.security.OaYaml;
+import com.eshabakhov.surok.school.SchoolsPostgres;
+import com.eshabakhov.surok.school.input.SchoolInput;
+import com.eshabakhov.surok.school.input.SchoolInputName;
+import com.eshabakhov.surok.security.OpenApiYaml;
 import com.eshabakhov.surok.security.Operations;
-import com.eshabakhov.surok.security.OpsFake;
+import com.eshabakhov.surok.security.OperationsFake;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -78,9 +78,9 @@ final class UserControllerTest {
         final ArgumentsAccessor scenario,
         @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
     ) throws Exception {
-        final UrsPostgres accounts = new UrsPostgres(ctx);
+        final UsersPostgres accounts = new UsersPostgres(ctx);
         final String login = UUID.randomUUID().toString();
-        final UrAccount actor = accounts.register(
+        final UserAccount actor = accounts.register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
@@ -88,7 +88,7 @@ final class UserControllerTest {
         if (admin) {
             actor.grant(Roles.RoleEnum.ADMIN);
         }
-        final UrAcAuth principal = new UrAcAuth(actor);
+        final UserAccountAuthenticated principal = new UserAccountAuthenticated(actor);
         final MvcResult page = mvc.perform(
             MockMvcRequestBuilders.get("/admin/users/create").accept(MediaType.TEXT_HTML)
                 .with(SecurityMockMvcRequestPostProcessors.user(principal))
@@ -147,16 +147,18 @@ final class UserControllerTest {
         final ArgumentsAccessor scenario,
         @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
     ) throws Exception {
-        final UrsPostgres accounts = new UrsPostgres(ctx);
+        final UsersPostgres accounts = new UsersPostgres(ctx);
         final String email = String.format("%s@example.org", UUID.randomUUID());
-        final UrAccount member = accounts.register(
+        final UserAccount member = accounts.register(
             UUID.randomUUID().toString(), "ValidPassword1!", email
         );
-        final UrAccount actor = accounts.register(
+        final UserAccount actor = accounts.register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
-        final School school = new SlsPostgres(ctx).create(new SlInputName(new SlInput(), "Школа"));
+        final School school = new SchoolsPostgres(
+            ctx
+        ).create(new SchoolInputName(new SchoolInput(), "Школа"));
         final Roles.RoleEnum role = Roles.RoleEnum.valueOf(scenario.getString(0));
         final String query;
         if (role == Roles.RoleEnum.ADMIN) {
@@ -167,7 +169,7 @@ final class UserControllerTest {
             school.members().add(actor).grant(role);
         }
         final String path = String.format("/schools/%d/users", school.uid());
-        final UrAcAuth principal = new UrAcAuth(actor);
+        final UserAccountAuthenticated principal = new UserAccountAuthenticated(actor);
         final boolean allowed = role != Roles.RoleEnum.TEACHER;
         final String form = String.format("%s/create", path);
         final MvcResult lookup = mvc.perform(
@@ -216,7 +218,7 @@ final class UserControllerTest {
     void rejectsInvalidRosterFilters(
         final String role, @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount actor = new UrsPostgres(ctx).register(
+        final UserAccount actor = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
@@ -225,11 +227,14 @@ final class UserControllerTest {
             "The roster accepted an invalid role filter",
             mvc.perform(
                 MockMvcRequestBuilders.get(
-                    "/schools/{school}/users", new SlsPostgres(ctx).create(
-                        new SlInputName(new SlInput(), "Школа")
+                    "/schools/{school}/users", new SchoolsPostgres(ctx).create(
+                        new SchoolInputName(new SchoolInput(), "Школа")
                     ).uid()
-                ).param("role", role).accept(MediaType.TEXT_HTML)
-                    .with(SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor)))
+                ).param("role", role).accept(MediaType.TEXT_HTML).with(
+                    SecurityMockMvcRequestPostProcessors.user(
+                        new UserAccountAuthenticated(actor)
+                    )
+                )
             ).andReturn().getResponse().getStatus(),
             Matchers.is(HttpStatus.BAD_REQUEST.value())
         );
@@ -255,14 +260,16 @@ final class UserControllerTest {
         final ArgumentsAccessor scenario, @Autowired final MockMvc mvc,
         @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount actor = new UrsPostgres(ctx).register(
+        final UserAccount actor = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
         actor.grant(Roles.RoleEnum.ADMIN);
-        final School school = new SlsPostgres(ctx).create(new SlInputName(new SlInput(), "Школа"));
+        final School school = new SchoolsPostgres(
+            ctx
+        ).create(new SchoolInputName(new SchoolInput(), "Школа"));
         final String role = scenario.getString(0);
-        final UrAcAuth principal = new UrAcAuth(actor);
+        final UserAccountAuthenticated principal = new UserAccountAuthenticated(actor);
         final MvcResult form = mvc.perform(
             MockMvcRequestBuilders.post("/schools/{school}/users", school.uid())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED).accept(MediaType.TEXT_HTML)
@@ -307,20 +314,20 @@ final class UserControllerTest {
     void refreshesMembershipInLiveSearch(
         @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
     ) throws Exception {
-        final UrsPostgres accounts = new UrsPostgres(ctx);
+        final UsersPostgres accounts = new UsersPostgres(ctx);
         final String login = UUID.randomUUID().toString();
-        final UrAccount member = accounts.register(
+        final UserAccount member = accounts.register(
             login, "ValidPassword1!", String.format("%s@example.org", login)
         );
-        final UrAccount admin = accounts.register(
+        final UserAccount admin = accounts.register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
         admin.grant(Roles.RoleEnum.ADMIN);
-        final UrAcAuth principal = new UrAcAuth(admin);
+        final UserAccountAuthenticated principal = new UserAccountAuthenticated(admin);
         final String path = String.format(
-            "/schools/%d/users", new SlsPostgres(ctx).create(
-                new SlInputName(new SlInput(), "Школа")
+            "/schools/%d/users", new SchoolsPostgres(ctx).create(
+                new SchoolInputName(new SchoolInput(), "Школа")
             ).uid()
         );
         final String profile = String.format("%s/%d", path, member.uid());
@@ -407,7 +414,7 @@ final class UserControllerTest {
                     )
                 ).with(SecurityMockMvcRequestPostProcessors.csrf())
         ).andReturn();
-        final UrAccount created = new UrsPostgres(ctx).identification(name);
+        final UserAccount created = new UsersPostgres(ctx).identification(name);
         MatcherAssert.assertThat(
             "Registration did not create an account at the canonical user URI",
             List.of(
@@ -447,12 +454,12 @@ final class UserControllerTest {
     void rejectsUnsupportedGlobalRoleAssignments(
         final String role, @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
     ) throws Exception {
-        final UrAccount actor = new UrsPostgres(ctx).register(
+        final UserAccount actor = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
         actor.grant(Roles.RoleEnum.ADMIN);
-        final UrAccount target = new UrsPostgres(ctx).register(
+        final UserAccount target = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
@@ -464,7 +471,9 @@ final class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(String.format("{\"role\":\"%s\"}", role))
                         .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
-                            SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                            SecurityMockMvcRequestPostProcessors.user(
+                                new UserAccountAuthenticated(actor)
+                            )
                         )
                 ).andReturn().getResponse().getStatus(),
                 target.roles().list()
@@ -483,12 +492,12 @@ final class UserControllerTest {
     void preservesTheRegistrationShapeWithNoRoles(@Autowired final DSLContext ctx)
         throws Exception {
         final String name = String.format("Lycée & %s", UUID.randomUUID());
-        final UrAccount user = new UrsPostgres(ctx).register(
+        final UserAccount user = new UsersPostgres(ctx).register(
             name, "ValidPassword1!", String.format("%s@example.org", UUID.randomUUID())
         );
         MatcherAssert.assertThat(
             "The public registration representation lost fields or exposed private account data",
-            user.account().print(new MdXml("account")).print(),
+            user.account().print(new MediaXml("account")).print(),
             Matchers.equalTo(
                 String.format(
                     String.join(
@@ -514,15 +523,12 @@ final class UserControllerTest {
     void rejectsRoleListingByARegularUser(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount actor = new UrsPostgres(ctx).register(
-            UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID())
-        );
+        final UserAccount actor = UserControllerTest.register(ctx);
         MatcherAssert.assertThat(
             "A regular user listed global roles",
             mvc.perform(
                 MockMvcRequestBuilders.get("/users/{user}/roles", actor.uid()).with(
-                    SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                    SecurityMockMvcRequestPostProcessors.user(new UserAccountAuthenticated(actor))
                 )
             ).andReturn().getResponse().getStatus(),
             Matchers.is(HttpStatus.FORBIDDEN.value())
@@ -540,10 +546,7 @@ final class UserControllerTest {
     void rejectsRoleAssignmentByARegularUser(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount actor = new UrsPostgres(ctx).register(
-            UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID())
-        );
+        final UserAccount actor = UserControllerTest.register(ctx);
         MatcherAssert.assertThat(
             "A regular user assigned a global role",
             mvc.perform(
@@ -551,7 +554,9 @@ final class UserControllerTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"role\":\"ADMIN\"}")
                     .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
-                        SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                        SecurityMockMvcRequestPostProcessors.user(
+                            new UserAccountAuthenticated(actor)
+                        )
                     )
             ).andReturn().getResponse().getStatus(),
             Matchers.is(HttpStatus.FORBIDDEN.value())
@@ -569,16 +574,16 @@ final class UserControllerTest {
     void includesMembersWithoutPositionsInTheDefaultRoster(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final School school = new SlsPostgres(ctx).create(
-            new SlInputName(new SlInput(), "Школа состава")
+        final School school = new SchoolsPostgres(ctx).create(
+            new SchoolInputName(new SchoolInput(), "Школа состава")
         );
-        final UrAccount actor = new UrsPostgres(ctx).register(
+        final UserAccount actor = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
         school.members().add(actor, Roles.RoleEnum.STUDENT);
         school.members().add(
-            new UrsPostgres(ctx).register(
+            new UsersPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             )
@@ -588,7 +593,9 @@ final class UserControllerTest {
             mvc.perform(
                 MockMvcRequestBuilders.get("/schools/{school}/users", school.uid())
                     .accept(MediaType.TEXT_HTML).with(
-                        SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                        SecurityMockMvcRequestPostProcessors.user(
+                            new UserAccountAuthenticated(actor)
+                        )
                     )
             ).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8),
             Matchers.containsString("Роли не назначены")
@@ -606,10 +613,10 @@ final class UserControllerTest {
     void deniesAMemberAccessToProfilesInAnotherSchool(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final School school = new SlsPostgres(ctx).create(
-            new SlInputName(new SlInput(), "Школа профиля")
+        final School school = new SchoolsPostgres(ctx).create(
+            new SchoolInputName(new SchoolInput(), "Школа профиля")
         );
-        final UrAccount actor = new UrsPostgres(ctx).register(
+        final UserAccount actor = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
@@ -619,7 +626,7 @@ final class UserControllerTest {
                 MockMvcRequestBuilders.get(
                     "/schools/{school}/users/{id}", school.uid(), actor.uid()
                 ).accept(MediaType.TEXT_HTML).with(
-                    SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                    SecurityMockMvcRequestPostProcessors.user(new UserAccountAuthenticated(actor))
                 )
             ).andReturn().getResponse().getStatus(),
             Matchers.is(HttpStatus.FORBIDDEN.value())
@@ -639,10 +646,10 @@ final class UserControllerTest {
     void printsSchoolProfilesInTheRequestedFormat(
         final String format, @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final School school = new SlsPostgres(ctx).create(
-            new SlInputName(new SlInput(), "Школа ученика")
+        final School school = new SchoolsPostgres(ctx).create(
+            new SchoolInputName(new SchoolInput(), "Школа ученика")
         );
-        final UrAccount member = new UrsPostgres(ctx).register(
+        final UserAccount member = new UsersPostgres(ctx).register(
             UUID.randomUUID().toString(), "ValidPassword1!",
             String.format("%s@example.org", UUID.randomUUID())
         );
@@ -650,7 +657,9 @@ final class UserControllerTest {
         final String type = String.format("application/vnd.surok.school-user.v1+%s", format);
         final MvcResult result = mvc.perform(
             MockMvcRequestBuilders.get("/schools/{school}/users/{id}", school.uid(), member.uid())
-                .accept(type).with(SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(member)))
+                .accept(type).with(
+                    SecurityMockMvcRequestPostProcessors.user(new UserAccountAuthenticated(member))
+                )
         ).andReturn();
         MatcherAssert.assertThat(
             "The school profile departed from its negotiated representation",
@@ -672,21 +681,15 @@ final class UserControllerTest {
     void assignsGlobalRoleForAnAdministrator(
         @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount actor = new UrsPostgres(ctx).register(
-            UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID())
-        );
-        final UrAccount target = new UrsPostgres(ctx).register(
-            UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID())
-        );
+        final UserAccount actor = UserControllerTest.register(ctx);
+        final UserAccount target = UserControllerTest.register(ctx);
         actor.grant(Roles.RoleEnum.ADMIN);
         final MvcResult result = mvc.perform(
             MockMvcRequestBuilders.post("/users/{user}/roles", target.uid())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"role\":\"ADMIN\"}")
                 .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
-                    SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                    SecurityMockMvcRequestPostProcessors.user(new UserAccountAuthenticated(actor))
                 )
         ).andReturn();
         MatcherAssert.assertThat(
@@ -707,20 +710,14 @@ final class UserControllerTest {
     void printsGrantedAndListedRolesWithoutReflectiveSerialization(
         final boolean scoped, @Autowired final MockMvc mvc, @Autowired final DSLContext ctx
     ) throws Exception {
-        final UrAccount actor = new UrsPostgres(ctx).register(
-            UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID())
-        );
+        final UserAccount actor = UserControllerTest.register(ctx);
         actor.grant(Roles.RoleEnum.ADMIN);
-        final UrAccount target = new UrsPostgres(ctx).register(
-            UUID.randomUUID().toString(), "ValidPassword1!",
-            String.format("%s@example.com", UUID.randomUUID())
-        );
+        final UserAccount target = UserControllerTest.register(ctx);
         for (final Role role : target.roles().list()) {
             target.revoke(role.uid());
         }
         final School school = actor.schools().create(
-            new SlInputName(new SlInput(), "Школа для проверки ролей")
+            new SchoolInputName(new SchoolInput(), "Школа для проверки ролей")
         );
         school.members().add(target);
         final String path;
@@ -741,7 +738,7 @@ final class UserControllerTest {
         final JsonNode empty = new ObjectMapper().readTree(
             mvc.perform(
                 MockMvcRequestBuilders.get(path).with(
-                    SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                    SecurityMockMvcRequestPostProcessors.user(new UserAccountAuthenticated(actor))
                 )
             ).andReturn().getResponse().getContentAsString()
         );
@@ -749,7 +746,7 @@ final class UserControllerTest {
             MockMvcRequestBuilders.post(path).contentType(type)
                 .content(String.format("{\"role\":\"%s\"}", name))
                 .with(SecurityMockMvcRequestPostProcessors.csrf()).with(
-                    SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                    SecurityMockMvcRequestPostProcessors.user(new UserAccountAuthenticated(actor))
                 )
         ).andReturn();
         final String expected = String.format(
@@ -762,7 +759,9 @@ final class UserControllerTest {
                 new ObjectMapper().readTree(
                     mvc.perform(
                         MockMvcRequestBuilders.get(path).with(
-                            SecurityMockMvcRequestPostProcessors.user(new UrAcAuth(actor))
+                            SecurityMockMvcRequestPostProcessors.user(
+                                new UserAccountAuthenticated(actor)
+                            )
                         )
                     ).andReturn().getResponse().getContentAsString()
                 )
@@ -786,6 +785,13 @@ final class UserControllerTest {
         registry.add("spring.datasource.username", UserControllerTest.POSTGRES::getUsername);
         registry.add("spring.datasource.password", UserControllerTest.POSTGRES::getPassword);
         registry.add("spring.liquibase.enabled", () -> true);
+    }
+
+    private static UserAccount register(final DSLContext ctx) throws Exception {
+        return new UsersPostgres(ctx).register(
+            UUID.randomUUID().toString(), "ValidPassword1!",
+            String.format("%s@example.com", UUID.randomUUID())
+        );
     }
 
     /**
@@ -813,25 +819,25 @@ final class UserControllerTest {
         void authorizesOnlyTheRequestedOperation(
             final String operation, @Autowired final DSLContext ctx
         ) throws Exception {
-            final UrAccount actor = new UrsPostgres(ctx).register(
+            final UserAccount actor = new UsersPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
             actor.grant(Roles.RoleEnum.ADMIN);
-            final UrAccount target = new UrsPostgres(ctx).register(
+            final UserAccount target = new UsersPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
-            final School school = new SlsPostgres(ctx).create(
-                new SlInputName(new SlInput(), "Школа для проверки доступа")
+            final School school = new SchoolsPostgres(ctx).create(
+                new SchoolInputName(new SchoolInput(), "Школа для проверки доступа")
             );
             school.members().add(target);
             final long assignment = school.members().identification(target.uid())
                 .grant(Roles.RoleEnum.STUDENT).uid();
-            final Operations catalog = new OaYaml().operations();
+            final Operations catalog = new OpenApiYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final SchoolMembersHttp controller = new SchoolMembersHttp(
-                ctx, new OpsFake(
+                ctx, new OperationsFake(
                     () -> {
                         checks.add(operation);
                         return List.of(catalog.operation(operation)).iterator();
@@ -885,22 +891,22 @@ final class UserControllerTest {
         void authorizesOnlyTheRequestedGlobalOperation(
             final String operation, @Autowired final DSLContext ctx
         ) throws Exception {
-            final UrAccount actor = new UrsPostgres(ctx).register(
+            final UserAccount actor = new UsersPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
             actor.grant(Roles.RoleEnum.ADMIN);
-            final UrAccount target = new UrsPostgres(ctx).register(
+            final UserAccount target = new UsersPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
             if ("UserRoles.revoke".equals(operation)) {
                 target.grant(Roles.RoleEnum.ADMIN);
             }
-            final Operations catalog = new OaYaml().operations();
+            final Operations catalog = new OpenApiYaml().operations();
             final List<String> checks = new ArrayList<>(1);
             final AccountAdminHttp controller = new AccountAdminHttp(
-                ctx, new OpsFake(
+                ctx, new OperationsFake(
                     () -> {
                         checks.add(operation);
                         return List.of(catalog.operation(operation)).iterator();
@@ -937,17 +943,17 @@ final class UserControllerTest {
         void deniesRoleChangesAfterAccessIsRevoked(
             final String change, @Autowired final DSLContext ctx, @Autowired final MockMvc mvc
         ) throws Exception {
-            final UrAccount actor = new UrsPostgres(ctx).register(
+            final UserAccount actor = new UsersPostgres(ctx).register(
                 UUID.randomUUID().toString(), "ValidPassword1!",
                 String.format("%s@example.org", UUID.randomUUID())
             );
             final School school = actor.schools().create(
-                new SlInputName(new SlInput(), "Школа после отзыва роли")
+                new SchoolInputName(new SchoolInput(), "Школа после отзыва роли")
             );
             final String path;
             final String type;
             final String name;
-            final UrAccount holder;
+            final UserAccount holder;
             if ("global".equals(change)) {
                 actor.grant(Roles.RoleEnum.ADMIN);
                 path = String.format("/users/%d/roles", actor.uid());
@@ -961,7 +967,7 @@ final class UserControllerTest {
                 holder = school.members().add(actor);
                 holder.grant(Roles.RoleEnum.DIRECTOR);
             }
-            final UrAcAuth principal = new UrAcAuth(actor);
+            final UserAccountAuthenticated principal = new UserAccountAuthenticated(actor);
             if ("membership".equals(change)) {
                 school.members().remove(actor.uid());
             } else {

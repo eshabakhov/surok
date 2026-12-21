@@ -3,12 +3,12 @@
  */
 package com.eshabakhov.surok.federal.curriculum.requirement;
 
-import com.eshabakhov.surok.federal.curriculum.requirement.input.RqInput;
-import com.eshabakhov.surok.federal.curriculum.requirement.input.RqInputGrade;
-import com.eshabakhov.surok.federal.curriculum.requirement.input.RqInputHours;
-import com.eshabakhov.surok.federal.curriculum.requirement.input.RqInputPart;
-import com.eshabakhov.surok.federal.curriculum.requirement.input.RqInputSubject;
-import com.eshabakhov.surok.media.MdJson;
+import com.eshabakhov.surok.federal.curriculum.requirement.input.RequirementInput;
+import com.eshabakhov.surok.federal.curriculum.requirement.input.RequirementInputGrade;
+import com.eshabakhov.surok.federal.curriculum.requirement.input.RequirementInputHours;
+import com.eshabakhov.surok.federal.curriculum.requirement.input.RequirementInputPart;
+import com.eshabakhov.surok.federal.curriculum.requirement.input.RequirementInputSubject;
+import com.eshabakhov.surok.media.MediaJson;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.hamcrest.MatcherAssert;
@@ -72,7 +72,7 @@ final class RequirementsTest {
             "Revision must be delegated to the selected requirement",
             this.prepare(7L).revise(
                 7L, this.input("7")
-            ).print(new MdJson()).print(),
+            ).print(new MediaJson()).print(),
             Matchers.is(
                 JsonNodeFactory.instance.objectNode()
                     .put("id", 7L)
@@ -112,7 +112,7 @@ final class RequirementsTest {
                 id
             );
         }
-        return new RqsPostgres(this.ctx, 1L);
+        return new RequirementsPostgres(this.ctx, 1L);
     }
 
     /**
@@ -121,10 +121,14 @@ final class RequirementsTest {
      * @param grade School grade
      * @return Valid requirement input
      */
-    private RequirementInput input(final String grade) {
-        return new RqInputPart(
-            new RqInputHours(
-                new RqInputSubject(new RqInputGrade(new RqInput(), grade), "514"),
+    private com.eshabakhov.surok.federal.curriculum.requirement.RequirementInput input(
+        final String grade
+    ) {
+        return new RequirementInputPart(
+            new RequirementInputHours(
+                new RequirementInputSubject(
+                    new RequirementInputGrade(new RequirementInput(), grade), "514"
+                ),
                 "6"
             ),
             "MANDATORY"

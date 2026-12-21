@@ -3,14 +3,14 @@
  */
 package com.eshabakhov.surok.user;
 
-import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.media.AcHttp;
-import com.eshabakhov.surok.media.MdXml;
-import com.eshabakhov.surok.media.MdXslt;
-import com.eshabakhov.surok.media.SrWeb;
-import com.eshabakhov.surok.media.XsClasspath;
-import com.eshabakhov.surok.security.CsToken;
-import com.eshabakhov.surok.security.OaYaml;
+import com.eshabakhov.surok.UserAccount;
+import com.eshabakhov.surok.media.AcceptedHttp;
+import com.eshabakhov.surok.media.MediaXml;
+import com.eshabakhov.surok.media.MediaXslt;
+import com.eshabakhov.surok.media.SurokWeb;
+import com.eshabakhov.surok.media.XsltClasspath;
+import com.eshabakhov.surok.security.CsrfToken;
+import com.eshabakhov.surok.security.OpenApiYaml;
 import com.eshabakhov.surok.security.Operations;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +18,6 @@ import java.util.Locale;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,7 +34,7 @@ public final class ProfileHttp {
 
     /** Create the personal profile resource. */
     public ProfileHttp() {
-        this(new OaYaml().operations());
+        this(new OpenApiYaml().operations());
     }
 
     /**
@@ -57,11 +56,11 @@ public final class ProfileHttp {
      */
     @GetMapping(value = "/users/profile", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> profile(
-        @AuthenticationPrincipal final UrAccount user,
+        @AuthenticationPrincipal final UserAccount user,
         final HttpServletRequest request
     ) throws Exception {
-        final MediaType type = new AcHttp(request).type();
-        final UrAccount actor = this.operations.operation("Profile.read")
+        final MediaType type = new AcceptedHttp(request).type();
+        final UserAccount actor = this.operations.operation("Profile.read")
             .permission(user).permit(user);
         final String name = actor.account().username();
         String initial = "U";
@@ -69,16 +68,16 @@ public final class ProfileHttp {
             initial = name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT);
         }
         return ResponseEntity.ok().contentType(new MediaType(type, StandardCharsets.UTF_8)).body(
-            new SrWeb(
+            new SurokWeb(
                 actor,
-                new CsToken((CsrfToken) request.getAttribute(CsrfToken.class.getName()))
+                new CsrfToken(request)
             ).print(
-                new MdXslt(
-                    new MdXml("surok").attribute("path", request.getRequestURI()),
-                    new XsClasspath("xslt/profile.xsl", "profile")
+                new MediaXslt(
+                    new MediaXml("surok").attribute("path", request.getRequestURI()),
+                    new XsltClasspath("xslt/profile.xsl", "profile")
                 )
             ).with("initial", initial).with("roles", actor.roles()).with(
-                "memberships", new MbsUser(actor)
+                "memberships", new MembershipsUser(actor)
             ).print()
         );
     }

@@ -5,7 +5,7 @@ package com.eshabakhov.surok.security;
 
 import com.eshabakhov.surok.Printable;
 import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.UrAccount;
+import com.eshabakhov.surok.UserAccount;
 import java.util.stream.StreamSupport;
 import org.springframework.web.bind.annotation.RequestMethod;
 
@@ -31,7 +31,7 @@ public interface Operations extends Printable {
      * @param actor Current account
      * @return Authorized account
      */
-    default UrAccount permit(final String identifier, final UrAccount actor) {
+    default UserAccount permit(final String identifier, final UserAccount actor) {
         return this.operation(identifier).permission(actor).permit(actor);
     }
 
@@ -43,7 +43,9 @@ public interface Operations extends Printable {
      * @param school Target school
      * @return Authorized account
      */
-    default UrAccount permit(final String identifier, final UrAccount actor, final School school) {
+    default UserAccount permit(
+        final String identifier, final UserAccount actor, final School school
+    ) {
         return this.operation(identifier).permission(actor, school).permit(actor);
     }
 

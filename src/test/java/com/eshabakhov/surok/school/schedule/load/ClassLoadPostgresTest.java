@@ -3,7 +3,7 @@
  */
 package com.eshabakhov.surok.school.schedule.load;
 
-import com.eshabakhov.surok.media.MdJson;
+import com.eshabakhov.surok.media.MediaJson;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.util.Map;
 import org.hamcrest.MatcherAssert;
@@ -53,7 +53,7 @@ final class ClassLoadPostgresTest {
                 "Reading a stored load confused its identity with its class, subject, or hours",
                 new ClassLoadPostgres(
                     DSL.using(connection, SQLDialect.POSTGRES), 41L
-                ).print(new MdJson()).print(),
+                ).print(new MediaJson()).print(),
                 Matchers.equalTo(
                     JsonNodeFactory.instance.objectNode()
                         .put("id", 41L).put("hours", 7).setAll(
@@ -82,7 +82,7 @@ final class ClassLoadPostgresTest {
                 LoadNotFoundException.class,
                 () -> new ClassLoadPostgres(
                     DSL.using(connection, SQLDialect.POSTGRES), 43L
-                ).print(new MdJson()),
+                ).print(new MediaJson()),
                 "A missing stored load silently produced a representation"
             );
         }
