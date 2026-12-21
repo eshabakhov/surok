@@ -9,7 +9,6 @@ import com.eshabakhov.surok.Schools;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.security.OaYaml;
 import com.eshabakhov.surok.security.Operations;
-import java.io.IOException;
 import java.util.Collection;
 import java.util.Map;
 import org.springframework.security.core.GrantedAuthority;
@@ -44,9 +43,8 @@ public final class UrAcAuth implements UserDetails, OAuth2User, UrAccount {
      * New Spring principal backed by a registered account.
      *
      * @param user User
-     * @throws IOException If the operation catalog cannot be read
      */
-    public UrAcAuth(final UrAccount user) throws IOException {
+    public UrAcAuth(final UrAccount user) {
         this(user, new OaYaml().operations());
     }
 
@@ -63,12 +61,12 @@ public final class UrAcAuth implements UserDetails, OAuth2User, UrAccount {
 
     @Override
     public UrAccount permit(final String operation) {
-        return this.operations.operation(operation).permission(this).permit(this);
+        return this.operations.permit(operation, this);
     }
 
     @Override
     public UrAccount permit(final String operation, final School school) {
-        return this.operations.operation(operation).permission(this, school).permit(this);
+        return this.operations.permit(operation, this, school);
     }
 
     @Override

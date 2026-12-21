@@ -9,8 +9,8 @@ import com.eshabakhov.surok.Schools;
 import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.school.SlsPostgres;
 import com.eshabakhov.surok.security.OaYaml;
+import com.eshabakhov.surok.security.Operations;
 import com.eshabakhov.surok.sql.ClasspathSql;
-import java.io.IOException;
 import org.jooq.DSLContext;
 import org.jooq.Record;
 
@@ -20,6 +20,9 @@ import org.jooq.Record;
  * @since 0.0.1
  */
 public final class UrAcPostgres implements UrAccount {
+
+    /** Shared operation definitions. */
+    private static final Operations OPERATIONS = new OaYaml().operations();
 
     /** Database context. */
     private final DSLContext ctx;
@@ -39,13 +42,13 @@ public final class UrAcPostgres implements UrAccount {
     }
 
     @Override
-    public UrAccount permit(final String operation) throws IOException {
-        return new OaYaml().operations().operation(operation).permission(this).permit(this);
+    public UrAccount permit(final String operation) {
+        return UrAcPostgres.OPERATIONS.permit(operation, this);
     }
 
     @Override
-    public UrAccount permit(final String operation, final School school) throws IOException {
-        return new OaYaml().operations().operation(operation).permission(this, school).permit(this);
+    public UrAccount permit(final String operation, final School school) {
+        return UrAcPostgres.OPERATIONS.permit(operation, this, school);
     }
 
     @Override

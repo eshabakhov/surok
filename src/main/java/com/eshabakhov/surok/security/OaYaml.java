@@ -7,72 +7,96 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.swagger.v3.core.util.Yaml;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.util.function.SingletonSupplier;
 
 /**
  * OpenAPI description stored as a YAML resource.
- * For example, read the private classpath resource openapi.yml for each request.
+ * The packaged description is shared by all default instances.
  *
  * @since 0.0.1
  */
 public final class OaYaml implements OpenApi {
 
+    /** One immutable description shared by default consumers. */
+    private static final Supplier<OaJson> PACKAGED = SingletonSupplier.of(
+        () -> {
+            try {
+                return OaYaml.read(new ClassPathResource("openapi.yml"));
+            } catch (final IOException failure) {
+                throw new UncheckedIOException("Cannot load openapi.yml", failure);
+            }
+        }
+    );
+
     /** Canonical description. */
-    private final Resource source;
+    private final OaJson description;
 
     /**
      * New description from the packaged OpenAPI resource.
      */
     public OaYaml() {
-        this(new ClassPathResource("openapi.yml"));
+        this(OaYaml.PACKAGED.get());
     }
 
     /**
      * New description from YAML.
      *
      * @param source Canonical resource
+     * @throws IOException If the YAML cannot be read
      */
-    public OaYaml(final Resource source) {
-        this.source = source;
+    public OaYaml(final Resource source) throws IOException {
+        this(OaYaml.read(source));
+    }
+
+    /**
+     * New description backed by an immutable operation catalog.
+     *
+     * @param description Parsed document
+     */
+    private OaYaml(final OaJson description) {
+        this.description = description;
     }
 
     @Override
-    public Paths paths() throws IOException {
-        return this.description().paths();
+    public Paths paths() {
+        return this.description.paths();
     }
 
     @Override
-    public Operations operations() throws IOException {
-        return this.description().operations();
+    public Operations operations() {
+        return this.description.operations();
     }
 
     @Override
-    public OpenApi selection(final Predicate<Operation> condition) throws IOException {
-        return this.description().selection(condition);
+    public OpenApi selection(final Predicate<Operation> condition) {
+        return this.description.selection(condition);
     }
 
     @Override
-    public OpenApi relative(final String path) throws IOException {
-        return this.description().relative(path);
+    public OpenApi relative(final String path) {
+        return this.description.relative(path);
     }
 
     @Override
     public byte[] json() throws IOException {
-        return this.description().json();
+        return this.description.json();
     }
 
     @Override
     public byte[] yaml() throws IOException {
-        return this.description().yaml();
+        return this.description.yaml();
     }
 
     /*
      * Load an independent document while closing the resource stream.
      */
-    private OpenApi description() throws IOException {
-        try (InputStream stream = this.source.getInputStream()) {
+    private static OaJson read(final Resource source) throws IOException {
+        try (InputStream stream = source.getInputStream()) {
             return new OaJson(Yaml.mapper().readValue(stream, ObjectNode.class));
         }
     }

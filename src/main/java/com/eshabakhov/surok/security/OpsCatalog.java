@@ -4,8 +4,8 @@
 package com.eshabakhov.surok.security;
 
 import com.eshabakhov.surok.Media;
+import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -19,11 +19,8 @@ import org.springframework.web.bind.annotation.RequestMethod;
  */
 public final class OpsCatalog implements Operations {
 
-    /** HTTP paths. */
-    private final Paths paths;
-
-    /** Internal operations declared outside the HTTP paths. */
-    private final Operations extensions;
+    /** Operations indexed in declaration order. */
+    private final Map<String, Operation> definitions;
 
     /**
      * New operation index.
@@ -32,8 +29,32 @@ public final class OpsCatalog implements Operations {
      * @param extensions Internal declarations
      */
     public OpsCatalog(final Paths paths, final Operations extensions) {
-        this.paths = paths;
-        this.extensions = extensions;
+        this(
+            Stream.concat(
+                StreamSupport.stream(paths.iterate().spliterator(), false).flatMap(
+                    path -> StreamSupport.stream(path.operations().iterate().spliterator(), false)
+                ),
+                StreamSupport.stream(extensions.iterate().spliterator(), false)
+            ).toList()
+        );
+    }
+
+    /**
+     * Index already parsed operations.
+     *
+     * @param declarations Operation definitions in declaration order
+     */
+    OpsCatalog(final Iterable<Operation> declarations) {
+        this(OpsCatalog.index(declarations));
+    }
+
+    /**
+     * New catalog backed by an immutable ordered index.
+     *
+     * @param operations Indexed declarations
+     */
+    private OpsCatalog(final Map<String, Operation> operations) {
+        this.definitions = operations;
     }
 
     @Override
@@ -43,24 +64,37 @@ public final class OpsCatalog implements Operations {
 
     @Override
     public Iterable<Operation> iterate() {
+        return this.definitions.values();
+    }
+
+    @Override
+    public Operation operation(final String identifier) {
+        final Operation operation = this.definitions.get(identifier);
+        if (operation == null) {
+            throw new IllegalArgumentException(
+                String.format("Unknown API operation: %s", identifier)
+            );
+        }
+        return operation;
+    }
+
+    @Override
+    public Operation operation(final String path, final RequestMethod method) {
+        if (!path.startsWith("/")) {
+            throw new IllegalArgumentException(String.format("Unknown API path: %s", path));
+        }
+        return Operations.super.operation(path, method);
+    }
+
+    private static Map<String, Operation> index(final Iterable<Operation> declarations) {
         final Map<String, Operation> operations = new LinkedHashMap<>();
-        for (final Operation operation : Stream.concat(
-            StreamSupport.stream(this.paths.iterate().spliterator(), false).flatMap(
-                path -> StreamSupport.stream(path.operations().iterate().spliterator(), false)
-            ),
-            StreamSupport.stream(this.extensions.iterate().spliterator(), false)
-        ).toList()) {
+        for (final Operation operation : declarations) {
             if (operations.putIfAbsent(operation.identifier(), operation) != null) {
                 throw new IllegalArgumentException(
                     String.format("Duplicate API operation: %s", operation.identifier())
                 );
             }
         }
-        return List.copyOf(operations.values());
-    }
-
-    @Override
-    public Operation operation(final String path, final RequestMethod method) {
-        return this.paths.path(path).operation(method);
+        return Collections.unmodifiableMap(operations);
     }
 }

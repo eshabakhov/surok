@@ -10,7 +10,7 @@ import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.school.SlMembers;
 import com.eshabakhov.surok.school.SlsFake;
 import com.eshabakhov.surok.security.OaYaml;
-import java.io.IOException;
+import com.eshabakhov.surok.security.Operations;
 import java.util.List;
 
 /**
@@ -22,6 +22,9 @@ import java.util.List;
  * @since 0.0.1
  */
 public final class UrAcRole implements UrAccount {
+
+    /** Shared operation definitions. */
+    private static final Operations OPERATIONS = new OaYaml().operations();
 
     /** Representative account identifier. */
     private final long id;
@@ -70,13 +73,13 @@ public final class UrAcRole implements UrAccount {
     }
 
     @Override
-    public UrAccount permit(final String operation) throws IOException {
-        return new OaYaml().operations().operation(operation).permission(this).permit(this);
+    public UrAccount permit(final String operation) {
+        return UrAcRole.OPERATIONS.permit(operation, this);
     }
 
     @Override
-    public UrAccount permit(final String operation, final School school) throws IOException {
-        return new OaYaml().operations().operation(operation).permission(this, school).permit(this);
+    public UrAccount permit(final String operation, final School school) {
+        return UrAcRole.OPERATIONS.permit(operation, this, school);
     }
 
     @Override

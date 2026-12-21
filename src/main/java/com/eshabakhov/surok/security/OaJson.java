@@ -11,8 +11,10 @@ import io.swagger.v3.core.util.Yaml;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -28,11 +30,14 @@ import org.springframework.web.bind.annotation.RequestMethod;
  */
 public final class OaJson implements OpenApi {
 
+    /** Pointer to security schemes within components. */
+    private static final JsonPointer SCHEMES = JsonPointer.compile("/securitySchemes");
+
     /** Complete document, never modified by selection or serialization. */
     private final ObjectNode document;
 
-    /** Pointer to the security schemes within components. */
-    private final JsonPointer schemes;
+    /** Parsed operation definitions. */
+    private final Operations operations;
 
     /**
      * New document backed by a parsed representation.
@@ -40,18 +45,23 @@ public final class OaJson implements OpenApi {
      * @param document Parsed OpenAPI document
      */
     public OaJson(final ObjectNode document) {
-        this(document, JsonPointer.compile("/securitySchemes"));
+        this(
+            document, new OpsCatalog(
+                new PtsYaml(document.path("paths"), document.path("security")),
+                new OpsYaml("", document.path("x-operations"), document.path("security"))
+            )
+        );
     }
 
     /**
-     * New document with the security component location.
+     * New document with its corresponding operation definitions.
      *
      * @param document Parsed OpenAPI document
-     * @param schemes Security scheme catalog pointer
+     * @param catalog Operations in this document
      */
-    private OaJson(final ObjectNode document, final JsonPointer schemes) {
+    private OaJson(final ObjectNode document, final Operations catalog) {
         this.document = document;
-        this.schemes = schemes;
+        this.operations = catalog;
     }
 
     @Override
@@ -61,27 +71,25 @@ public final class OaJson implements OpenApi {
 
     @Override
     public Operations operations() {
-        return new OpsCatalog(
-            this.paths(),
-            new OpsYaml("", this.document.path("x-operations"), this.document.path("security"))
-        );
+        return this.operations;
     }
 
     @Override
     public OpenApi selection(final Predicate<Operation> condition) {
         final ObjectNode selected = this.document.deepCopy();
         final ObjectNode paths = selected.withObjectProperty("paths");
+        final List<Operation> visible = new ArrayList<>(paths.size());
         for (final Operation operation : this.operations().iterate()) {
-            if (!condition.test(operation)) {
-                if (operation.path().isEmpty()) {
-                    selected.withArray("x-operations").removeIf(
-                        item -> operation.identifier().equals(item.path("operationId").asText())
-                    );
-                } else {
-                    paths.withObjectProperty(operation.path()).remove(
-                        operation.method().name().toLowerCase(Locale.ROOT)
-                    );
-                }
+            if (condition.test(operation)) {
+                visible.add(operation);
+            } else if (operation.path().isEmpty()) {
+                selected.withArray("x-operations").removeIf(
+                    item -> operation.identifier().equals(item.path("operationId").asText())
+                );
+            } else {
+                paths.withObjectProperty(operation.path()).remove(
+                    operation.method().name().toLowerCase(Locale.ROOT)
+                );
             }
         }
         paths.properties().removeIf(
@@ -90,7 +98,7 @@ public final class OaJson implements OpenApi {
                     method -> entry.getValue().has(method.name().toLowerCase(Locale.ROOT))
                 )
         );
-        return new OaJson(this.components(selected));
+        return new OaJson(OaJson.components(selected), new OpsCatalog(visible));
     }
 
     @Override
@@ -99,7 +107,7 @@ public final class OaJson implements OpenApi {
         if (!path.isEmpty() && "/".equals(selected.at("/servers/0/url").asText())) {
             selected.withObject("/servers/0").put("url", path);
         }
-        return new OaJson(selected);
+        return new OaJson(selected, this.operations);
     }
 
     @Override
@@ -115,11 +123,11 @@ public final class OaJson implements OpenApi {
     /*
      * Retain transitive component dependencies of the selected document.
      */
-    private ObjectNode components(final ObjectNode source) {
+    private static ObjectNode components(final ObjectNode source) {
         final JsonNode catalog = source.path("components");
         source.remove("components");
         final ObjectNode selected = source.objectNode();
-        final Deque<JsonPointer> pending = new ArrayDeque<>(this.references(source).toList());
+        final Deque<JsonPointer> pending = new ArrayDeque<>(OaJson.references(source).toList());
         while (!pending.isEmpty()) {
             final JsonPointer reference = pending.removeFirst();
             if (selected.at(reference).isMissingNode()) {
@@ -127,7 +135,7 @@ public final class OaJson implements OpenApi {
                 if (!component.isMissingNode()) {
                     selected.withObjectProperty(reference.getMatchingProperty())
                         .set(reference.tail().getMatchingProperty(), component);
-                    this.references(component).forEach(pending::addLast);
+                    OaJson.references(component).forEach(pending::addLast);
                 }
             }
         }
@@ -140,7 +148,7 @@ public final class OaJson implements OpenApi {
     /*
      * Follow local references and the named schemes of security requirements.
      */
-    private Stream<JsonPointer> references(final JsonNode node) {
+    private static Stream<JsonPointer> references(final JsonNode node) {
         return Stream.concat(
             node.findValuesAsText("$ref").stream()
                 .filter(ref -> ref.startsWith("#/components/"))
@@ -154,7 +162,7 @@ public final class OaJson implements OpenApi {
                 .filter(JsonNode::isObject)
                 .flatMap(requirement -> requirement.properties().stream())
                 .map(Map.Entry::getKey)
-                .map(this.schemes::appendProperty)
+                .map(OaJson.SCHEMES::appendProperty)
         ).distinct();
     }
 }
