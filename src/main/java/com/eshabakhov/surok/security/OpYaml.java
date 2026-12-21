@@ -4,9 +4,6 @@
 package com.eshabakhov.surok.security;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.User;
 import com.eshabakhov.surok.security.permission.Permission;
 import com.eshabakhov.surok.security.permission.PmAssigned;
 import com.eshabakhov.surok.user.Roles;
@@ -15,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.web.bind.annotation.RequestMethod;
 
@@ -72,15 +70,15 @@ public final class OpYaml implements Operation {
     }
 
     @Override
-    public Permission permission(final User actor) {
+    public Permission permission(final Roles global) {
         return () -> (this.document.path("security").isEmpty()
-            || !actor.roles().contains(Roles.RoleEnum.ANONYMOUS))
-            && (this.roles.isEmpty() || new PmAssigned(actor, this.roles).allows());
+            || !global.contains(Roles.RoleEnum.ANONYMOUS))
+            && (this.roles.isEmpty() || new PmAssigned(global, this.roles).allows());
     }
 
     @Override
-    public Permission permission(final UrAccount actor, final School school) {
-        return () -> this.roles.isEmpty() || new PmAssigned(actor, school, this.roles).allows();
+    public Permission permission(final Roles global, final Supplier<Roles> local) {
+        return () -> this.roles.isEmpty() || new PmAssigned(global, local, this.roles).allows();
     }
 
     @Override

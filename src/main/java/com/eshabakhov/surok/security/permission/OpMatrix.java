@@ -4,12 +4,11 @@
 package com.eshabakhov.surok.security.permission;
 
 import com.eshabakhov.surok.Media;
-import com.eshabakhov.surok.School;
-import com.eshabakhov.surok.UrAccount;
-import com.eshabakhov.surok.User;
 import com.eshabakhov.surok.security.Operation;
 import com.eshabakhov.surok.user.RlsMatrix;
+import com.eshabakhov.surok.user.Roles;
 import java.util.Locale;
+import java.util.function.Supplier;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 /**
@@ -53,13 +52,13 @@ public final class OpMatrix implements Operation {
     }
 
     @Override
-    public Permission permission(final User actor) {
-        return this.origin.permission(actor);
+    public Permission permission(final Roles global) {
+        return this.origin.permission(global);
     }
 
     @Override
-    public Permission permission(final UrAccount actor, final School school) {
-        return this.origin.permission(actor, school);
+    public Permission permission(final Roles global, final Supplier<Roles> local) {
+        return this.origin.permission(global, local);
     }
 
     @Override

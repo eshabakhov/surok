@@ -10,7 +10,10 @@ import com.eshabakhov.surok.UrAccount;
 import com.eshabakhov.surok.User;
 import com.eshabakhov.surok.security.permission.Permission;
 import com.eshabakhov.surok.security.permission.PmAnyOf;
+import com.eshabakhov.surok.user.Roles;
+import com.eshabakhov.surok.user.UserNotFoundException;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.stream.StreamSupport;
 import org.springframework.web.bind.annotation.RequestMethod;
 
@@ -49,7 +52,26 @@ public interface Operation extends Printable {
      * @param actor Visitor, possibly anonymous
      * @return Global permission
      */
-    Permission permission(User actor);
+    default Permission permission(final User actor) {
+        return () -> this.permission(actor.roles()).allows();
+    }
+
+    /**
+     * Evaluate global role assignments, including anonymous access.
+     *
+     * @param global Current global roles
+     * @return Global permission
+     */
+    Permission permission(Roles global);
+
+    /**
+     * Evaluate global and target-school role assignments.
+     *
+     * @param global Current global roles
+     * @param local Roles of this member in the target school, empty for a nonmember
+     * @return Permission for the target school
+     */
+    Permission permission(Roles global, Supplier<Roles> local);
 
     /**
      * Evaluate the listed roles in the target school.
@@ -58,7 +80,19 @@ public interface Operation extends Printable {
      * @param school Target school
      * @return Permission for this school
      */
-    Permission permission(UrAccount actor, School school);
+    default Permission permission(final UrAccount actor, final School school) {
+        return () -> this.permission(
+            actor.roles(), () -> {
+                Roles local;
+                try {
+                    local = school.members().identification(actor.uid()).roles();
+                } catch (final UserNotFoundException missing) {
+                    local = List::of;
+                }
+                return local;
+            }
+        ).allows();
+    }
 
     /**
      * Check a school identifier before accessing its repository entry.
