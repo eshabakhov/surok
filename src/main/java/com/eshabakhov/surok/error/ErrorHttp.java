@@ -3,14 +3,12 @@
  */
 package com.eshabakhov.surok.error;
 
-import com.eshabakhov.surok.media.AcceptedHttp;
+import com.eshabakhov.surok.media.AcceptedError;
 import com.eshabakhov.surok.media.MediaJson;
 import com.eshabakhov.surok.media.MediaXml;
 import com.eshabakhov.surok.media.XsltClasspath;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.InvalidMediaTypeException;
@@ -70,25 +68,11 @@ public final class ErrorHttp {
     public ResponseEntity<String> response() {
         ResponseEntity<String> result;
         try {
-            result = this.print(this.type());
+            result = this.print(new AcceptedError(this.request).type());
         } catch (final InvalidMediaTypeException | ResponseStatusException exception) {
             result = ResponseEntity.status(this.status).varyBy(HttpHeaders.ACCEPT).build();
         }
         return result;
-    }
-
-    private MediaType type() {
-        final List<MediaType> supported = new ArrayList<>(
-            List.of(MediaType.TEXT_HTML, MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML)
-        );
-        MediaType.parseMediaTypes(
-            this.request.getHeader(HttpHeaders.ACCEPT)
-        ).stream().filter(
-            type -> "application".equals(type.getType()) && !type.isWildcardSubtype()
-        ).filter(
-            type -> type.getSubtype().endsWith("+json") || type.getSubtype().endsWith("+xml")
-        ).map(MediaType::removeQualityValue).forEach(supported::add);
-        return new AcceptedHttp(this.request, supported).type();
     }
 
     private ResponseEntity<String> print(final MediaType selected) {

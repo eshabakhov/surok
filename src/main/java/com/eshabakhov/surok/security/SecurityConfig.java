@@ -6,7 +6,6 @@ package com.eshabakhov.surok.security;
 import com.eshabakhov.surok.user.UserAnonymous;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,7 +14,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -28,13 +26,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
-import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestHeaderRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -210,14 +207,6 @@ public class SecurityConfig {
             this.authentication(http, encoder), new SecurityError()
         );
         basic.setAuthenticationConverter(new BasicCredentialsWeb());
-        final MediaTypeRequestMatcher wildcard = new MediaTypeRequestMatcher(MediaType.ALL);
-        wildcard.setUseEquals(true);
-        final MediaTypeRequestMatcher data = new MediaTypeRequestMatcher(
-            MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML,
-            MediaType.parseMediaType("application/*+json"),
-            MediaType.parseMediaType("application/*+xml")
-        );
-        data.setIgnoredMediaTypes(Set.of(MediaType.ALL));
         return http
             .httpBasic(AbstractHttpConfigurer::disable).securityContext(
                 context -> context.securityContextRepository(
@@ -274,9 +263,9 @@ public class SecurityConfig {
                     .logoutSuccessUrl("/users/login?logout")
             ).exceptionHandling(
                 exceptions -> exceptions.defaultAuthenticationEntryPointFor(
-                    new SecurityError(), data
+                    this.login, BasicCredentialsWeb::browser
                 ).defaultAuthenticationEntryPointFor(
-                    new LoginUrlAuthenticationEntryPoint("/users/login"), wildcard
+                    new SecurityError(), AnyRequestMatcher.INSTANCE
                 ).accessDeniedHandler(new SecurityError())
             )
             .build();

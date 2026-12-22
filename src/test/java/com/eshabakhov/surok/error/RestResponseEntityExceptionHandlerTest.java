@@ -141,7 +141,12 @@ final class RestResponseEntityExceptionHandlerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"application/json", "application/vnd.surok.buildings.v1+json"})
+    @ValueSource(
+        strings = {
+            "application/json", "application/vnd.surok.buildings.v1+json",
+            "application/json, text/plain, */*"
+        }
+    )
     void writesJsonAuthenticationErrors(final String accept) throws Exception {
         this.mvc.perform(
             MockMvcRequestBuilders.get("/schools/1/buildings").accept(accept)
